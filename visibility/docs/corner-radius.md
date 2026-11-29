@@ -2,13 +2,21 @@
 
 Uses [dwm-radius](https://github.com/nohuto/dwm-radius), inspired by [Win11DisableRoundedCorners](https://github.com/valinet/Win11DisableRoundedCorners). 
 
-### Rounded Corners
+### 2px
 
-![](https://github.com/nohuto/win-config/blob/main/visibility/images/rounded.png?raw=true)
+![](https://github.com/nohuto/dwm-radius/blob/main/assets/2px.png?raw=true)
 
-### Angular Corners
+### 8px (default)
 
-![](https://github.com/nohuto/win-config/blob/main/visibility/images/angular.png?raw=true)
+![](https://github.com/nohuto/dwm-radius/blob/main/assets/8px-default.png?raw=true)
+
+### 16px
+
+![](https://github.com/nohuto/dwm-radius/blob/main/assets/16px.png?raw=true)
+
+### 32px
+
+![](https://github.com/nohuto/dwm-radius/blob/main/assets/32px.png?raw=true)
 
 ## [GetEffectiveCornerStyle](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/uDWM/-GetEffectiveCornerStyle@CTopLevelWindow@@AEAA-AW4CORNER_STYLE@@XZ.c)
 

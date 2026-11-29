@@ -103,12 +103,10 @@ v16 = *(_OWORD *)(RawMouseThrottlingThresholds + 96); // unnamed timer + duratio
 v17 = *(_QWORD *)(RawMouseThrottlingThresholds + 112); // leewayQpc
 
 if ( !_mm_cvtsi128_si32(_mm_srli_si128(*(__m128i *)RawMouseThrottlingThresholds, 8)) // Enabled.Current == 0 -> no throttling
-  || (*((_DWORD *)a1 + 25) & 0x800) != 0
-     && !(unsigned int)*(_OWORD *)(RawMouseThrottlingThresholds + 32) // 0x800 set && Forced.Current == 0 -> no throttling
+  || (*((_DWORD *)a1 + 25) & 0x800) != 0 && !(unsigned int)*(_OWORD *)(RawMouseThrottlingThresholds + 32) // 0x800 set && Forced.Current == 0 -> no throttling
   || *(_WORD *)a3
   || *((_DWORD *)a3 + 1)
-  || *((_DWORD *)a1 + 28) == 2
-     && !CanCoalesceRawInputPayload(a1, a2, a3) ) // already throttling
+  || *((_DWORD *)a1 + 28) == 2 && !CanCoalesceRawInputPayload(a1, a2, a3) ) // already throttling
 {
   FlushThrottledRawMouseInput(a1, a5);
   return 0;
