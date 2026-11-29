@@ -7,13 +7,13 @@
 "HKCU\\Control Panel\\Keyboard"; // win32kfull xxxUpdatePerUserSystemParameters
     "KeyboardDelay" = "1"; // REG_SZ, 0-3
                            // "Controls how long you need to hold down a key before it starts repeating when typing"
-    "KeyboardSpeed" = "31"; // REG_SZ, 0-31
+    "KeyboardSpeed" = "31"; // REG_SZ, 0-31, > 31 = 31
                             // "Adjusts how quickly a key repeats when held down after the repeat delay"
     "InitialKeyboardIndicators" = "0"; // REG_SZ, UpdatePerUserKeyboardIndicators, 2 = Num Lock on after sign in, 2147483648 = keep the sign in screen state
     "PrintScreenKeyForSnippingEnabled" = 1; // REG_DWORD, 0 = PrintScreen doesnt open the screen clipping overlay
 
 "HKCU\\Control Panel\\Desktop";
-    "CursorBlinkRate" = "530"; // REG_SZ, ms, missing = 500
+    "CursorBlinkRate" = "530"; // REG_SZ, ms, -1 = no blink, < 10 = 10, missing = 500
                                // "Controls the speed at which the text cursor blinks on the screen, you can set it to be faster or slower"
 
 "HKCU\\Control Panel\\Accessibility\\Keyboard Response"; // win32kbase xxxUpdatePerUserAccessPackSettings

@@ -232,7 +232,7 @@ It's recommended to change the pointer speed via `Bluetooth & devices > Mouse`, 
 ```c
 "HKCU\\Control Panel\\Mouse";
     "DoubleClickHeight" = "4"; // REG_SZ
-    "DoubleClickSpeed" = "500"; // REG_SZ, ms between two clicks
+    "DoubleClickSpeed" = "500"; // REG_SZ, ms between two clicks, 0 = 500, > 5000 = 5000
     "DoubleClickWidth" = "4"; // REG_SZ
     "MouseHoverHeight" = "4"; // REG_SZ, pixels
     "MouseHoverTime" = "400"; // https://noverse.dev/docs/win-config/visibility/mouse-hover-time/
