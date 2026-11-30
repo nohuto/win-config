@@ -11,7 +11,7 @@ The main storage sense toggle in `System > Storage` does the same as the `Automa
 ```c
 // System > Storage > Storage Sense
 
-// Keep WIndows running smoothly by automatically cleaning up temorary system and app files
+// Keep Windows running smoothly by automatically cleaning up temporary system and app files
 // 1 = On
 // 0 = Off
 HKCU\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy\04 // Type: REG_DWORD
@@ -29,7 +29,7 @@ HKCU\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePo
 HKCU\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy\2048	// Type: REG_DWORD
 
 // Delete files in my recycle bin if they have been there for over
-// 30 days (default): 08 = 1, 25 = 30
+// 30 days (default): 08 = 1, 256 = 30
 // 60 days: 08 = 1, 256 = 60
 // 14 days: 08 = 1, 256 = 14
 // 1 day: 08 = 1, 256 = 1

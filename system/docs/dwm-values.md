@@ -53,6 +53,65 @@ Means that with MPO, DWM still manages the window surface, but instead of blendi
 
 Wether an app uses MPO it usually shows as `Hardware Composed: Independent Flip`, so for example a browser playing video can show this, as the video/app surface can be placed on an overlay plane and the display hardware combines it with the DWM desktop plane. A fullscreen game for example may show `Hardware: Independent Flip` (even with MPO enabled), as it doesn't need an extra overlay plane (see DirectFlip cases below).
 
+[`CGlobalCompositionSurfaceInfo::PresentRateSupportsOverlay`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dwmcore/-PresentRateSupportsOverlay@CGlobalCompositionSurfaceInfo@@UEAA_NXZ.c) (`dwmcore`) tells whether a swapchain presents often enough for a plane (compares its present rate against `OverlayMinFPS`):
+
+```c
+// CGlobalCompositionSurfaceInfo::PresentRateSupportsOverlay (23H2)
+
+if ( !CCommonRegistryData::OverlayMinFPS )
+  return 1; // 0 = no minimum
+v1 = *((_QWORD *)this + 4);
+v3 = 0;
+NtQueryCompositionSurfaceFrameRate(v1, &v3);
+return v3 >= CCommonRegistryData::OverlayMinFPS; // present rate >= OverlayMinFPS
+```
+
+Current 25H2 builds (dwmcore 10.0.26100.9711, [26H1](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-26H1/dwmcore/-PresentRateSupportsOverlay@CGlobalCompositionSurfaceInfo@@UEAA_NXZ.c) too) use `OverlayMinFPSToEnable`, `OverlayMinFPSToKeep`, `OverlayDebounceTimeMs` instead:
+
+```c
+// CGlobalCompositionSurfaceInfo::PresentRateSupportsOverlay (25H2)
+
+if ( *((_BYTE *)this + 331) )
+{
+  v4 = CCommonRegistryData::OverlayMinFPSToKeep;
+}
+else
+{
+  v1 = *((_QWORD *)this + 39);
+  if ( v1 )
+  {
+    v2 = *((_QWORD *)g_pComposition + 42);
+    if ( v2 >= v1
+      && v2 - v1 <= g_qpcFrequency.QuadPart
+                  * (unsigned __int64)(unsigned int)CCommonRegistryData::OverlayDebounceTimeMs
+                  / 0x3E8 )
+    {
+      return 0; // no plane
+    }
+  }
+  v4 = CCommonRegistryData::OverlayMinFPSToEnable;
+}
+if ( !v4 )
+  return 1; // 0 = no minimum
+v5 = *((_QWORD *)this + 4);
+v6 = 0;
+NtQueryCompositionSurfaceFrameRate(v5, &v6);
+return v6 >= v4;
+```
+
+```c
+// dwm.exe process dump (25H2)
+
+0:000> dd dwmcore!CCommonRegistryData::OverlayMinFPS L1
+00007ffd`07026d40  0000000f
+0:000> dd dwmcore!CCommonRegistryData::OverlayMinFPSToEnable L1
+00007ffd`07026d44  00000014
+0:000> dd dwmcore!CCommonRegistryData::OverlayMinFPSToKeep L1
+00007ffd`07026d48  0000000a
+0:000> dd dwmcore!CCommonRegistryData::OverlayDebounceTimeMs L1
+00007ffd`07026d4c  000007d0
+```
+
 #### DirectFlip / iFlip
 
 A (DXGI) swapchain buffer that can be flipped directly to the display, simplified:
@@ -115,8 +174,10 @@ Everything listed below is based on personal findings, mistakes may exist.
 ```c
 "HKLM\\SOFTWARE\\Microsoft\\Windows\\Dwm";
     // dwmcore
+    "AllowableTimeDriftMs" = 250; // REG_DWORD (ms), 25H2
     "BlackOutAllReadback" = 0; // REG_DWORD (bool)
     "ConfigureInput" = 1; // REG_DWORD (bool)
+    "ConservativeInk" = 2; // REG_DWORD, 25H2
     "CpuClipAASinkEnableDebugColors" = 0; // REG_DWORD (bool)
     "CpuClipAASinkEnableIntermediates" = 1; // REG_DWORD (bool)
     "CpuClipAASinkEnableOcclusion" = 1; // REG_DWORD (bool)
@@ -131,29 +192,37 @@ Everything listed below is based on personal findings, mistakes may exist.
     "EnableCommonSuperSets" = 1; // REG_DWORD (bool)
     "EnableCpuClipping" = 1; // REG_DWORD (bool)
     "EnableDDisplayScanoutCaching" = 1; // REG_DWORD (bool)
+    "EnableDwmMoveRectHints" = 0; // REG_DWORD (bool), 25H2
+    "EnableDwmMoveRectHintsOverlay" = 0; // REG_DWORD (bool), 25H2
     "EnableEffectCaching" = 1; // REG_DWORD (bool)
     "EnableFrontBufferRenderChecks" = 1; // REG_DWORD (bool)
     "EnableMegaRects" = 1; // REG_DWORD (bool)
     "EnablePrimitiveReordering" = 1; // REG_DWORD (bool)
-    "ForceDesktopTreeFullDirty" = 0; // REG_DWORD (bool)
+    "ForceDesktopTreeFullDirty" = 0; // REG_DWORD (bool), 23H2
+    "GameAreaScreenRatio" = 10; // REG_DWORD, 25H2/26H1
     "GammaBlendPencil" = 1; // REG_DWORD (bool)
     "GammaBlendWithFP16" = 1; // REG_DWORD (bool)
     "InkGPUAccelOverrideVendorWhitelist" = 0; // REG_DWORD (bool)
     "LayerClippingMode" = 2; // REG_DWORD
     "LogExpressionPerfStats" = 0; // REG_DWORD (bool)
-    "MajorityScreenTest_MaxCoverage" = 10; // REG_DWORD
-    "MajorityScreenTest_MinArea" = 80; // REG_DWORD
-    "MajorityScreenTest_MinLength" = 80; // REG_DWORD
+    "MajorityScreenTest_MaxCoverage" = 10; // REG_DWORD, removed since 25H2
+    "MajorityScreenTest_MinArea" = 80; // REG_DWORD, ^
+    "MajorityScreenTest_MinLength" = 80; // REG_DWORD, ^
     "MaxD3DFeatureLevel" = 0; // REG_DWORD
+    "MaxDwmMoveRectHints" = 4; // REG_DWORD, 25H2
     "MegaRectSearchCount" = 100; // REG_DWORD
     "MegaRectSize" = 100000; // REG_DWORD
     "MousewheelAnimationDurationMs" = 250; // REG_DWORD
     "MousewheelScrollingMode" = 0; // REG_DWORD
+    "MultimonPrimaryMinFrequency" = 59; // REG_DWORD (Hz), 25H2
     "OptimizeForDirtyExpressions" = 1; // REG_DWORD (bool)
+    "OverlayDebounceTimeMs" = 2000; // REG_DWORD (ms), 25H2/26H1, no new overlay plane within this time after the last change
     "OverlayMinFPS" = 15; // If this value is present and set to zero, the DWM disables its minimum frame rate requirement for assigning DirectX swap chains to overlay planes in hardware that supports overlays. This makes it more likely that a low frame rate swap chain will get assigned and stay assigned to an overlay plane, if available. (https://github.com/MicrosoftDocs/win32/blob/docs/desktop-src/dwm/registry-values.md)
-                          // Practically means that currently only swapchains with a min FPS of 15 would get their (MPO) overlay plane, but since overlay planes aren't unlimited ("MaxPlanes" which is sometimes only 2 and the primary DWM plane is included in there) that shouldn't be lowered
+                          // Practically means that on 23H2 only swapchains with a min FPS of 15 get their (MPO) overlay plane, but since overlay planes aren't unlimited ("MaxPlanes" which is sometimes only 2 and the primary DWM plane is included in there) that shouldn't be lowered
                           // You can see your MaxPlanes via dxdiag (click "Save All Information" then search for MPO MaxPlanes)
-    "RenderThreadTimeoutMilliseconds" = 5000; // REG_DWORD, range 0-4294967295, threshold for the DWM compositor scheduler loop
+    "OverlayMinFPSToEnable" = 20; // REG_DWORD (fps), 25H2/26H1, minimum present rate for a swapchain to get an overlay plane, 0 = no minimum
+    "OverlayMinFPSToKeep" = 10; // REG_DWORD (fps), 25H2/26H1, minimum present rate for a swapchain that already has a plane
+    "RenderThreadTimeoutMilliseconds" = 5000; // REG_DWORD, range 0-4294967295
     "SuperWetEnabled" = 1; // REG_DWORD (bool)
     "SuperWetExtensionTimeMicroseconds" = 1000; // REG_DWORD
     "TelemetryFramesReportPeriodMilliseconds" = 300000; // REG_DWORD
@@ -166,10 +235,10 @@ Everything listed below is based on personal findings, mistakes may exist.
     "BackdropBlurCachingThrottleMs" = 25; // REG_DWORD (ms), >1000 = 1000, throttles cached backdrop blur invalidation/rebuilds
     "CpuClipFlatteningTolerance" = 0; // REG_DWORD
     "CustomRefreshRateMode" = 0; // REG_DWORD, range 0-2, >2 = default
-    "DisableAdvancedDirectFlip" = 0; // REG_DWORD
+    "DisableAdvancedDirectFlip" = 0; // REG_DWORD, read and dropped
     "DisableIndependentFlip" = 0; // REG_DWORD (bool)
-    "DisableProjectedShadowsRendering" = 0; // REG_DWORD, read but seems unused
-    "EnableRenderPathTestMode" = ?; // REG_DWORD
+    "DisableProjectedShadowsRendering" = 0; // REG_DWORD, read and dropped
+    "EnableRenderPathTestMode" = 0; // REG_DWORD, 23H2, read and dropped
     "FlattenVirtualSurfaceEffectInput" = 0; // REG_DWORD (bool)
     "ForceEffectMode" = 0; // REG_DWORD, range 0-2
     "FrameCounterPosition" = 0; // REG_DWORD (bool), nonzero sets vertical debug frame counter
@@ -179,7 +248,7 @@ Everything listed below is based on personal findings, mistakes may exist.
     "ResampleInLinearSpace" = 0; // REG_DWORD bool, nonzero forces pixel format 91
     "ResampleModeOverride" = 0; // REG_DWORD, 0 = requested mode, 1 = Lanczos?, 2 = XBR?
     "SDRBoostPercentOverride" = 0; // REG_DWORD
-    "ShaderLinkingGPUBlacklist" = ?; // REG_SZ
+    "ShaderLinkingGPUBlacklist" = ?; // REG_SZ, https://github.com/nohuto/win-config/blob/main/assets/sxs-registry/23H2/23.tsv#L1626
 
     // uDWM CDesktopManager::Initialize
     "ForceDisableModeChangeAnimation" = 0; // REG_DWORD (bool), nonzero disables display mode change animations (duplicate/extend/disconnect style monitor change visuals)
@@ -190,44 +259,56 @@ Everything listed below is based on personal findings, mistakes may exist.
                                      // https://learn.microsoft.com/en-us/windows-hardware/drivers/display/specialized-monitors
                                      // https://learn.microsoft.com/en-us/uwp/api/windows.devices.display.core
 
+    // uDWM (24H2+)
+    "DefaultRemoteAppCreation" = 1; // REG_DWORD (bool)
+    "DisableDDisplay" = 0; // REG_DWORD
+
     // win32kfull
     "ChildWindowDpiIsolation" = 1; // REG_DWORD (bool)
     "DisableDeviceBitmaps" = 0; // REG_DWORD (bool), nonzero makes bDwmDeviceBitmapsEnabled return false
     "DisableDeviceBitmapsForMultiAdapter" = 0; // REG_DWORD (bool), nonzero makes bDwmDeviceBitmapsEnabledForMultiAdapter return false
     "EnableDesktopOverlays" = ?; // seems to get queried but bDwmDesktopOverlaysEnabled returns 1 ("forced"?)
-    "EnableResizeOptimization" = 0; // REG_DWORD bitfield, present = override
-                                  // 0x1 = resize optimization for redirected windows?, 0x2 = resize optimization with DComposition synchronization?
-                                  // 0x4 = use ResizeTimeoutGdi for 0x1, 0x8 = use ResizeTimeoutModern for 0x2
-                                  // https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kfull/-bDwmResizeOptimizationOverride@@YAHPEAK00@Z.c
-                                  // https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kfull/GreWindowResizeStarted.c
-                                  // https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kfull/GreEnableWindowResizeOptimization.c
-    "ResizeTimeoutGdi" = 0; // REG_DWORD, only used if 0x4 in EnableResizeOptimization set (GDI = Graphics Device Interface, a library of functions for graphics output devices and includes functions for line, text, and figure drawing and for graphics manipulation?)
-    "ResizeTimeoutModern" = 0; // REG_DWORD, only used if 0x8 in EnableResizeOptimization set
+    "EnableResizeOptimization" = 11; // REG_DWORD bitfield, Windows sets 0xB at runtime via NtUserEnableWindowResizeOptimization
+                                   // 0x1 = resize optimization for redirected windows, 0x2 = resize optimization with DComposition sync
+                                   // 0x4 = fallback timer with ResizeTimeoutGdi for 0x1, 0x8 = fallback timer with ResizeTimeoutModern for 0x2
+                                   // https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kfull/-bDwmResizeOptimizationOverride@@YAHPEAK00@Z.c
+                                   // https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kfull/GreWindowResizeStarted.c
+                                   // https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kfull/GreEnableWindowResizeOptimization.c
+    "ResizeTimeoutGdi" = 0; // REG_DWORD (ms), only read together with EnableResizeOptimization
+    "ResizeTimeoutModern" = 1000; // REG_DWORD (ms), ^
+
+    // dwmcore CCommonRegistryData (24H2+)
+    "CompositorClockPolicy" = 1; // REG_DWORD, 0 = compositor clock follows primary monitor, 1 = the fastest monitor, >=2 = 1
+    "DisplayChangeTimeoutMs" = 1000; // REG_DWORD (ms)
+    "ForceFullDirtyRendering" = 0; // REG_DWORD (bool)
+    "ParallelModeRateThreshold" = 119; // REG_DWORD (Hz)
+    "ShowDirtyRegions" = 0; // REG_DWORD
+    "UseFastestMonitorAsPrimary" = 0; // REG_DWORD (bool)
+    "vBlankWaitTimeoutMonitorOffMs" = 250; // REG_DWORD (ms)
+    "WarpEnableDebugColor" = 0; // REG_DWORD (bool)
+
+    // dwminit ShouldRestartSession
+    "DisableSessionTermination" = 0; // REG_DWORD, 1 = never end session after repeated DWM failures
+    "ForceBasicDisplayAdapterOnDWMRestart" = 0; // REG_DWORD, 1 = use MS Basic Display Driver on first DWM restart (default = from 7th restart within 60 s)
+
+    // uDWM CDesktopManager::Initialize
+    "ForceUDwmSoftwareDevice" = 0; // REG_DWORD, nonzero = software device
+
+    // dcomp CompositorCommon::RuntimeClassInitialize (23H2, 24H2+ dcomp doesnt read first three)
+    "AnimationAttributionEnabled" = 1; // REG_DWORD, comment marshaling for composition animation attributions
+    "AnimationAttributionHashingEnabled" = 1; // REG_DWORD, hashes those ^ comments into GUID strings
+    "MarshalAllDebugInfo" = 0; // REG_DWORD
+    "DebugFailFast" = ?;
 
     // procmon
-    "AnimationAttributionEnabled" = 1; // REG_DWORD, comment marshaling for composition animation attributions (probably related to MarshalAllDebugInfo)
-    "AnimationAttributionHashingEnabled" = 1; // REG_DWORD, hashes those ^ comments into GUID strings
-    "CompositorClockPolicy" = 1; // ?
-    "DebugFailFast" = ?;
-    "DisableSessionTermination" = 0; // ?
-    "DisplayChangeTimeoutMs" = 1000; // ?
     "DwmInitSessionActivityId_00000001" = ?; // REG_SZ
-    "ForceBasicDisplayAdapterOnDWMRestart" = 0; // ?
-    "ForceFullDirtyRendering" = 0; // ?
-    "ForceUDwmSoftwareDevice" = ?; // ?
-    "MarshalAllDebugInfo" = ?;
-    "ParallelModeRateThreshold" = 119; // ?
-    "ShowDirtyRegions" = 0; // ?
-    "UseFastestMonitorAsPrimary" = 0; // ?
-    "vBlankWaitTimeoutMonitorOffMs" = 250; // ?
-    "WarpEnableDebugColor" = 0; // ?
 
     // ISM
     "CaptureDisabledFor6dof" = 0; // REG_DWORD (bool)
     "DisableBloomFor6dof" = 0; // REG_DWORD (bool)
     "EnableMPCPerfCounter" = 0; // REG_DWORD (bool)
     "MPCInputRouterWaitForDebugger" = 0; // REG_DWORD (bool)
-    "OneCoreNoBootDWM" = ?; // REG_DWORD
+    "OneCoreNoBootDWM" = 0; // REG_DWORD
     "OneCoreNoDWMRawGameController" = 0; // REG_DWORD (bool)
     "TouchHoverReportThrottleTimeInMs" = 100; // REG_DWORD (ms), no clamp?
 
@@ -239,20 +320,20 @@ Everything listed below is based on personal findings, mistakes may exist.
     "UseDPIScaling" = 1; // REG_DWORD, nonzero (default) sets bit (preference bit 0x1)
 
     // uDWM colorization
-    "AccentColor" = ?; // REG_DWORD, only read when ColorPrevalence is nonzero
+    "AccentColor" = 0xFFD47800; // REG_DWORD, only read when ColorPrevalence is nonzero
     "AccentColorInactive" = ?; // REG_DWORD, only read when ColorPrevalence is nonzero
     "ColorPrevalence" = 0; // REG_DWORD, nonzero = accent color on title bars & window borders (uDWM then reads AccentColor/AccentColorInactive)
-    "ColorizationAfterglow" = 0; // REG_DWORD
-    "ColorizationAfterglowBalance" = 0; // REG_DWORD
-    "ColorizationBlurBalance" = 73; // REG_DWORD
-    "ColorizationColor" = 0xFF409EFE; // REG_DWORD
-    "ColorizationColorBalance" = 27; // REG_DWORD
-    "ColorizationGlassAttribute" = 0; // REG_DWORD
+    "ColorizationAfterglow" = 0xC40078D4; // REG_DWORD
+    "ColorizationAfterglowBalance" = 10; // REG_DWORD, >100 = 0
+    "ColorizationBlurBalance" = 1; // REG_DWORD, >100 = 73
+    "ColorizationColor" = 0xC40078D4; // REG_DWORD
+    "ColorizationColorBalance" = 89; // REG_DWORD, >100 = 27
+    "ColorizationGlassAttribute" = 1; // REG_DWORD
     "EnableAeroPeek" = 1; // REG_DWORD
-    "EnableWindowColorization" = 1; // REG_DWORD
+    "EnableWindowColorization" = 0; // REG_DWORD
 
 "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DWM";
-    // dwm CSettingsManager, HKLM only read when HKCU (above) value is missing
+    // dwm CSettingsManager policies
     "DefaultColorizationColorAlpha" = 0; // REG_DWORD (used when DefaultColorizationColorState)
     "DefaultColorizationColorBlue" = 0; // REG_DWORD ^
     "DefaultColorizationColorGreen" = 0; // REG_DWORD ^
@@ -305,8 +386,9 @@ Everything listed below is based on personal findings, mistakes may exist.
 It's used as a minimum time before cached blur outputs are marked dirty again (see examples below to understand what effect it has).
 
 ```c
-// CCommonRegistryData::InitializeDWMKeysFromRegistry
-if ( RegGetDwmDwordHelper(L"BackdropBlurCachingThrottleMs", &v11, 0LL) )
+// CCommonRegistryData::InitializeDWMKeysFromRegistry (23H2)
+
+if ( (unsigned __int8)RegGetDwmDwordHelper(L"BackdropBlurCachingThrottleMs", &v11, 0LL) )
 {
   v7 = v11;
   if ( v11 > 0x3E8 )
@@ -323,7 +405,7 @@ CCommonRegistryData::m_backdropBlurCachingThrottleQPCTimeDelta = v2 / 1000;
 [`CBackdropVisualImage::ValidateRootAndSourceRectangle`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dwmcore/-ValidateRootAndSourceRectangle@CBackdropVisualImage@@QEAAJPEAVCVisual@@AEBV-$TMilRect_@MUMilRec.c) uses it before marking cached targets dirty again:
 
 ```c
-// CBackdropVisualImage::ValidateRootAndSourceRectangle
+// CBackdropVisualImage::ValidateRootAndSourceRectangle (23H2)
 
 v33 = CCommonRegistryData::m_backdropBlurCachingThrottleQPCTimeDelta & -(__int64)(*((_BYTE *)this + 1912) != 0);
 
@@ -375,12 +457,18 @@ brave.exe[4584]:
 
 | Data | Meaning |
 | --- | --- |
-| missing | No override of `m_dwOverlayTestMode`, I guess that's the same as `0` |
-| `0` | Allows MPO and no "*OverlayColor*" ([`CDrawingContext::GetSwapChainOverlayColor`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dwmcore/-GetSwapChainOverlayColor@CDrawingContext@@AEBA-AU_D3DCOLORVALUE@@PEAVISwapChainRealization@@PEB.c) returns zero if value is `0`) |
-| `1-3` | Allows MPO + "*OverlayColor*" is enabled as the value is nonzero |
-| `4` | Kind of "Force success" for MPO support ([`COverlayContext::CheckMultiPlaneOverlaySupport`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dwmcore/-CheckMultiPlaneOverlaySupport@COverlayContext@@CA_NAEBV-$span@PEAVCOverlayContext@@$0-0@gsl@@AE.c) bypasses support query), this doesn't mean that surfaces get a overlay plane |
-| `5` | Disable MPO ([`COverlayContext::OverlaysEnabled`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dwmcore/-OverlaysEnabled@COverlayContext@@AEBA_NXZ.c) returns false & [`COverlayContext::IsCompatibleOutputScaling`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dwmcore/-IsCompatibleOutputScaling@COverlayContext@@AEAA_NAEBVCMILMatrix@@@Z.c) returns 0 for one "*CompatibleOutputScaling*") |
-| `>=6` | Would go into `>=4` part in [`COverlayContext::CheckMultiPlaneOverlaySupport`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dwmcore/-CheckMultiPlaneOverlaySupport@COverlayContext@@CA_NAEBV-$span@PEAVCOverlayContext@@$0-0@gsl@@AE.c), but only exactly `4` has the this force success case? Using `6` does allow MPO + uses the "*OverlayColor*", so it's the same as `1-3` after all.  |
+| missing / `0` | Default, allows MPO and no "*OverlayColor*" ([`CDrawingContext::GetSwapChainOverlayColor`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dwmcore/-GetSwapChainOverlayColor@CDrawingContext@@AEBA-AU_D3DCOLORVALUE@@PEAVISwapChainRealization@@PEB.c) returns zero if value is `0`) |
+| `1-3` | Allows MPO with the drivers support query + "*OverlayColor*" is enabled as the value is nonzero |
+| `4` | Kind of "Force success" for MPO support ([`COverlayContext::CheckMultiPlaneOverlaySupport`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dwmcore/-CheckMultiPlaneOverlaySupport@COverlayContext@@CA_NAEBV-$span@PEAVCOverlayContext@@$0-0@gsl@@AE.c) skips the drivers support query), this doesn't mean that surfaces get a overlay plane, "*OverlayColor*" is enabled too |
+| `5` | Disable MPO ([`COverlayContext::OverlaysEnabled`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dwmcore/-OverlaysEnabled@COverlayContext@@AEBA_NXZ.c) returns false & [`COverlayContext::IsCompatibleOutputScaling`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dwmcore/-IsCompatibleOutputScaling@COverlayContext@@AEAA_NAEBVCMILMatrix@@@Z.c) returns 0 for one "*CompatibleOutputScaling*" |
+| `>=6` | Same as `4` |
+
+```c
+// dwm.exe dump (default)
+
+0:000> dd dwmcore!CCommonRegistryData::m_dwOverlayTestMode L1
+00007ffd`07027708  00000000
+```
 
 #### [GetSwapChainOverlayColor](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dwmcore/-GetSwapChainOverlayColor@CDrawingContext@@AEBA-AU_D3DCOLORVALUE@@PEAVISwapChainRealization@@PEB.c)
 
@@ -395,7 +483,7 @@ The mentioned "*OverlayColor*" are overlay debug rectrangles from DWM, there are
 "Advanced DirectFlip" isn't the same as DirectFlip described at the beginning.
 
 ```c
-// CDrawingContext::GetSwapChainOverlayColor
+// CDrawingContext::GetSwapChainOverlayColor (23H2)
 
 v4 = CCommonRegistryData::m_dwOverlayTestMode == 0;
 *(_OWORD *)&retstr->r = 0LL; // transparent
@@ -450,7 +538,8 @@ The related thread gets created by [`CConnection::StartCompositionThread`](https
 ![](https://github.com/nohuto/win-config/blob/main/system/images/compositor-thread.png?raw=true)
 
 ```c
-// CPartitionVerticalBlankScheduler::WaitForWork
+// CPartitionVerticalBlankScheduler::WaitForWork (23H2)
+
 v4 = g_renderThreadTick;
 g_renderThreadTick = 0LL;
 if ( v4 )
@@ -479,18 +568,42 @@ if ( v4 )
 
 g_renderThreadTick = GetTickCount64();
 ```
+```c
+// dwm.exe dump (default)
+
+0:000> dd dwmcore!CCommonRegistryData::RenderThreadTimeoutMilliseconds L1
+00007ffd`07026da8  00001388
+```
 
 ### MsaaQualityMode
 
-[`CSceneResourceManager::EnsureSceneCompositor`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dwmcore/-EnsureSceneCompositor@CSceneResourceManager@@AEAAJXZ.c) passes it into `DwmScene.dll` / `CreateDwmSceneRenderer` which is the only relation I found, and [`ID3D11Device::CheckMultisampleQualityLevels`](https://learn.microsoft.com/en-us/windows/win32/api/d3d11/nf-d3d11-id3d11device-checkmultisamplequalitylevels) seems to work the same as the part in the pseudocode.
+[`CSceneResourceManager::EnsureSceneCompositor`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dwmcore/-EnsureSceneCompositor@CSceneResourceManager@@AEAAJXZ.c) passes it into `DwmScene.dll` / `CreateDwmSceneRenderer`. 
 
-| Data | AA quality | Sample count |
-| --- | --- | --- |
-| `0` | `1` | no MSAA (single sample) |
-| `1` | `2` | up to `2x` MSAA |
-| `2` | `3` | up to `4x` MSAA (default) |
-| `3` | `4` | up to `8x` MSAA |
-| `>=4` | `1` | no MSAA (fallback, same as 0) |
+Note that these are only read by `DwmScene.dll`, which is the renderer DWM loads for 3D content of the composition Scenes API that a normal desktop never loads `DwmScene.dll`:
+
+```c
+// cdb -z C:\Windows\System32\DwmScene.dll (23H2)
+
+0:000> dd 00000001`801068b0 L4
+00000001`801068b0  00000001 00000002 00000003 00000004
+```
+
+```c
+// dwm.exe dump
+
+0:000> dd dwmcore!CCommonRegistryData::Scene::MsaaQualityMode L1
+00007ffd`07026d7c  00000002
+0:000> lm m DwmScene
+start             end                 module name
+```
+
+| Data | AA quality |
+| --- | --- |
+| `0` | `1` |
+| `1` | `2` |
+| `2` | `3` (default) |
+| `3` | `4` |
+| `>=4` | `1` (fallback, same as 0) |
 
 ## RegistryMachine_* Keys
 

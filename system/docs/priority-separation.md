@@ -18,7 +18,7 @@ Use my [minimal (32 bit) bitmask calculator](https://noverse.dev/terminal#bitmas
 
 ## KiUpdateRunTime Quantum Expiration
 
-Using `disabledynamictick` can cause the issue while [per CPU clock tick scheduling](https://noverse.dev/docs/win-config/system/timer-expiration/#enablepercpuclocktickscheduling) is enabled. As shown in the '[ClockTickIdleEstimateFix (24H2+)](https://noverse.dev/docs/win-config/system/priority-separation/#clocktickidleestimatefix-24h2)' section, 24/25H2 have a new function which seems to try to fix the issue.
+With `disabledynamictick` & [per CPU clock tick scheduling](https://noverse.dev/docs/win-config/system/timer-expiration/#enablepercpuclocktickscheduling) enabled, a processor can stop getting clock interrupts after idle, causing the running threads quantum to not expire (see below). The '[ClockTickIdleEstimateFix (24H2+)](https://noverse.dev/docs/win-config/system/priority-separation/#clocktickidleestimatefix-24h2)' section shows a 24H2+ function that seems to fix it.
 
 Before a processor enters idle ([`PpmIdleExecuteTransition`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/PpmIdleExecuteTransition.c)), Windows can stop its clock timer. After the processor leaves idle, [`KeResumeClockTimerFromIdle`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KeResumeClockTimerFromIdle.c) usually programs the timer again, but with `disabledynamictick` (`KiDynamicTickDisableReason`) set, that function returns before doing so (unless something else programs the counter that means no `KeClockInterruptNotify`).
 
@@ -102,6 +102,8 @@ fffff806`6d71d300  01                                               .
 // KiSetQuantumTargetThread (23H2)
 
 v15 = v8 + KiCyclesPerClockQuantum * (unsigned int)*(unsigned __int8 *)(a1 + 651);
+if ( (result & 0x20) != 0 )
+  _interlockedbittestandreset((volatile signed __int32 *)(a1 + 120), 5u);
 *(_QWORD *)(a1 + 32) = v15;
 ```
 
@@ -156,12 +158,15 @@ while ( (v8->TypeFlags & 3) != 1 )
   if ( v7 >= 7 )
   {
     v9 = KeGetCurrentPrcb();
+    v10 = KiClockTimerOwner;
     if ( (v9->PendingTickFlags & 1) != 0 )
     {
       ((void (__fastcall *)($7B5CACFB46652731FD5E219DB549FF78 *))off_140C01C98[0])(v8);
       v9->PendingTickFlags &= ~1u;
       v9->ClockTimerState.ClockActive = 0;
     }
+    if ( v9->Number == v10 )
+      ++dword_140C41B28;
     if ( v9->ClockOwner )
       v9->ClockOwner = 0;
 
@@ -210,9 +215,9 @@ else if ( CurrentPrcb->NextThread )
 ```
 
 ```c
-// KiDispatchInterrupt, NextThread branch
+// KiDispatchInterrupt (25H2)
 
-*(_BYTE *)(CurrentThread + 643) = 31;
+*(_BYTE *)(CurrentThread + 643) = 31; // NextThread branch
 KiQueueReadyThread(CurrentPrcb);
 ```
 
@@ -233,12 +238,45 @@ As everything below will reference to that function at some point, I'll quickly 
 4. Enables/disables job scheduling class QuantumReset values (enabled if fixed+long)
 5. Goes through active processes and updates their QuantumReset values (optional)
 
+### Applying Changes
+
+`csrss` (`winsrvext.dll`) watches the `PriorityControl` key and passes the value to `NtSetSystemInformation` (means updates without restarting):
+
+```c
+// RegReadApcProcedure
+
+RtlInitUnicodeString(&DestinationString, L"Win32PrioritySeparation");
+if ( NtQueryValueKey(
+       hKeyPriority,
+       &DestinationString,
+       KeyValuePartialInformation,
+       KeyValueInformation,
+       0x14u,
+       &ResultLength) < 0 )
+{
+  SystemInformation = 2; // value missing
+  v4 = 2;
+}
+else
+{
+  v4 = v12;
+  SystemInformation = v12;
+}
+if ( !IoStatusBlock || v4 != dword_18001C170 )
+{
+  NtSetSystemInformation(SystemPrioritySeperation, &SystemInformation, 4u); // PsChangeQuantumTable(1, value)
+  dword_18001C170 = SystemInformation;
+}
+
+NtNotifyChangeKey(hKeyPriority, 0LL, RegReadApcProcedure, 0LL, &IoStatusRegChange, 4u, 0, &RegChangeBuffer, 4u, 1u); // REG_NOTIFY_CHANGE_LAST_SET
+```
+
 ## PsPrioritySeparation (`1:0`)
 
 The priority applies to dynamic priorities below the RT (real time) range and is capped at priority `15`, disabling dynamic priority boosts for a thread/process would also prevent this FG boost. The quantum unit change is obviously only visible when the variable table is used, as all three in a fixed table are the same, so changing the low bits doesn't change its quantum. [`PsChangeQuantumTable`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/PsChangeQuantumTable.c) clamps the field and saves it in `PsPrioritySeparation`:
 
 ```c
-// PsChangeQuantumTable
+// PsChangeQuantumTable (23H2)
 
 v3 = a2 & 3; // bits 1:0
 if ( v3 >= 2 )
@@ -248,9 +286,9 @@ PsPrioritySeparation = v3; // range 0-2
 
 | Bits `1:0` | `PsPrioritySeparation` | Meaning |
 | --- | ---: | --- |
-| `00` | `0` | No FG priority boost (index `0`), "*The threads of foreground processes get the same amount of processor time as the threads of background processes and as the threads of processes with a priority class of Idle.*" |
-| `01` | `1` | `+1` priority boost (index `1`), "*The threads of foreground processes get twice the processor time as the threads of background processes each time they are scheduled for the processor.*" |
-| `10` | `2` | `+2` priority boost (index `2`), "*The threads of foreground processes get three times the processor time as the threads of background processes each time they are scheduled for the processor.*" |
+| `00` | `0` | No FG priority boost, FG processes use index `0` (same quantum as BG) |
+| `01` | `1` | `+1` FG priority boost, FG processes use index `1` |
+| `10` | `2` | `+2` FG priority boost, FG processes use index `2` |
 | `11` | `2` | Same as `10` as it's clamped |
 
 ```c
@@ -272,7 +310,7 @@ fffff801`2971ec7c  00000002 // 0x1B (11)
 The mentioned index above is used for the quantum table, BG (background) processes use index `0`, FG processes use the index from `PsPrioritySeparation` (`a2` is the process state, `2` for FG, `0` otherwise):
 
 ```c
-// PspComputeQuantum
+// PspComputeQuantum (23H2)
 
 v2 = *(_QWORD *)(a1 + 1296);
 if ( !v2 || !PspUseJobSchedulingClasses )
@@ -281,7 +319,11 @@ if ( !v2 || !PspUseJobSchedulingClasses )
 
 The ms were calculated while `KeMaximumIncrement` (maximum time between clock interrupts) = `2625a`/`15.625 ms` (`~5.208 ms` per QU on 23H2, `~0.868 ms` per 24H2 `ShortThreadQuantum` QU), see '[Cycles per QU](https://noverse.dev/docs/win-config/system/priority-separation/#cycles-per-qu)'.
 
-As shown in the [captures](https://noverse.dev/docs/win-config/system/priority-separation/#duration-captures) below, using *Variable* on 24H2+ will cause threads to get their QU from the [`BamQosLevel`](https://noverse.dev/docs/win-config/system/priority-separation/#qos-quantum-override-bamqoslevel) field, only if that field has a value of `8+` the QU of the table below are used. If using fixed intervals, the QU from the table are used.
+Quantum length is fixed at boot from `KeMaximumIncrement`, increasing the timer resolution doesn't shorten it.
+
+As shown in the [captures](https://noverse.dev/docs/win-config/system/priority-separation/#duration-captures) below, using *Variable* on 24H2+ makes [`KiQueryQuantumReset`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/KiQueryQuantumReset.c) return a reset that depends on the threads [`BamQosLevel`](https://noverse.dev/docs/win-config/system/priority-separation/#qos-quantum-override-bamqoslevel). The table below then only sets the first quantum of a new thread ([`KeStartThread`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/KeStartThread.c) copies the process `QuantumReset`), every reset after that is from the QoS level.
+
+If using fixed intervals, the QU from the table are used.
 
 | Quantum table | Index `0` | Index `1` | Index `2` |
 | --- | ---: | ---: | ---: |
@@ -294,7 +336,7 @@ As shown in the [captures](https://noverse.dev/docs/win-config/system/priority-s
 | Fixed long | `36` QU (`187.500 ms`) | `36` QU (`187.500 ms`) | `36` QU (`187.500 ms`) |
 | Fixed long (`ShortThreadQuantum`) | `36` QU (`31.250 ms`) | `36` QU (`31.250 ms`) | `36` QU (`31.250 ms`) |
 
-Client uses variable + short ("*Performance Options: Programs*) and server fixed + long ("*Performance Options: Background services*") by default.
+Client uses variable + short + boost `2` by default, same as `0x26` ("*Performance Options: Programs*"), server uses fixed + long ("*Background services*").
 
 ```c
 // Background services
@@ -318,9 +360,9 @@ Same setup as in '[KiUpdateRunTime, Captures](https://noverse.dev/docs/win-confi
 
 ##### 6/18 QU, 25H2
 
-As shown in the '[QoS Quantum Override (BamQosLevel)](https://noverse.dev/docs/win-config/system/priority-separation/#qos-quantum-override-bamqoslevel)', whenever using the variable table on 24H2+, the threads get their QU from the BamQosField.
+As shown in the '[QoS Quantum Override (BamQosLevel)](https://noverse.dev/docs/win-config/system/priority-separation/#qos-quantum-override-bamqoslevel)', whenever using the variable table on 24H2+, the threads get their QU from `BamQosLevel`.
 
-This capture also proofs that, as it uses `31.250ms` all the time (FG/BG).
+This capture also proves that, as it uses `31.250ms` all the time (FG/BG).
 
 ![](https://github.com/nohuto/win-config/blob/main/system/images/ps-6-18-25H2.png?raw=true)
 
@@ -364,7 +406,7 @@ HKLM\SYSTEM\CurrentControlSet\Control\ProductOptions : ProductType
 [`KiApplyForegroundBoostThread`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KiApplyForegroundBoostThread.c) shows the calculation, add `PsPrioritySeparation` to the base priority & cap the dynamic priority at `15`.
 
 ```c
-// KiApplyForegroundBoostThread
+// KiApplyForegroundBoostThread (23H2)
 
 v10 = PsPrioritySeparation + *(_BYTE *)(a1 + 563); // PsPrioritySeparation + BasePriority
 if ( v10 >= 16 )
@@ -374,7 +416,7 @@ if ( v10 >= 16 )
 The same separation is included in the priority when [`KiDeferredReadySingleThread`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KiDeferredReadySingleThread.c) readies a FG thread after a wait:
 
 ```c
-// KiDeferredReadySingleThread
+// KiDeferredReadySingleThread (23H2)
 
 LABEL_64:
 v35 += (char)PsPrioritySeparation; // add PsPrioritySeparation to the priority
@@ -451,7 +493,7 @@ See '[Thread States](https://noverse.dev/docs/windbg-notes/threads/thread-schedu
 
 ##### 25H2 Max Activity
 
-This is just a "extreme" example of what it could cause, using two thread with maximum activity (runs continuously, no sleep) + same priority + same affinity. This was captured while the windows default (`0x2`) was used, means BG threads have a time of `1.736 ms` (CPUStress was in BG):
+This is just a "extreme" example of what it could cause, using two threads with maximum activity (runs continuously, no sleep) + same priority + same affinity. This was captured while the Windows default (`0x2`) was used, so the quantum came from `BamQosLevel`, both threads used `36` QU (`~31.250 ms`), CPUStress was in BG:
 
 ![](https://github.com/nohuto/win-config/blob/main/system/images/WrQuantumEnd-25H2-Default.png?raw=true)
 
@@ -681,7 +723,7 @@ Each table has six bytes, the first three are the short entries, the last three 
 | `11` | client short, server long |
 
 ```c
-// PsChangeQuantumTable
+// PsChangeQuantumTable (23H2)
 
 v9 = a2 & 0x30; // bits 5:4
 if ( !v9 )
@@ -739,10 +781,10 @@ MM_SYSTEMSIZE MmSystemSize;
 Without the 24H2 `ShortThreadQuantum` function, one QU is one third of the maximum clock interval. [`KeInitSystem`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KeInitSystem.c) calculates the related processor cycle count:
 
 ```c
-// KeInitSystem
+// KeInitSystem (23H2)
 
 v17 = *(unsigned int *)(KiProcessorBlock[0] + 68); // processor frequency (MHz)
-v18 = v17 * (unsigned __int64)(unsigned int)KeMaximumIncrement / 0xA; // cycles per maximum clock interval
+v18 = v17 * (unsigned __int64)KeMaximumIncrement / 0xA; // cycles per maximum clock interval
 KiShortExecutionCycles = v18 / 0xF0;
 KiCyclesPerClockQuantum = v18 / 3; // processor cycles shown as a QU
 ```
@@ -884,12 +926,22 @@ CHAR PspJobSchedulingClasses[PSP_JOB_SCHEDULING_CLASSES] =
 
 ### ShortThreadQuantum (24H2+)
 
-In 24H2+, [`KiInitializeVelocity`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-24H2/ntoskrnl/KiInitializeVelocity.c) calls the `Feature_ShortThreadQuantum__private_ReportDeviceUsage` helper and then sets bit `0x40000` in `KiVelocityFlags` (without conditions):
+In 24H2 & 25H2, `KiVelocityFlags` bit `0x40000` is set without conditions ([`KiInitializeVelocity`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-24H2/ntoskrnl/KiInitializeVelocity.c) in 24H2, inlined into [`KeInitSystem`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/KeInitSystem.c) in 25H2). 
+
+26H1 only sets it if `Feature_ShortThreadQuantum` is enabled:
 
 ```c
-// KiInitializeVelocity
+// KiInitializeVelocity (24H2)
+
 Feature_ShortThreadQuantum__private_ReportDeviceUsage();
 KiVelocityFlags |= 0x40000u;
+```
+
+```c
+// KiInitializeVelocity (26H1)
+
+if ( (unsigned int)Feature_ShortThreadQuantum__private_IsEnabledDeviceUsageNoInline() )
+  KiVelocityFlags |= 0x40000u;
 ```
 
 ```c
@@ -900,27 +952,32 @@ Evaluate expression: 262144 = 00000000`00040000 // 0x40000 = ShortThreadQuantum 
 With that flag, [`KeInitSystem`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-24H2/ntoskrnl/KeInitSystem.c) divides the older quantum unit by another six:
 
 ```c
-// KeInitSystem
+// KeInitSystem (24H2)
+
+v15 = v14 / 3; // v14 = cycles per maximum clock interval
+KiCyclesPerClockQuantum = v14 / 3;
+KiDirectQuantumTarget = v14 / 3;
+KiLockQuantumTarget = 3 * (v14 / 3);
 if ( (KiVelocityFlags & 0x40000) != 0 )
 {
-  KiCyclesPerClockQuantum = (unsigned int)v17 / 6; // clock interval / 18
-  KiLockQuantumTarget = 2 * ((unsigned int)v17 / 6);
+  KiCyclesPerClockQuantum = (unsigned int)v15 / 6; // clock interval / 18
+  KiLockQuantumTarget = 2 * ((unsigned int)v15 / 6);
 }
 ```
 
 It also causes [`KeInitializeClock`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-24H2/ntoskrnl/KeInitializeClock.c) to set `KeQuantumEndTimerIncrement` (doesn't exist in 23H2) to `1.740 ms`:
 
 ```c
-// KeInitializeClock
+// KeInitializeClock (24H2)
 
-v6 = KeMaximumIncrement;
+v4 = KeMaximumIncrement;
 if ( (KiVelocityFlags & 0x40000) != 0 )
-  v6 = 17400; // 1.740 ms
+  v4 = 17400; // 1.740 ms
 KiTimeUpdateTryAcquireTickLock = 1;
-KeQuantumEndTimerIncrement = v6;
+KeQuantumEndTimerIncrement = v4;
 ```
 
-Clock interrupts call [`KiUpdateRunTime`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-24H2/ntoskrnl/KiUpdateRunTime.c), which checks the running threads quantum, 23H2 uses the normal clock interval (`KeMaximumIncrement`, up to `15.625 ms`), 24H2 caps the requested quantum end clock interrupt interval (`KeQuantumEndTimerIncrement`) at `1.740 ms` (which isn't good).
+Clock interrupts call [`KiUpdateRunTime`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-24H2/ntoskrnl/KiUpdateRunTime.c), which checks the running threads quantum. 23H2 uses the normal clock interval (`KeMaximumIncrement`, up to `15.625 ms`) for the quantum end, 24H2+ uses `KeQuantumEndTimerIncrement` (`1.740 ms`), so with per CPU clock tick scheduling a busy processor gets a quantum check every ~`1.74 ms`.
 
 ```asm
 PAGE:0000000140B3D09C PspVariableQuantums_With_ShortQuantum dd 4240402h
@@ -957,7 +1014,7 @@ See '[Duration Captures, 6/18 QU, 25H2](https://noverse.dev/docs/win-config/syst
 `BamQosLevel` override doesn't use the `PspVariableQuantums`/`PspFixedQuantums` tables, those still fill `PspForegroundQuantum`, which [`PspComputeQuantum`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-24H2/ntoskrnl/PspComputeQuantum.c) uses to get the stored quantum reset (except for idle class & job scheduling class). When `ShortThreadQuantum` and variable quantums are used, [`KiQueryQuantumReset`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-24H2/ntoskrnl/KiQueryQuantumReset.c) (exists since 24H2) can instead return a QoS reset (fixed quantums set `KiVariableQuantumEnabled` to `0` and won't use that override, see '[18 QU, 25H2](https://noverse.dev/docs/win-config/system/priority-separation/#18-qu-25h2)' capture). `_KTHREAD.BamQosLevel` is at `0x204`, which is the `a1 + 516` byte read below.
 
 ```c
-// KiQueryQuantumReset
+// KiQueryQuantumReset (24H2)
 
 v1 = *(unsigned __int8 *)(a1 + 651); // stored QuantumReset
 if ( (KiVelocityFlags & 0x40000) != 0 && KiVariableQuantumEnabled )
@@ -1012,7 +1069,6 @@ With the `clock interval / 18` unit, the `QuantumReset` are:
 | `5` | Eco | `2` QU | `1.736 ms` |
 | `6` | Utility | `2` QU | `1.736 ms` |
 | `7` | Dynamic | `2` QU | `1.736 ms` |
-| `8+` | ? | stored `QuantumReset` | table dependent |
 
 It seems to be possible to display the current `BamQosLevel` of a thread via `_KTHREAD <thread address> BamQosLevel`:
 

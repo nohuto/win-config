@@ -20,7 +20,7 @@ struct CM_CONTROL_VECTOR_ENTRY {
 The function first opens the active control set and then the `control` key, means the key paths are relative to `HKLM\SYSTEM\CurrentControlSet\Control`.
 
 ```c
-// CmpGetSystemControlValues
+// CmpGetSystemControlValues (23H2)
 
 RtlInitUnicodeString(&DestinationString, L"current"); // active control set
 ControlSet = CmpFindControlSet((ULONG_PTR)&CmControlHive, v7, (int)&DestinationString, (_BYTE *)&v28 + 1);
@@ -36,7 +36,7 @@ if ( SubKeyByName == -1 )
 Table walk related snippets:
 
 ```c
-// CmpGetSystemControlValues
+// CmpGetSystemControlValues (23H2)
 
 v3 = CmControlVector; // first table entry
 
@@ -124,7 +124,7 @@ INIT:0000000140BA3898                 dq 0
 ```
 
 ```asm
-; KeyPath = HKLM\SYSTEM\CurrentControSet\Control\Session Manager\Memory Management
+; KeyPath = HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management
 ; ValueName = VerifyDrivers
 ; Destination = MmVerifyDriverBuffer
 ; Length = MmVerifyDriverBufferLength
@@ -141,7 +141,7 @@ INIT:0000000140BA0988                 dq 1
 
 ## Registry Values
 
-This includes details on several `HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\...` keys, not only the `Session Manager\\Kernel` key. See [diff](https://noverse.dev/diff) (globals) section for reference (or [disp-sym](https://noverse.dev/docs/windbg-notes/symbols/reading-symbols/#mass-display-symbols) if you want to display the current values). The comments of some values with more details are based on pseudocode, if so I added the function name to the end of the comment. Search for the function name in [decompiled-pseudocode/tree/main/11-23H2/ntoskrnl](https://github.com/nohuto/decompiled-pseudocode/tree/main/11-23H2/ntoskrnl).
+This includes details on several `HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\...` keys, not only the `Session Manager\Kernel` key. See [diff](https://noverse.dev/diff) (globals) section for reference (or [disp-sym](https://noverse.dev/docs/windbg-notes/symbols/reading-symbols/#mass-display-symbols) if you want to display the current values). The comments of some values with more details are based on pseudocode, if so I added the function name to the end of the comment. Search for the function name in [decompiled-pseudocode/tree/main/11-23H2/ntoskrnl](https://github.com/nohuto/decompiled-pseudocode/tree/main/11-23H2/ntoskrnl).
 
 | Prefix | Component |
 | --- | --- |
@@ -169,7 +169,7 @@ Everything listed below is based on personal findings, mistakes may exist.
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Kernel";
     "AdjustDpcThreshold" = 20; // KiAdjustDpcThreshold, per CPU countdown value. When it reaches 1, it's reloaded and current DPC queue depth is incremented up to DpcQueueDepth ("number of clock ticks before DpcQueueDepth is incremented if DPCs are not pending")
     "AlwaysTrackIoBoosting" = 0; // PspAlwaysTrackIoBoosting enabling forces IO-boost tracking part in PsBoostThreadIoEx
-    "AmdTprLowerInterruptDelayConfig" = 0; // KiAmdTprLowerInterruptDelayConfig
+    "AmdTprLowerInterruptDelayConfig" = 0; // KiAmdTprLowerInterruptDelayConfig, 24H2+
     "BoostingPeriodMultiplier" = 3; // 1-20, boost duration in clock quantums, KiNormalPriorityBoostingPeriodMultiplier
     "BugCheckUnexpectedInterrupts" = 0; // KiBugCheckUnexpectedInterrupts
     "CacheAwareScheduling" = 47; // bitmask,  KiCacheAwareScheduling
@@ -181,10 +181,10 @@ Everything listed below is based on personal findings, mistakes may exist.
     "DefaultHeteroCpuPolicy" = 5; // KiDefaultHeteroCpuPolicy
     "DeviceOwnerProtectionDowngradeAllowed" = 0; // SeDeviceOwnerProtectionDowngradeAllowed
     "DisableControlFlowGuardExportSuppression" = 0; // PspDisableControlFlowGuardExportSuppression
-    "DisableControlFlowGuardXfg" = ? // MmDisableControlFlowGuardXfgOverride
-    "DisableExceptionChainValidation" = 2; // PspSehValidationPolicy
+    "DisableControlFlowGuardXfg" = ? // MmDisableControlFlowGuardXfgOverride, 23H2
+    "DisableExceptionChainValidation" = 2; // PspSehValidationPolicy, copied to KUSER_SHARED_DATA.SEHValidationPolicy
     "DisableLightWeightSuspend" = 0; // KiDisableLightWeightSuspend, nonzero blocks lightweight suspend part in KiSuspendThread and uses the APC path (KiSuspendThread)
-    "DisableLowQosTimerResolution" = 1; // KeDisableLowQosTimerResolution, uses ExpUpdateTimerResolution for specific processes etc? (PspSetProcessTimerResolutionPolicy)
+    "DisableLowQosTimerResolution" = 1; // KeDisableLowQosTimerResolution
     "DisablePointerParameterAlignmentValidation" = 0; // KiDisablePointerParameterAlignmentValidation
     "DisableTsx" = 0; // KiDisableTsx
     "DpcCumulativeSoftTimeout" = 120000; // KeDpcCumulativeSoftTimeoutMs, range 2000-DpcWatchdogPeriod, gets multiplied by KeVerifierDpcScalingFactor (KiInitDpcThresholds, KiApplyDpcVerificationScaleSettings)
@@ -196,7 +196,7 @@ Everything listed below is based on personal findings, mistakes may exist.
     "DpcWatchdogProfileCumulativeDpcThreshold" = 110000; // KeDpcWatchdogProfileCumulativeDpcThresholdMs
     "DpcWatchdogProfileOffset" = 10000; // KeDpcWatchdogProfileOffsetMs
     "DpcWatchdogProfileSingleDpcThreshold" = 18333; // KeDpcWatchdogProfileSingleDpcThresholdMs
-    "DriveRemappingMitigation" = 1; // ObpDriveRemappingMitigation
+    "DriveRemappingMitigation" = 1; // ObpDriveRemappingMitigation, 24H2+
     "DynamicHeteroCpuPolicyExpectedRuntime" = 5200; // KiDynamicHeteroCpuPolicyExpectedRuntime
     "DynamicHeteroCpuPolicyImportant" = 2; // (LargeOrIdle)
     // Policy for a dynamic thread that is deemed important.
@@ -207,14 +207,14 @@ Everything listed below is based on personal findings, mistakes may exist.
     "DynamicHeteroCpuPolicyMask" = 7; // (foreground status = 1, priority = 2, expected run time = 4)
     // Determine what is considered in assessing whether a thread is important.
     "EnablePerCpuClockTickScheduling" = 0; // KiEnableClockTimerPerCpuTickScheduling, https://noverse.dev/docs/win-config/system/timer-expiration/#enablepercpuclocktickscheduling
-    "EnableTickAccumulationFromAccountingPeriods" = 0; // KiEnableTickAccumulationFromAccountingPeriods, controls how CPU time used by threads etc. get counted?
+    "EnableTickAccumulationFromAccountingPeriods" = 0; // KiEnableTickAccumulationFromAccountingPeriods, 24H2+, controls how CPU time used by threads etc. get counted?
                                                        // >= 2 = disabled (adds CPU time when clock ticks happen)
                                                        // 0/1/missing = enabled (measure time between accounting points)
     "EnableWerUserReporting" = 1; // REG_DWORD, DbgkEnableWerUserReporting, 0 = disabled, nonzero = enabled, https://noverse.dev/docs/win-config/privacy/disable-wer/#enableweruserreporting
     "ForceBugcheckForDpcWatchdog" = 0; // KiForceBugcheckForDpcWatchdog
     "ForceForegroundBoostDecay" = 0; // KiSchedulerForegroundBoostDecayPolicy, https://noverse.dev/docs/win-config/system/priority-separation/#forceforegroundboostdecay
     "ForceIdleGracePeriod" = 5; // KiForceIdleGracePeriodInSec
-    "ForceParkingRequested" = 1; // KiForceParkingConfiguration
+    "ForceParkingRequested" = 1; // KiForceParkingConfiguration, 24H2+
     "GlobalTimerResolutionRequests" = 0; // KiGlobalTimerResolutionRequests
     "HeteroFavoredCoreFallback" = 0; // PpmHeteroFavoredCoreFallback
     "HeteroSchedulerOptions" = 0; // KiHeteroSchedulerOptions
@@ -232,11 +232,11 @@ Everything listed below is based on personal findings, mistakes may exist.
     "HyperStartDisabled" = 0; // HvlVpStartDisabled, Hvl = Hypervisor library
     "IdealDpcRate" = 20; // KiIdealDpcRate, "Number of DPCs per clock tick before the maximum DPC queue depth is decremented if DPCs are pending but no interrupt was generated"
     "IdealNodeRandomized" = 1; // PspIdealNodeRandomized
-    "InterruptSteeringFlags" = 0; // KiInterruptSteeringFlags
+    "InterruptSteeringFlags" = 0; // KiInterruptSteeringFlags, bit 0 = interrupt steering off, bit 1 = forced on, bit 2 = IntPartCreate arg, bit 4 = IntPartGetProcessorEfficiencyClass
     "LongDpcQueueThreshold" = 3; // KiLongDpcQueueThreshold
     "LongDpcRuntimeThreshold" = 100; // KiLongDpcRuntimeThreshold
-    "MaxDynamicTickDuration" = 8; // KiMaxDynamicTickDurationSize
-    "MaximumCooperativeIdleSearchWidth" = 16; // KiMaximumCooperativeIdleSearchWidth
+    "MaxDynamicTickDuration" = ?; // KiMaxDynamicTickDuration, up to 8 bytes (KiMaxDynamicTickDurationSize), 100ns units
+    "MaximumCooperativeIdleSearchWidth" = 16; // KiMaximumCooperativeIdleSearchWidth, 24H2+
     "MaximumSharedReadyQueueSize" = 260; // KiMaximumSharedReadyQueueSize
     "MinimumDpcRate" = 3; // KiMinimumDpcRate, "Number of DPCs per clock tick where low DPCs will not cause a local interrupt to be generated"
     "MitigationAuditOptions" = 0; // PspSystemMitigationAuditOptions
@@ -246,7 +246,7 @@ Everything listed below is based on personal findings, mistakes may exist.
     "ObTracePermanent" = 0; // ObpTracePermanent
     "ObTracePoolTags" = 0; // ObpTracePoolTagsBuffer / ObpTracePoolTagsLength
     "ObTraceProcessName" = 0; // ObpTraceProcessNameBuffer / ObpTraceProcessNameLength
-    "ObUnsecureGlobalNames" = ?; // ObpUnsecureGlobalNamesBuffer / ObpUnsecureGlobalNamesLength (ObpIsUnsecureName)
+    "ObUnsecureGlobalNames" = ?; // REG_MULTI_SZ, ObpUnsecureGlobalNamesBuffer / ObpUnsecureGlobalNamesLength (ObpIsUnsecureName)
     "PassiveWatchdogTimeout" = 300; // KiPassiveWatchdogTimeout
     "PerfIsoEnabled" = 0; // KiPerfIsoEnabled, cache isolation aware processor placement for threads whose scheduling group KSCB has RankBias set, range 0-64dec
     "PoCleanShutdownFlags" = 0; // PopShutdownCleanly
@@ -274,8 +274,8 @@ Everything listed below is based on personal findings, mistakes may exist.
     "VerifierDpcScalingFactor" = 1; // KeVerifierDpcScalingFactor
     "VirtualHeteroHysteresis" = 4294967295; // PpmPerfQosTransitionHysteresisOverride
     "VpThreadSystemWorkPriority" = 30; // KiVpThreadSystemWorkPriority
-    "WpsSimulationOverride" = 0; // PpmWpsSimulationOverride / PpmWpsSimulationOverrideSize
-    "XStateContextLookasidePerProcMaxDepth" = 0; // KiXStateContextLookasidePerProcMaxDepth
+    "WpsSimulationOverride" = 0; // PpmWpsSimulationOverride / PpmWpsSimulationOverrideSize, 24H2+
+    "XStateContextLookasidePerProcMaxDepth" = 0; // KiXStateContextLookasidePerProcMaxDepth, 24H2+
 
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Kernel\\RNG";
     "RNGAuxiliarySeed" = ; // ExpRNGAuxiliarySeed, REG_DWORD
@@ -286,7 +286,7 @@ Everything listed below is based on personal findings, mistakes may exist.
     "CriticalSectionTimeout" = 2592000;
     "CWDIllegalInDLLSearch" = 0; // PspCurDirDevicesSkippedForDlls, can cause "There was a problem starting PolicyAgentProvider.dll The specified module could not be found" if set to 0xFFFFFFFF (https://learn.microsoft.com/en-us/troubleshoot/mem/configmgr/client-installation/client-installation-fails-with-policyagentprovider-dll)
     "Debugger Retries" = 20; // KdpContext
-    "DebuggerMaxModuleMsgs" = 500; // DbgkpMaxModuleMsgs, 0 is changed to 500 by DbgkpInitializePhase0
+    "DebuggerMaxModuleMsgs" = 500; // DbgkpMaxModuleMsgs, 0 is changed to 500 by DbgkpInitializePhase0, 23H2
     "DisableIFEOCaching" = 0; // RtlpDisableIFEOCaching
     "ErrorPortCommTimeout" = 10000; // DbgkErrorPortCommTimeout
     "ErrorPortStartTimeout" = 15000; // DbgkErrorPortStartTimeout
@@ -303,7 +303,12 @@ Everything listed below is based on personal findings, mistakes may exist.
     "InitConsoleFlags" = 0; // InitConsoleFlags
     "MultiUsersInSessionSupported" = 0; // RtlpMultiUsersInSessionSupported
     "ObjectSecurityMode" = 1; // ObpObjectSecurityMode
-    "PowerSimulateHiberBugcheck" = 4294967295; // PopSimulateHiberBugcheck
+    "PowerSimulateHiberBugcheck" = 0; // PopSimulateHiberBugcheck, test bit mask that causes hibernation fail on purpose
+                                      // 1 = save context
+                                      // 2 = write
+                                      // 4 = restore
+                                      // 8 = read (exact values)
+                                      // 0x10/0x20/0x80/0x100/0x200/0x800 = other tests (PopSaveHiberContext, PopRequestWrite, PopRestoreHiberContext, PopRequestRead, PopClearHiberFileSignature)
     "PowerPolicySimulate" = 0; // PopSimulate
     "ProtectionMode" = 1; // ObpProtectionMode, REG_DWORD
     "ResourceCheckFlags" = 3; // REG_DWORD, ExResourceCheckFlags
@@ -311,48 +316,53 @@ Everything listed below is based on personal findings, mistakes may exist.
     "ResourceTimeoutCount" = 45; // ExResourceTimeoutCount
     "SkipRegistryInit" = 0; // CmNtSkipRegistryInit
 
-    // procmon boot trace
+    // smss.exe (SmpRegistryConfigurationTable)
     "ObjectDirectories" = \Windows, \RPC Control; // ? - REG_MULTI_SZ
-    "BootExecute" = ?; // REG_SZ
+    "BootExecute" = autocheck autochk *; // REG_MULTI_SZ
     "BootExecuteNoPnpSync" = ?;
     "PlatformExecute" = ?;
     "SetupExecute" = ?;
     "SetupExecuteNoPnpSync" = ?;
     "S0InitialCommand" = ?;
-    "NumberOfInitialSessions" = 2; // ? - REG_DWORD
     "PendingFileRenameOperations" = ?;
     "PendingFileRenameOperations2" = ?;
-    "AllowProtectedRenames" = ?;
+    "AllowProtectedRenames" = ?; // REG_DWORD, smss deletes it after reading
     "ClearTempFiles" = ?;
     "TempFileDirectory" = ?;
-    "ExcludeFromKnownDlls" = ?; // REG_MULTI_SZ
+    "ExcludeFromKnownDlls" = ; // REG_MULTI_SZ
+
+    // ntdll
+    "RaiseExceptionOnPossibleDeadlock" = 0; // REG_DWORD
+    "SafeDllSearchMode" = 1; // REG_DWORD, https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-search-order#standard-search-order-for-unpackaged-apps
+    "SafeProcessSearchMode" = 0; // REG_DWORD, https://learn.microsoft.com/en-us/windows/win32/api/processenv/nf-processenv-searchpathw
+    "SmtDelayBaseYield" = 0; // REG_DWORD
+    "SmtDelayMaxYield" = 0;
+    "SmtDelaySleepLoopWindowSize" = 0;
+    "SmtDelaySpinCountThreshold" = 0;
+    "SmtFactorYield" = 0;
+
+    // procmon boot trace
+    "NumberOfInitialSessions" = ?; // REG_DWORD
     "BackgroundLoadKnownDlls" = 0;
     "DisableWpbtExecution" = 0; // REG_DWORD (bool), nonzero disables WPBT execution, https://noverse.dev/docs/win-config/security/disable-wpbt/
-    "RaiseExceptionOnPossibleDeadlock" = ?;
     "ResourcePolicies" = ?;
-    "SafeDllSearchMode" = ?; // https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-search-order#standard-search-order-for-unpackaged-apps
-    "SafeProcessSearchMode" = ?;
-    "SmtDelayBaseYield" = ?;
-    "SmtDelayMaxYield" = ?;
-    "SmtDelaySleepLoopWindowSize" = ?;
-    "SmtDelaySpinCountThreshold" = ?;
-    "SmtFactorYield" = ?;
     "SystemUpdateOnBoot" = ?;
 
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Quota System";
     "ApplicationBlockedMessageLimit" = 50; // PspJobNoWakeChargeLimit
-    "JobTimeLimitsPeriodSeconds" = 7; // PspJobTimeLimitsPeriodSeconds
+    "JobTimeLimitsPeriodSeconds" = 7; // PspJobTimeLimitsPeriodSeconds, 24H2+
     "SystemBlockedMessageLimit" = 200; // PspSystemNoWakeChargeLimit
 
     // DFSS = Dynamic, fair share scheduling
     // "Dynamic fair share scheduling (DFSS) is a mechanism that can be used to fairly distribute CPU time among sessions running on a machine. It prevents one session from potentially monopolizing the CPU if some threads running under that session have a relatively high priority and run a lot."
-    // Means whenever you only use a single account/session (which you most likely do, use "query session"), this has no impact for you
-    "DfssGenerationLengthMS" = 600; // PsDfssGenerationLengthMS, "The generation time over which to track CPU usage"
-    "DfssLongTermFraction1024" = 512; // sDfssLongTermFraction1024, "The value used in a formula for an exponential moving average used for long-term cycles computation"
-    "DfssLongTermSharingMS" = 15; // PsDfssLongTermSharingMS, "The time it takes to jump from rank 0 to a non-zero rank when the threads exceed their quota within the generation cycle"
-    "DfssResolutionMS" = 4294967295; // PsDfssDesiredTimerResolutionMs
-    "DfssShortTermSharingMS" = 30; // PsDfssShortTermSharingMS, "The time it takes for the group rank to increase within a generation cycle"
-    "EnableCpuQuota" = 0; // nonzero = DFSS enabled, if enabled PsCpuFairShareEnabled is TRUE
+    // DFSS is on when EnableCpuQuota is nonzero
+    "DfssGenerationLengthMS" = 600; // PsDfssGenerationLengthMS, min 16, "The generation time over which to track CPU usage"
+    "DfssLongTermFraction1024" = 512; // PsDfssLongTermFraction1024, min 1, "The value used in a formula for an exponential moving average used for long-term cycles computation"
+    "DfssLongTermSharingMS" = 15; // PsDfssLongTermSharingMS, min 1, "The time it takes to jump from rank 0 to a non-zero rank when the threads exceed their quota within the generation cycle"
+    "DfssResolutionMS" = 4294967295; // PsDfssDesiredTimerResolutionMs, 24H2+
+
+    "DfssShortTermSharingMS" = 30; // PsDfssShortTermSharingMS, min 1, "The time it takes for the group rank to increase within a generation cycle"
+    "EnableCpuQuota" = 0; // PsCpuFairShareEnabled, nonzero = DFSS on (unless policy value is 0)
                           // lkd> db nt!PsCpuFairShareEnabled L1
                           // fffff807`21f1eaa0  00                                               .
 
@@ -360,7 +370,7 @@ Everything listed below is based on personal findings, mistakes may exist.
     "AllocationPreference" = 0;
     "AllowUserHotPatchWithoutVbs" = 0;
     "CacheUnmapBehindLengthInMB" = 8; // MB, range 1-128
-    "CustomDTPDenominator" = 8; // CcClientDTPDenominator
+    "CustomDTPDenominator" = 8; // CcClientDTPDenominator, 24H2+
     "DeadlockRecursionDepthLimit" = 0; // ViRecursionDepthLimitFromRegistry
     "DeadlockSearchNodesLimit" = 0; // ViSearchedNodesLimitFromRegistry
     "DifPluginConfigData" = ?; // 24H2 VfInitBootDriversLoaded copies DifPluginConfigData using DifPluginConfigDataLength?
@@ -374,17 +384,17 @@ Everything listed below is based on personal findings, mistakes may exist.
     "ForceValidateIo" = 0;
     "HighMemoryThreshold" = 0;
     "KernelPadSectionsOverride" = 0;
-    "LargePageDrivers" = ?; // MmLargePageDriverBuffer, maximum length 1024 bytes
+    "LargePageDrivers" = ?; // MmLargePageDriverBuffer, maximum length 1024 bytes, 23H2
     "LargeWriteSize" = 0; // CcAzure_LargeWriteSize
     "LazyWriterPercentageOfNumProcs" = 0; // CcAzure_LazyWriterPercentageOfNumProcs
     "LowMemoryThreshold" = 0; // qword_140FC3230
     "MaxLazyWritePages" = 0; // CcMaxLazyWritePagesOverride
     "MinimumStackCommitInBytes" = 0;
     "Mirroring" = 0;
-    "ModifiedWriteMaximum" = ?;
+    "ModifiedWriteMaximum" = 4; // MmRegistryState+0x1c, MB, 0 = 1, max 64
     "MoveImages" = 1; // MmRegistryState
     "NonPagedPoolQuota" = 4294967295; // PspDefaultResourceLimits
-    "PagedPoolQuota" = ?; // unk_140FD7DE4
+    "PagedPoolQuota" = 4294967295; // PspDefaultResourceLimits+4
     "PageValidationAction" = 0; // MmPageValidationAction
     "PageValidationFrequency" = 0; // MmPageValidationFrequency
     "PagingFileQuota" = ?; // unk_140FD7DE8
@@ -392,7 +402,7 @@ Everything listed below is based on personal findings, mistakes may exist.
     "PoolForceFullDecommit" = 0; // PoolForceFullDecommit
     "PoolTag" = 0; // MmSpecialPoolTag, https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/gflags-details
     "PoolTagOverruns" = 1; // MmSpecialPoolCatchOverruns
-    "PoolTagSmallTableSize" = 4097; // PoolTrackTableSize
+    "PoolTagSmallTableSize" = 4096; // PoolTrackTableSize
     "ProtectNonPagedPool" = 0; // MmProtectFreedNonPagedPool
     "RemoteFileDirtyPageThreshold" = 1310720; // CcRemoteFileDPInlineFlushThreshold, "This value determines the maximum number of dirty pages in the cache (on a per file basis) for a remote write before an inline flush is performed."
     "SimulateCommitSavings" = 0;
@@ -400,17 +410,14 @@ Everything listed below is based on personal findings, mistakes may exist.
     "SoftThrottleLargeWriteAtPct" = 0; // CcAzure_SoftThrottleLargeWriteAtPct
     "SpecialPurposeMemoryPages" = 0; // MmSpecialPurposeMemoryPages
     "SpecialPurposeMemoryStartPage" = 0; // MmSpecialPurposeMemoryStartPage
-    "SpecialPurposeMemoryStartPageValueSize" = 4294967295; // MmSpecialPurposeMemoryStartPageValueSize
     "TopBottomDPTEqual" = 0; // CcAzure_TopBottomDPTEqual
     "TrackLockedPages" = 0; // MmTrackLockedPages
     "TrackPtes" = 0;
     "VerifierDifPoolTags" = 0; // DifpPoolTags
-    "VerifierDifPoolTagsSizeBytes" = 4294967295; // DifpPoolTagsSizeBytes
     "VerifierFaultApplications" = ?;
     "VerifierFaultBootMinutes" = 8; // VfFaultInjectionBootMinutes
     "VerifierFaultProbability" = 600; // VfFaultInjectionProbability
     "VerifierFaultTags" = 0; // VerifierFaultTagsBuffer
-    "VerifierFaultTagsSize" = 4294967295; // VerifierFaultTagsBufferSize
     "VerifierHandleTraces" = 16384; // VfHandleTracingEntries
     "VerifierIrpStackTraces" = 16384; // IovIrpTracesLength
     "VerifierIrpTimeout" = 0; // VfWdIrpTimeoutMsec
@@ -419,7 +426,6 @@ Everything listed below is based on personal findings, mistakes may exist.
     "VerifierPoolTracesLength" = 0; // VfPoolTracesLength
     "VerifierRandomTargets" = 0; // VfRandomVerifiedDrivers
     "VerifierSettingState" = 0; // VfRuleClasses
-    "VerifierSettingStateSize" = 4294967295; // VfRuleClassesSize
     "VerifierTipDisable" = 0; // VerifierTipDisable
     "VerifierTipLimitDenominator" = 0; // DifiPluginControlDenominator
     "VerifierTipLimitNumerator" = 0; // DifiPluginControlNumerator
@@ -432,7 +438,6 @@ Everything listed below is based on personal findings, mistakes may exist.
     "VerifyMode" = 4; // VfVerifyMode
     "VerifyTriage" = 4294967295; // ViVerifyTriage
     "VerifyTriageRules" = 0; // ViVerifyTriageRules
-    "VerifyTriageRulesSize" = 4294967295; // ViVerifyTriageRulesSize
     "VmPauseOutswapSizeCapMB" = 512; // VmPauseOutswapSizeCapMB
     "WorkingSetPagesQuota" = ?; // unk_140FD7DEC
     "WorkingSetSwapSharedPages" = 0; // PspOutSwapSharedPages
@@ -441,7 +446,7 @@ Everything listed below is based on personal findings, mistakes may exist.
     "XdvVerifierOptions" = 0; // VfFlightOptions
 
     // procmon boot trace
-    "PagingFiles" = C:\pagefile.sys <int> <int> // REG_MULTI_SZ
+    "PagingFiles" = ?:\pagefile.sys; // REG_MULTI_SZ
     "PagefileOnOsVolume" = ?; // 4,094
     "WaitForPagingFiles" = ?; // 4,094
     "ExistingPageFiles" = \??\C:\pagefile.sys; // REG_MULTI_SZ
@@ -451,12 +456,12 @@ Everything listed below is based on personal findings, mistakes may exist.
     "SwapfileControl" = ?;
     "SwapFile" = ?;
     "TempPageFile" = ?;
-    "FeatureSettings" = ? // DWORD
+    "FeatureSettings" = 0; // REG_DWORD
 
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Executive";
     "AdditionalCriticalWorkerThreads" = 0; // ExpAdditionalCriticalWorkerThreads
     "AdditionalDelayedWorkerThreads" = 0; // ExpAdditionalDelayedWorkerThreads
-    "CoverageMaxPagedPool" = 4194304; // ExCovMaxPagedPoolToUse
+    "CoverageMaxPagedPool" = 4194304; // ExCovMaxPagedPoolToUse, 23H2
     "ForceEnableMutantAutoboost" = 0; // ExpForceEnableMutantAutoboost
     "KernelWorkerTestFlags" = 0; // ExpWorkerQueueTestFlags
     "MaximumKernelWorkerThreads" = 4096; // ExpMaximumKernelWorkerThreads
@@ -465,6 +470,13 @@ Everything listed below is based on personal findings, mistakes may exist.
     "WorkerFactoryThreadIdleTimeout" = 67; // ExpWorkerFactoryThreadIdleTimeoutInSeconds
     "WorkerThreadTimeoutInSeconds" = 600; // ExpWorkerThreadTimeoutInSeconds
     "TickcountRolloverDelay" = ; // ?
+
+    // 25H2+
+    "WorkQueueDelayHistogramBaseResolutionMs" = 1; // ExpWorkQueueDelayHistogramBaseResolutionMs, 1-100
+    "WorkQueueDelayHistogramBucketCount" = 32; // ExpWorkQueueDelayHistogramBucketCount, 1-512
+    "WorkQueueDelayHistogramSegmentMultiplier" = 10; // ExpWorkQueueDelayHistogramSegmentMultiplier, 1-100
+    "WorkQueueDelayHistogramSegmentSize" = 10; // ExpWorkQueueDelayHistogramSegmentSize, 1-512
+    "WorkQueueHealthMonitorIntervalMs" = 5000; // ExpWorkQueueHealthMonitorIntervalMs, 1000-60000
 
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power";
     // in Power Values: https://noverse.dev/docs/win-config/power/power-values/#registry-values
@@ -516,7 +528,7 @@ Everything listed below is based on personal findings, mistakes may exist.
 
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\TimeZoneInformation";
     "ActiveTimeBias" = ?;
-    "Bias" = 480; // ExpAltTimeZoneBias
+    "Bias" = ?; // ExpAltTimeZoneBias
     "RealTimeIsUniversal" = 0; // ExpRealTimeIsUniversal
 
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\I/O System";
@@ -526,16 +538,16 @@ Everything listed below is based on personal findings, mistakes may exist.
     "IoCaseInsensitive" = 1; // IopCaseInsensitive
     "IoEnableSessionZeroAccessCheck" = 0; // IopSessionZeroAccessCheckEnabled
     "IoFailZeroAccessCreate" = 1; // IopFailZeroAccessCreate
-    "IoIrpCompletionTimeoutInSeconds" = 300; // IopIrpCompletionTimeoutInSeconds
-    "IoKeepAliveTimeMs" = 5000; // IopKeepAliveTimeMs
+    "IoIrpCompletionTimeoutInSeconds" = 300; // IopIrpCompletionTimeoutInSeconds, range 2-300
+    "IoKeepAliveTimeMs" = 5000; // IopKeepAliveTimeMs, 24H2+
     "LargeIrpStackLocations" = 14; // IopLargeIrpStackLocations
-    "MediumIrpStackLocations" = 2; // IopMediumIrpStackLocations
+    "MediumIrpStackLocations" = 4; // IopMediumIrpStackLocations
     "RequireDeviceAccessCheck" = 1; // IopRequireDeviceAccessCheck
 
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Configuration Manager";
     "BugcheckRecoveryEnabled" = 0; // CmBugcheckRecoveryEnabled
-    "CallbackMemoryFromPerProcLookaside" = 1; // CmpAllocateCallbackMemoryFromPerProcLookaside
-    "CallbackMemoryFromPool" = 0; // CmpAllocateCallbackMemoryFromPool
+    "CallbackMemoryFromPerProcLookaside" = 1; // CmpAllocateCallbackMemoryFromPerProcLookaside, 24H2+
+    "CallbackMemoryFromPool" = 0; // CmpAllocateCallbackMemoryFromPool, 24H2+
     "DelayCloseSize" = 2048; // CmpDelayedCloseSize
     "EnablePeriodicBackup" = 0; // CmpDoIdleProcessing, https://learn.microsoft.com/en-us/troubleshoot/windows-client/installing-updates-features-roles/system-registry-no-backed-up-regback-folder#more-information
     "FastBoot" = 1; // CmFastBoot
@@ -549,7 +561,7 @@ Everything listed below is based on personal findings, mistakes may exist.
     "RegistryReorganizationLimit" = 1048576; // CmpReorganizeLimit
     "RegistryReorganizationLimitDays" = 7; // CmpReorganizeDelayDays
     "SelfHealingEnabled" = 1; // CmSelfHeal
-    "SystemHiveLimitSize" = 1610612736; // CmSystemHiveLimitSize
+    "SystemHiveLimitSize" = 1536; // CmSystemHiveLimitSize
     "VirtualizationEnabled" = 1; // CmVEEnabled
     "VolatileBoot" = 0; // CmpVolatileBoot
 
@@ -565,7 +577,7 @@ Everything listed below is based on personal findings, mistakes may exist.
     "Enabled" = 0; // CmStateSeparationEnabled
 
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\ValidationRunlevels";
-    "Global" = 1210938368; // CmGlobalValidationRunlevel
+    "Global" = 0; // CmGlobalValidationRunlevel, copied to KUSER_SHARED_DATA.GlobalValidationRunlevel
 
 "HKLM\\System\\CurrentControlSet\\Control\\Processor";
     "AllowGuestPerfStates" = 0;
@@ -578,9 +590,8 @@ Everything listed below is based on personal findings, mistakes may exist.
 ### Capabilities
 
 `Globals[0]` is the capability mask that shows what the system supports, `qword_1C00124C8` = `Capabilities` value. `Globals[0] &= ~qword_1C00124C8` removes active capability bits which are set in the registry value, so `Capabilities` is a kind of disable mask.
-
 ```c
-// ProcLibGlobalInit
+// ProcLibGlobalInit (amdppm)
 
 GetRegistryQwordValue(v13, v12, &qword_1C00124C8); // Capabilities var
 
@@ -705,14 +716,16 @@ INIT:0000000140BA1A80                 dq offset KeTimerCheckFlags
 INIT:0000000140BA1A88                 align 20h
 ```
 
-`KeTimerCheckFlags` is used by [KeCheckForTimer](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KeCheckForTimer.c), only bit `0` seems to be meaningful, means any value with that bit set should behave like `1`.
+`KeTimerCheckFlags` is only read by [KeCheckForTimer](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/KeCheckForTimer.c), only bit `0` is read. 
+
+Note that this check is only reachable with Driver Verifier (25H2 doesnt use this value).
 
 #### [KeCheckForTimer](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KeCheckForTimer.c)
 
 That function checks active timer tables for a timer object/DPC object/DPC routine related to the memory range being checked.
 
 ```c
-// KeCheckForTimer
+// KeCheckForTimer (23H2)
 
 result = KeTimerCheckFlags;
 if ( (KeTimerCheckFlags & 1) != 0 ) // bit 0 set = check enabled
@@ -724,7 +737,7 @@ if ( (KeTimerCheckFlags & 1) != 0 ) // bit 0 set = check enabled
 If `KeTimerCheckFlags & 1` isn't set, the function returns without checking timer tables. When enabled, it checks each active processors timer tables for these addresses:
 
 ```c
-// KeCheckForTimer
+// KeCheckForTimer (23H2)
 
 if ( v16 > v15 && v16 < BugCheckParameter4 )
   KeBugCheckEx(0xC7u, 0LL, v16, BugCheckParameter3, BugCheckParameter4); // timer object (parameter 1 = 0x0)
@@ -763,10 +776,10 @@ VOID KeBugCheckEx(
 
 ##### Callers
 
-Pool free checks (in [ExpFreePoolChecks](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/ExpFreePoolChecks.c) & [ExFreeHeapPool](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/ExFreeHeapPool.c)) call [KeCheckForTimer](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KeCheckForTimer.c) (only when `ExpPoolFlags & 1` is set?):
+Pool free checks (in [ExpFreePoolChecks](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/ExpFreePoolChecks.c) & [ExFreeHeapPool](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/ExFreeHeapPool.c)) call [KeCheckForTimer](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KeCheckForTimer.c) only when `ExpPoolFlags & 1` is set:
 
 ```c
-// ExpFreePoolChecks / ExFreeHeapPool
+// ExpFreePoolChecks (23H2)
 
 if ( (ExpPoolFlags & 1) != 0 )
   KeCheckForTimer(BugCheckParameter3);
@@ -796,7 +809,9 @@ INIT:0000000140BA36D0                 dq offset ExResourceCheckFlags
 INIT:0000000140BA36D8                 dq 3 dup(0)
 ```
 
-`ResourceCheckFlags` is related to [`TimerCheckFlags`](https://noverse.dev/docs/win-config/system/kernel-values/#timercheckflags) as both control checks for kernel objects left inside pool memory being freed, they're independent of each other as they use different `ExpPoolFlags` bits. Note that this check only runs on a single processor system.
+`ResourceCheckFlags` (`ExResourceCheckFlags`) enables an extra `ERESOURCE` check when pool memory is freed. 
+
+The pool functions call [ExpCheckForResource](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/ExpCheckForResource.c) only when `ExpPoolFlags & 4`, which only *Driver Verifiers Miscellaneous Checks* (`0x800`) do, and the check itself only runs on a system with one processor.
 
 | Data | Meaning |
 | --- | --- |
@@ -806,7 +821,7 @@ INIT:0000000140BA36D8                 dq 3 dup(0)
 Only bit `0` of the value is read which is why any even/odd value would work.
 
 ```c
-// ExpFreePoolChecks / ExFreeHeapPool
+// ExpFreePoolChecks (23H2)
 
 if ( (ExpPoolFlags & 1) != 0 )
   KeCheckForTimer(BugCheckParameter3); // TimerCheckFlags (timer/DPC check)
@@ -817,7 +832,7 @@ if ( (ExpPoolFlags & 4) != 0 )
 [ExpCheckForResource](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/ExpCheckForResource.c) checks whether the freed range contains an `ERESOURCE` still linked in `ExpSystemResourcesList`, means `ExDeleteResourceLite` wasn't called before freeing its memory.
 
 ```c
-// ExpCheckForResource
+// ExpCheckForResource (23H2)
 
 if ( ((MmVerifierData & 0x800) == 0
    || (MmVerifierData & 0x10) == 0
@@ -854,7 +869,16 @@ INIT:0000000140BA14B0                 dq offset KeThreadDpcEnable
 INIT:0000000140BA14B8                 dq 3 dup(0)
 ```
 
-Has a default of `1`, and is a kind of bool, `>1` data is probably the same as `1`.
+If disabled `KPRCB.ThreadDpcEnable` stays `0` (`KiExecuteDpc` sets it when threads start) and [`KiInsertQueueDpc`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/KiInsertQueueDpc.c) puts threaded DPCs into the ordinary DPC list, so they run at DISPATCH_LEVEL like any other DPC:
+
+```c
+// KiInsertQueueDpc (25H2)
+
+if ( *(_BYTE *)BugCheckParameter2 == 26 && *(_BYTE *)(v12 + 14520) ) // ThreadedDpcObject & KPRCB.ThreadDpcEnable
+  v13 = v12 + 14448; // DpcData[1], threaded
+else
+  v13 = v12 + 14400; // DpcData[0], ordinary
+```
 
 ```c
 lkd> dd nt!KeThreadDpcEnable L1
@@ -897,7 +921,7 @@ lkd> dt nt!_KPRCB ffffd981f4fb2180 ThreadDpcEnable
 [`KiInitializeProcessor`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KiInitializeProcessor.c) initializes per processor threaded DPC:
 
 ```c
-// KiInitializeProcessor
+// KiInitializeProcessor (23H2)
 
 if ( KeThreadDpcEnable )
 {
@@ -911,7 +935,7 @@ if ( KeThreadDpcEnable )
 [`KeInitSystem`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KeInitSystem.c) (same for [`KiInitializeDynamicProcessor`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KiInitializeDynamicProcessor.c)) starts one DPC thread per active processor:
 
 ```c
-// KeInitSystem
+// KeInitSystem (23H2)
 
 KiInitializeProcessor(*v13);
 if ( KeThreadDpcEnable )
@@ -967,7 +991,7 @@ lkd> dx -id 0,0,ffffdc09a24ca080 -r1 (*((ntkrnlmp!_KDPC_DATA *)0xfffff806684ef4f
 Removes processors from the system allowed CPU sets, threads without an explicit CPU set or affinity no longer get scheduled on them. [`KiInitializeReservedCpuSets`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/KiInitializeReservedCpuSets.c) reads it at boot (`KeInitSystem`), it has to be `REG_BINARY` with a length thats a multiple of 8, one 64 bit processor mask per group (max 32 groups):
 
 ```c
-// KiInitializeReservedCpuSets
+// KiInitializeReservedCpuSets (25H2)
 
 ValueName.Buffer = L"ReservedCpuSets";
 v8[0] = 9699474LL;
@@ -998,7 +1022,7 @@ if ( result >= 0 )
 [`KiModifySystemAllowedCpuSetsWithLock`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/KiModifySystemAllowedCpuSetsWithLock.c) then masks the reserved processors out of every group:
 
 ```c
-// KiModifySystemAllowedCpuSetsWithLock
+// KiModifySystemAllowedCpuSetsWithLock (25H2)
 
 v21 = ~*(_QWORD *)&v18[(_QWORD)v5] & v9; // ~KiReservedCpuSets[group] & requested set
 if ( (unsigned __int16)v15 >= **(_WORD **)KiSystemCpuPartition )
@@ -1012,7 +1036,7 @@ KiSystemAllowedCpuSets[v16 + v6] = v9; // what threads without explicit CPU sets
 [`KiValidateCpuSetMasks`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/KiValidateCpuSetMasks.c) only rejects masks with more groups than `KiMaximumGroups` or bits of inactive processors (`STATUS_INVALID_PARAMETER_1`):
 
 ```c
-// KiValidateCpuSetMasks
+// KiValidateCpuSetMasks (25H2)
 
 if ( a2 > (unsigned __int16)KiMaximumGroups )
   return 3221225903LL; // 0xC00000EF
@@ -1023,9 +1047,9 @@ for ( i = 0LL; (unsigned int)i < a2; i = (unsigned int)(i + 1) )
 }
 ```
 
-## RegistryMachin_* Keys
+## aRegistryMachin_* Strings
 
-These are from `ntoskrnl.exe`. Looking at xrefs of these names is sometimes a start point when trying to find values within a binary or to see what keys are somewhere used, therefore I'm adding it (note that `aRegistryMachin_*` are IDA generated names so you won't find them in strings, nor will they be the exact same for you unless you disassemble the same binary build version).
+These are from the 23H2 `ntoskrnl.exe`. Looking at xrefs of these names is sometimes a start point when trying to find values within a binary or to see what keys are somewhere used, therefore I'm adding it (note that `aRegistryMachin_*` are IDA generated names so you won't find them in strings, nor will they be the exact same for you unless you disassemble the same binary build version).
 
 ```c
 // ntoskrnl.exe
@@ -1053,7 +1077,6 @@ aRegistryMachin_19 = "\\Registry\\Machine\\System\\CurrentControlSet\\Services\\
 aRegistryMachin_20 = "\\Registry\\Machine\\OSBOOT\\System\\CurrentControlSet\\Control\\CrashControl"
 aRegistryMachin_21 = "\\REGISTRY\\MACHINE"
 aRegistryMachin_22 = "\\REGISTRY\\MACHINE\\HARDWARE\\RESOURCEMAP"
-aRegistryMachin_23 = "\\Registry\\Machine\\System\\CurrentControlSet\\Services\\WMI"
 aRegistryMachin_24 = "\\REGISTRY\\MACHINE\\SYSTEM\\CurrentControlSet\\Control"
 aRegistryMachin_25 = "\\REGISTRY\\MACHINE\\SOFTWARE\\Policies\\Microsoft\\Windows\\RemovableStorageDevices"
 aRegistryMachin_26 = "\\Registry\\Machine\\System\\Setup"
@@ -1271,5 +1294,13 @@ aRegistryMachin_237 = "\\Registry\\Machine\\System\\CurrentControlSet\\Control\\
 aRegistryMachin_238 = "\\REGISTRY\\MACHINE\\OSDATA\\Notifications"
 aRegistryMachin_239 = "\\Registry\\Machine\\System\\CurrentControlSet\\Control\\Windows"
 aRegistryMachin_240 = "\\Registry\\Machine\\System\\Select"
+
+// also in 23H2 ntoskrnl.exe
+"\\REGISTRY\\MACHINE\\SYSTEM\\CURRENTCONTROLSET\\CONTROL\\POWER"
+"\\Registry\\Machine\\SECURITY\\Policy\\GlobalSaclName"
+"\\Registry\\Machine\\SYSTEM\\CurrentControlSet\\Control\\Power\\LastThermalEvent"
+"\\Registry\\Machine\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power"
+"\\Registry\\Machine\\Software\\Policies\\Microsoft\\Windows NT"
+"\\Registry\\Machine\\Software\\Policies\\Microsoft\\Windows\\System"
 ```
 

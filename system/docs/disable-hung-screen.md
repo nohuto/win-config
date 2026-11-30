@@ -18,6 +18,25 @@ Windows Internals says that the default of `WaitToKillServiceTimeout` is `20000`
     "AutoEndTasks" = 0; // REG_SZ,  1 disables the 'Hung program' screen
 ```
 
+```c
+// xxxUpdatePerUserSystemParameters (win32kfull, 23H2)
+
+v239 = gdwHungAppTimeout;
+v243 = &gdwWaitToKillTimeout;
+v232 = 4;
+v236 = 4;
+v240 = 4;
+v247 = &v82;
+v229 = 200LL;
+v230 = 0;
+v233 = 618LL;
+v234 = 0;
+v237 = 621LL; // HungAppTimeout
+v238 = 5000; // default
+v241 = 622LL; // WaitToKillTimeout
+v242 = 5000; // default
+```
+
 ## [Windows Internals](https://github.com/nohuto/Windows-Books/releases/download/7th-Edition/Windows-Internals-E7-P2.pdf)
 
 ![](https://github.com/nohuto/win-config/blob/main/system/images/shutdown1.png?raw=true)

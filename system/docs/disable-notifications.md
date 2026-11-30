@@ -17,7 +17,7 @@ The '*System Template*' won't disable all notifications, so e.g. critical Defend
 | Disable Security & Maintenance Notifications | Disables it via `SystemSettings > System > Notifications: Security and Maintenance` |
 | Disable Sync Provider Notifications | Disables it via `Explorer > View > Options > View: Show sync provider notifications` |
 | Disable account-related notifications | Disables it via `SystemSettings > Personalization > Start: Show account related notifications occasionally in Start` |
-| Disable Clock Change notifications | Disables it via `Control Panel > Clock and Region > Date and Time: Notify me when the clock chanes` |
+| Disable Clock Change notifications | Disables it via `Control Panel > Clock and Region > Date and Time: Notify me when the clock changes` |
 | Hide Notification Center | Works via `NoAutoTrayNotify`/`DisableNotificationCenter` policies and `SystemSettings > System > Notifications: Show notification bell icon` |
 | Disable Notification Sound | Disables it via `SystemSettings > System > Notifications > Allow notifications to play sound` |
 | Disable Lockscreen Notifications | Works via `DisableLockScreenAppNotifications` policy and `SystemSettings > System > Notifications: Show notifications on the lock screen + Show reminders and incoming VoIP calls on the lock screen` |

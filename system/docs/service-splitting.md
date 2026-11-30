@@ -1,6 +1,6 @@
 # Service Splitting
 
-Prevents services hosted by `svchost.exe` from being split into separate host processes. This reduces the amount of `svchost.exe` instances, but also reduces service isolation, just be aware of what negative impact grouping has before chaning the option, the template therefore keeps the client default. If you've less than 3.5GB of RAM splitting is disabled by default.
+Prevents services hosted by `svchost.exe` from being split into separate host processes. This reduces the amount of `svchost.exe` instances, but also reduces service isolation, just be aware of what negative impact grouping has before changing the option, the template therefore keeps the client default. If you've less than 3.5GB of RAM splitting is disabled by default.
 
 ```c
 "HKLM\\SYSTEM\\CurrentControlSet\\Control";
@@ -12,6 +12,31 @@ Prevents services hosted by `svchost.exe` from being split into separate host pr
 ```
 
 `SvcHostSplitThresholdInKB` = global memory threshold, during SCM startup, it gets read and compared against total physical memory from `GlobalMemoryStatusEx`. If physical memory is greater than or equal to the threshold, SCM enables the `g_fSplitSvcHost` flag (`0` would prevent splitting). `SvcHostDebug` is a fallback override, which is only read whenever `SvcHostSplitThresholdInKB` didn't enable splitting. If its set to `1` it causes `g_fSplitSvcHost = 1`.
+
+Note that the 3.5 GB is [the value Windows comes with by default](https://github.com/nohuto/win-config/blob/main/assets/sxs-registry/23H2/31.tsv#L369) (`0x380000`), services.exe starts from `0`, means a missing value/wrong type disables splitting:
+
+```c
+// ScReadSCMConfiguration (services.exe, 23H2)
+
+*(_DWORD *)Data = 0;
+cbData = 4;
+if ( v3 )
+{
+  v5 = RegQueryValueExW(v3, L"SvcHostSplitThresholdInKB", 0LL, &Type, Data, &cbData) == 0;
+  v6 = *(_DWORD *)Data;
+  if ( v5 )
+  {
+    if ( Type != 4 ) // not REG_DWORD, then 0
+      v6 = 0;
+    *(_DWORD *)Data = v6;
+  }
+  if ( v6 && GlobalMemoryStatusEx(&Buffer) && Buffer.ullTotalPhys >= (unsigned __int64)*(unsigned int *)Data << 10 ) // KB -> bytes
+  {
+
+IsSvchostDebugValueSet = ScIsSvchostDebugValueSet(v3); // SvcHostDebug, only when threshold didnt enable splitting
+LABEL_17:
+g_fSplitSvcHost = IsSvchostDebugValueSet;
+```
 
 ```c
 // SvcHostSplitThresholdInKB = 3670016 (while having 32GB)

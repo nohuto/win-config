@@ -1,6 +1,6 @@
 # MMCSS Values
 
-Everything below is based on the 11-23H2 mmcss driver pseudocode (see [diff](https://noverse.dev/diff?kind=pseudocode&left=11-23H2&right=11-25H2&module=mmcss&name=CiConfigInitialize.c&mode=side-by-side) if you want to see changes on newer builds)/ WPR ([`Microsoft-Windows-MMCSS` provider](https://noverse.dev/docs/win-config/system/mmcss-values/#microsoft-windows-mmcss)). 
+Everything below is based on the 11-23H2 (25H2 works kind of the same, just some parts got moved) mmcss driver pseudocode (see [diff](https://noverse.dev/diff?kind=pseudocode&left=11-23H2&right=11-25H2&module=mmcss&name=CiConfigInitialize.c&mode=side-by-side) if you want to see changes on newer builds)/ WPR ([`Microsoft-Windows-MMCSS` provider](https://noverse.dev/docs/win-config/system/mmcss-values/#microsoft-windows-mmcss)).
 
 See [mmcss-functions.txt](https://github.com/nohuto/win-config/blob/main/system/assets/reference/mmcss-functions.txt) for a list of all named functions within the MMCSS driver. I guess `Cs` = 'Class Scheduler'? The `i` at the end in such prefixes stands for 'Internal'.
 
@@ -46,17 +46,19 @@ Priority 27  BasePriority 27  Priority Floor 27  IoPriority 2  PagePriority 5
 
 ## Registry Values
 
-All values below are read via [`CiConfigReadDWORD`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiConfigReadDWORD.c), means the accepted type is `REG_DWORD`.  The values shown below are fallbacks used when the value is missing/not in range/not a `REG_DWORD` (`SystemResponsiveness` = `20`, `NetworkThrottlingIndex` = `10` exist on a new installation, so beside these the data listed below is used).
+All values below are read via [`CiConfigReadDWORD`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiConfigReadDWORD.c), means the accepted type is `REG_DWORD`. The data below is the fallback used when a value is missing/not a `REG_DWORD`, out of range data uses the same fallback except for `SystemResponsiveness` (`20`) & `NetworkThrottlingIndex` (clamped). 
+
+New installations only have `SystemResponsiveness` = `20`, `NetworkThrottlingIndex` = `10`.
 
 ```c
 "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile";
-    "SystemResponsiveness" = 100; // clamped to 10-100, 100 disables MMCSS, <10 or >100 = 20
+    "SystemResponsiveness" = 100; // rounded down to a multiple of 10, <10 or >100 = 20, 100 disables MMCSS
     "NetworkThrottlingIndex" = 10; // 0 = 1, 1-70 stay, 71-0xFFFFFFFE = 70, 0xFFFFFFFF disables MMCSS's override (NDIS_INDICATE_ALL_NBLS)
-    "NoLazyMode" = 0; // bool
+    "NoLazyMode" = 0; // bool, only low byte used
     "IdleDetectionCycles" = 2; // range 1-31
-    "LazyModeTimeout" = 1000000; // 0 replaced with 1000000, no upper clamp?
-    "SchedulerTimerResolution" = 10000; // values above 10000 capped to 10000
-    "SchedulerPeriod" = 100000; // range 50000-1000000
+    "LazyModeTimeout" = 1000000; // 100 ns units, 0 = 1000000, no upper clamp
+    "SchedulerTimerResolution" = 10000; // 100 ns units, values above 10000 = 10000
+    "SchedulerPeriod" = 100000; // 100 ns units, range 50000-1000000
     "MaxThreadsPerProcess" = 32; // range 8-128
     "MaxThreadsTotal" = 256; // range 64-65535
 ```
@@ -284,7 +286,7 @@ ffffcc00`eb341170  00000006 // processor 0 RST index 6 = 64 NBLs
 ```
 
 ```c
-// ndisMInitializeAdapter
+// ndisMInitializeAdapter (ndis, 23H2)
 
 PerProcessorSlot = ndisAllocatePerProcessorSlot(0x527374u);
 a2->PeriodicReceivesNblCountIndex = PerProcessorSlot;
@@ -302,14 +304,14 @@ fffff801`78dbb6e0  00000010 00000020 00000040 00000080 // 16, 32, 64, 128
 fffff801`78dbb6f0  00000100 00000200 00000400 // 256, 512, 1024
 ```
 
-[`ndisMiniportDpc`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ndis/ndisMiniportDpc.c) passes the result to an miniport as `MaxNblsToIndicate` in [`NDIS_RECEIVE_THROTTLE_PARAMETERS`](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ndis/ns-ndis-_ndis_receive_throttle_parameters), an MMCSS maximum of `10` would limit the values (`4294967295` obviously doesn't):
+[`ndisMiniportDpc`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ndis/ndisMiniportDpc.c) passes the result to a miniport as `MaxNblsToIndicate` in [`NDIS_RECEIVE_THROTTLE_PARAMETERS`](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ndis/ns-ndis-_ndis_receive_throttle_parameters), an MMCSS maximum of `10` would limit the values (`4294967295` obviously doesn't):
 
 ```c
 RST values: 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024
 With max: 1, 2, 4, 8, 10, 10, 10, 10, 10, 10, 10
 ```
 
-Note that this only works whenever your miniport supports NDIS [RST (receive side throttle)](https://learn.microsoft.com/en-us/windows-hardware/drivers/network/receive-side-throttle-in-ndis-6-20), if not, NDIS can't pass that structure to it (fallback uses [`ndisMIndicateReceiveNblsWithThrottling`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ndis/-ndisMIndicateReceiveNblsWithThrottling@@YAXPEAXPEAU_NET_BUFFER_LIST@@KKK@Z.c), haven't looked into that yet)..
+Note that this only works whenever your miniport supports NDIS [RST (receive side throttle)](https://learn.microsoft.com/en-us/windows-hardware/drivers/network/receive-side-throttle-in-ndis-6-20), if not, NDIS can't pass that structure to it (fallback uses [`ndisMIndicateReceiveNblsWithThrottling`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ndis/-ndisMIndicateReceiveNblsWithThrottling@@YAXPEAXPEAU_NET_BUFFER_LIST@@KKK@Z.c), haven't looked into that yet).
 
 > "*NDIS 6.20 introduces receive-side throttle (RST) enhancements to reduce the possibility of disruptions during media playback in multimedia applications. RST support is mandatory for NDIS 6.20 and later drivers.*
 >
@@ -402,7 +404,7 @@ During the boosted duration, scheduled MMCSS threads run at their task priority 
 ![](https://github.com/nohuto/win-config/blob/main/system/images/mmcss-10-100.png?raw=true)
 
 ```c
-// CiConfigInitialize
+// CiConfigInitialize (23H2, shortened)
 DWORD = CiConfigReadDWORD(KeyHandle, 0x1C0011090LL, 100LL); // SystemResponsiveness, fallback = 100
 if ( DWORD - 10 > 0x5A )
   v2 = 20; // <10 or >100
@@ -418,6 +420,29 @@ else
 {
 // values and Tasks
 }
+```
+
+### audiodg.exe
+
+`audiodg.exe` reads the value back via `AvQuerySystemResponsiveness` after registering its engine thread with the `Audio` task ([`SetEngineThreadPriority`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/audiodg/-SetEngineThreadPriority@@YAJW4AudioThreadPriorityLevel@@KPEAPEAX@Z.c)). 
+
+If the value is larger than `50` it leaves MMCSS again and uses `THREAD_PRIORITY_TIME_CRITICAL` (`15`), otherwise it sets `AVRT_PRIORITY_HIGH`, means `60`-`90` remove the audio engine thread from MMCSS.
+
+```c
+// SetEngineThreadPriority (audiodg, 23H2)
+
+v4 = AvSetMmThreadCharacteristicsW(L"Audio", &v16);
+
+if ( !AvQuerySystemResponsiveness(v4, &SystemResponsivenessValue) )
+
+if ( SystemResponsivenessValue > 0x32 ) // > 50
+{
+  v9 = ResetEngineThreadPriority(&v18); // AvRevertMmThreadCharacteristics
+
+CurrentThread = GetCurrentThread();
+v6 = SetThreadPriority(CurrentThread, 15); // THREAD_PRIORITY_TIME_CRITICAL
+
+v6 = AvSetMmThreadPriority(v5, AVRT_PRIORITY_HIGH); // <= 50
 ```
 
 ### Calculation
@@ -455,11 +480,10 @@ Used by [`CiSchedulerInitialize`](https://github.com/nohuto/decompiled-pseudocod
 
 ```c
 // CiSchedulerInitialize
-HIDWORD(WPP_MAIN_CB.SecurityDescriptor) =
-  SchedulerPeriod * CiSystemResponsiveness / 100; // exhausted duration
 
-LODWORD(WPP_MAIN_CB.SecurityDescriptor) =
-  SchedulerPeriod - SchedulerPeriod * CiSystemResponsiveness / 100; // boosted duration
+HIDWORD(WPP_MAIN_CB.SecurityDescriptor) = *(&WPP_MAIN_CB.ActiveThreadCount + 1) * CiSystemResponsiveness / 0x64; // exhausted = SchedulerPeriod * SystemResponsiveness / 100
+LODWORD(WPP_MAIN_CB.SecurityDescriptor) = *(&WPP_MAIN_CB.ActiveThreadCount + 1)
+                                        - *(&WPP_MAIN_CB.ActiveThreadCount + 1) * CiSystemResponsiveness / 0x64; // boosted = SchedulerPeriod - exhausted
 ```
 
 With `SchedulerPeriod = 50000` & `SystemResponsiveness = 30`, this would mean:
@@ -507,12 +531,13 @@ boosted = 1000000 - 200000 = 800000 // 80ms
 
 Controls whether [`CiSchedulerWait`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiSchedulerWait.c) does CPU idle/starvation detection and updates `CiProcessorIdleHistoryBits`, any nonzero registry value sets `CiSchedulerDisallowLazyMode` to `1`.
 
-- `NoLazyMode = 0` = MMCSS samples processor idle state and total cycle counters after its boosted sleep, when no (potentially) starved processor is found, it updates the idle history as `(history << 1 | 1) & CiSchedulerIdleCycleBitMask`. A nonzero history below the mask causes an `IdleDetection` sleep for `SchedulerPeriod`, reaching the mask sets `CiSchedulerInLazyMode` and creates `IdleDetectionLazy` sleeps for `LazyModeTimeout`.
-- `NoLazyMode = 1` = sampling/history update is skipped, configuration is read before the scheduler starts, while `CiProcessorIdleHistoryBits` and `CiSchedulerInLazyMode` are clear, so normal startup cannot enter lazy mode. Active MMCSS threads therefore use `Realtime` boosted sleep & `SleepResponsiveness` exhausted sleep (doesn't disable normal sleeps/`DeepSleep`).
-
-`SleepRealtimeLazy` isn't used with `NoLazyMode = 1`.
+- `NoLazyMode = 0` = MMCSS samples processor idle state and total cycle counters after its boosted sleep, when no (potentially) starved processor is found, it updates the idle history as `(history << 1 | 1) & CiSchedulerIdleCycleBitMask`. A nonzero history below the mask causes an `IdleDetection` sleep for `SchedulerPeriod`, reaching the mask sets `CiSchedulerInLazyMode` and creates `IdleDetectionLazy` sleeps for `LazyModeTimeout`
+- `NoLazyMode = 1` = sampling/history update is skipped, so the idle history never fills and `IdleDetection`/`IdleDetectionLazy` don't happen. Active MMCSS threads use `Realtime` boosted sleep & `SleepResponsiveness` exhausted sleep (doesn't disable `DeepSleep`)
+  - The scheduler still sets `CiSchedulerInLazyMode` before each `DeepSleep` ([`CiSchedulerThreadFunction`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiSchedulerThreadFunction.c)), so the first boosted sleep after a deep sleep is still one `SleepRealtimeLazy` of `LazyModeTimeout`
 
 You can see that in the picture of the [SchedulerPeriod](https://noverse.dev/docs/win-config/system/mmcss-values/#schedulerperiod) section.
+
+Note that without that lazy mode the scheduler keeps switching between boosted/exhausted duration every period, so MMCSS threads leave to their exhausted priority (`1-7`) even when no processor is starved.
 
 ```c
 // CiConfigInitialize
@@ -589,11 +614,14 @@ Sleep duration used when MMCSS is in lazy mode. This is used for `IdleDetectionL
 
 ```c
 // CiConfigInitialize
-HIDWORD(WPP_MAIN_CB.Dpc.DpcData) =
-  CiConfigReadDWORD(KeyHandle, 0x1C00110C0LL, 1000000LL); // LazyModeTimeout, fallback = 1000000
 
+HIDWORD(WPP_MAIN_CB.Dpc.DpcData) = CiConfigReadDWORD(KeyHandle, 0x1C00110C0LL, 1000000LL); // LazyModeTimeout, fallback = 1000000
+DpcData_high = HIDWORD(WPP_MAIN_CB.Dpc.DpcData);
 if ( !HIDWORD(WPP_MAIN_CB.Dpc.DpcData) )
+{
+  DpcData_high = 1000000;
   HIDWORD(WPP_MAIN_CB.Dpc.DpcData) = 1000000; // 0 replaced
+}
 ```
 
 [`CiSchedulerWait`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiSchedulerWait.c) passes this value to [`CiSchedulerSleep`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiSchedulerSleep.c) when `CiSchedulerInLazyMode` is true.
@@ -623,11 +651,14 @@ While doing several captures I didn't see any request below `1 ms` so from my cu
 
 ```c
 // CiConfigInitialize
-WPP_MAIN_CB.ActiveThreadCount =
-  CiConfigReadDWORD(KeyHandle, 0x1C00110D0LL, 10000LL); // SchedulerTimerResolution, fallback = 10000
 
+WPP_MAIN_CB.ActiveThreadCount = CiConfigReadDWORD(KeyHandle, 0x1C00110D0LL, 10000LL); // SchedulerTimerResolution, fallback = 10000
+ActiveThreadCount = WPP_MAIN_CB.ActiveThreadCount;
 if ( WPP_MAIN_CB.ActiveThreadCount > 0x2710 ) // 0x2710 = 10000
+{
+  ActiveThreadCount = 10000;
   WPP_MAIN_CB.ActiveThreadCount = 10000; // upper clamp
+}
 ```
 
 ```c
@@ -691,7 +722,7 @@ Task keys are read only if `SystemResponsiveness != 100` as already shown above.
 - `Window Manager`
 - `DisplayPostProcessing`
 
-You can see in `Thread_SetChars` (or `Thread_Join`) which task a thread registered with. I didn't see any app registering with other tasks than `Audio`/`Pro Audio` yet.
+You can see in `Thread_SetChars` (or `Thread_Join`) which task a thread registered with. Windows itself only uses `Audio` & `Pro Audio`, `DisplayPostProcessing` is referenced by `DHolographicDisplay.dll`, and I didn't find/see anything that uses `Games`/`Playback`/`Distribution`.
 
 ![](https://github.com/nohuto/win-config/blob/main/system/images/Thread_SetChars.png?raw=true)
 
@@ -708,28 +739,92 @@ You can see in `Thread_SetChars` (or `Thread_Join`) which task a thread register
 | **Scheduling Category** | `REG_SZ` | The scheduling category. This value can be set to High, Medium, or Low. |
 | **SFIO Priority** | `REG_SZ` | The scheduled I/O priority. This value can be set to Idle, Low, Normal, or High. This value is not used. |
 
-Some additional notes:
-- `Clock Rate` range `5000-10000`, default of `10000` (not used anymore)
-- `Latency Sensitive` (`REG_SZ`, can be `True`/`False`) also exists (is visible in logging), but I didn't find any point where this is used
-- `Priority When Yielded` (`REG_DWORD`) range `1-19`, default of `16`
-- MS adding "not used" to `GPU Priority`/`SFIO Priority` isn't really accurate, as mmcss driver doesn't read them at all
-- `Background Only` isn't used
+#### Registry Values
+
+```c
+"HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\\Tasks\\<task>";
+    "Scheduling Category" = "Low"; // REG_SZ, Low/Medium/High
+    "Priority" = 1; // REG_DWORD, 1-8, stored as Priority - 1
+    "Affinity" = 0xFFFFFFFF; // REG_DWORD, ANDed with active processor mask, 0 = all processors
+    "Clock Rate" = 10000; // REG_DWORD, 5000-10000, only logged
+    "Background Only" = "FALSE"; // REG_SZ, TRUE/FALSE, only logged
+    "BackgroundPriority" = 0; // REG_DWORD, 1-8, only used by the Low category, missing = relative priority
+    "Latency Sensitive" = "FALSE"; // REG_SZ, TRUE/FALSE, only logged
+    "Priority When Yielded" = 16; // REG_DWORD, 1-19, stored as value - 1, upper limit while a task index yields
+```
+
+`CiConfigTaskValues` of 25H2 `mmcss.sys`:
+
+```c
+00000001`40012000  00000001`40011170 mmcss!CiConfigSchedulingCategoryValue
+00000001`40012008  00000001`40011198 mmcss!CiConfigPriorityValue
+00000001`40012010  00000001`40011210 mmcss!CiConfigBackgroundOnlyValue
+00000001`40012018  00000001`400111e8 mmcss!CiConfigAffinityValue
+00000001`40012020  00000001`400111c0 mmcss!CiConfigClockRateValue
+00000001`40012028  00000001`40011238 mmcss!CiConfigBackgroundPriorityValue
+00000001`40012030  00000001`40011260 mmcss!CiConfigLatencySensitiveValue
+00000001`40012038  00000001`40011288 mmcss!CiConfigPriorityWhenYieldedValue
+00000001`40012040  00000000`00000000
+
+// Scheduling Category
+00000001`40011170  00000001`40011308 00000000`00000001
+00000001`40011180  00000001`400112b0 00000000`00000001
+00000001`40011190  00000003`00000000
+00000001`400112b0  00000001`400112e0 00000000`00000001 // "Low" 1, "Medium" 2, "High" 3
+
+// Priority
+00000001`40011198  00000001`40011330 00000000`00000001
+00000001`400111a8  00000001`40011030 00000001`00000002
+00000001`40011030  00000000`00000001 00000000`00000008
+
+// Background Only
+00000001`40011210  00000001`40011398 00000000`00000000
+00000001`40011220  00000001`40011130 00000000`00000001
+00000001`40011130  00000001`40011378 00000000`00000001 // "TRUE" 1, "FALSE" 0
+
+// Affinity
+00000001`400111e8  00000001`40011360 ffffffff`ffffffff
+00000001`400111f8  00000001`40011050 00000000`00000002
+00000001`40011050  00000000`00000000 ffffffff`ffffffff
+
+// Clock Rate
+00000001`400111c0  00000001`40011348 00000000`00002710
+00000001`400111d0  00000001`40011040 00000000`00000002
+00000001`40011040  00000000`00001388 00000000`00002710
+
+// BackgroundPriority
+00000001`40011238  00000001`400113b8 00000000`00000000
+00000001`40011248  00000001`40011060 00000001`00000002
+00000001`40011060  00000000`00000001 00000000`00000008
+
+// Latency Sensitive
+00000001`40011260  00000001`400113e0 00000000`00000000
+00000001`40011270  00000001`40011150 00000000`00000001
+
+// Priority When Yielded
+00000001`40011288  00000001`40011408 00000000`00000010
+00000001`40011298  00000001`40011070 00000000`00000002
+00000001`40011070  00000000`00000001 00000000`00000013
+```
 
 ### Boosted/Exhausted Priorities
 
-This part `For tasks with a Scheduling Category of High, this value is always treated as 2.` doesn't refer to the exhausted priority, only to the boosted priority. `Priority` gets stored as `prio - 1`, means 2 = 1, 3 = 2 etc., value 1 (which would be 0) gets clamped to 1 when calculating the exhausted priority. This doesn't mean that 1 and 2 are the same (they've the same exhaused priority), but boosted priority still differs.
+This part `For tasks with a Scheduling Category of High, this value is always treated as 2.` doesn't refer to the exhausted priority, only to the boosted priority. `Priority` gets stored as `prio - 1`, means 2 = 1, 3 = 2 etc., value 1 (which would be 0) gets clamped to 1 when calculating the exhausted priority. This doesn't mean that 1 and 2 are the same (they've the same exhausted priority), but boosted priority still differs.
 
 The boosted priority gets calculated using the `Scheduling Category` and the `Priority` value (after subtraction), so if using category `Medium` + priority of `6` the boosted priority would be `16 + 5 = 21`. If using category `High` and `Priority = 6`, the exhausted priority would be `5`, but the boosted base is forced to `24` (by [`CiConfigTaskPolicy`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiConfigTaskPolicy.c)). Relative priority can then move that boosted value within `23-26` (see [relative-priorities](https://noverse.dev/docs/win-config/system/mmcss-values/#relative-priorities)), means:
 
 ```c
 // Low
-boosted = 8 + (backgroundPriority - 1);
+boosted = 8 + (BackgroundPriority - 1); // 8 + relativePriority if BackgroundPriority is missing
 
 // Medium
-boosted = categoryBase + (Priority - 1) + relativePriority
+boosted = 16 + (Priority - 1) + relativePriority; // clamped to 16-23
 
 // High
-boosted = 24 + relativePriority // with relative priority it can be 23-26
+boosted = 24 + relativePriority; // clamped to 23-26
+
+// all categories
+exhausted = (Priority - 1) + relativePriority; // 0 = 1, >= 8 = 7 (negative results = 7)
 ```
 
 ### [Thread Priorities](https://github.com/MicrosoftDocs/win32/blob/docs/desktop-src/ProcThread/multimedia-class-scheduler-service.md#thread-priorities)
@@ -746,7 +841,7 @@ MMCSS sets the priority of client threads depending on their scheduling category
 | Category | Priority | Description |
 | --- | --- | --- |
 | High | 23-26 | These threads run at a thread priority that is lower than only certain system-level tasks. This category is designed for Pro Audio tasks. |
-| Medium | 16-22 | These threads are part of the application that is in the foreground. |
+| Medium | 16-23 | These threads are part of the application that is in the foreground. |
 | Low | 8-15 | This category contains the remainder of the threads. They are guaranteed a minimum percentage of the CPU resources if required. |
 | | 1-7 | These threads have used their quota of CPU resource. They can continue to run if no low-priority threads are ready to run. |
 
@@ -762,7 +857,7 @@ MMCSS sets the priority of client threads depending on their scheduling category
 
 This follows the `EXPERIMENT: MMCSS priority boosting` guide of [Windows Internals E7, P1](https://github.com/nohuto/Windows-Books/releases/download/7th-Edition/Windows-Internals-E7-P1.pdf), but uses `mmcss_task` instead of Media Player/CPUSTRES.
 
-Perfmon has a minumum sample rate of 1 second which isn't optimal for looking at priority switches, as the default MMCSS scheduler period is `10 ms` (`SchedulerPeriod = 100000`, means one PerfMon point can cover ~100 MMCSS cycles), which is why I used WPA & MXA to show examples. You can still use it but don't use the graph as "accurate priority changes".
+Perfmon has a minimum sample rate of 1 second which isn't optimal for looking at priority switches, as the default MMCSS scheduler period is `10 ms` (`SchedulerPeriod = 100000`, means one PerfMon point can cover ~100 MMCSS cycles), which is why I used WPA & MXA to show examples. You can still use it but don't use the graph as "accurate priority changes".
 
 1. Download [mmcss_task](https://github.com/nohuto/utils/releases/download/0.1.0/mmcss_task.exe), or build it yourself from [source](https://github.com/nohuto/utils/tree/main/mmcss_task):
 
@@ -779,7 +874,7 @@ cmake --build build --config Release
 .\mmcss_task.exe Audio
 ```
 
-3. Start Performance Monitor & set it's priority class to `Realtime`
+3. Start Performance Monitor & set its priority class to `Realtime`
 4. In Performance Monitor, click `Add Counter` or press `Ctrl+I`
 5. Select the `Thread` object, then add `Priority Current`
 6. In `Instances`, search for `mmcss_task` and select `mmcss_task/0`

@@ -12,12 +12,14 @@ INIT:0000000140BA1690 dq offset KiEnableClockTimerPerCpuTickScheduling
 
 ## Build Differences
 
-Everything below is based on 23H2, when comparing it to 25H2, nothing in relation to `SerializeTimerExpiration` changed, but `KiClockTimerPerCpuTickScheduling` isn't dependend on `KiSerializeTimerExpiration` anymore, when using the default `KiEnableClockTimerPerCpuTickScheduling` (`0`).
+Everything below is based on 23H2, when comparing it to 25H2, `SerializeTimerExpiration` data works the same, but `KiClockTimerPerCpuTickScheduling` is set whenever `KiClockTimerPerCpu` is set, and it no longer depends on `KiSerializeTimerExpiration`. 
+
+24H2+ also changed the idle and timer insert code, see [KiDynamicTickDisableReason](https://noverse.dev/docs/win-config/system/timer-expiration/#kidynamictickdisablereason) & [KiClockTimerPerCpu](https://noverse.dev/docs/win-config/system/timer-expiration/#kiclocktimerpercpu).
 
 ### 23H2
 
 ```c
-// KeInitializeClock
+// KeInitializeClock (23H2)
 if ( KiClockTimerPerCpu && KiSerializeTimerExpiration )
   KiClockTimerPerCpuTickScheduling = 1;
 ```
@@ -28,7 +30,7 @@ fffff802`30f1eaa4  01                                               .
 lkd> dd nt!KiSerializeTimerExpiration L1
 fffff802`30f1d03c  00000000
 lkd> db nt!KiClockTimerPerCpuTickScheduling L1
-fffff802`30f1ea45  00                                               . // not 01 as KiSerializeTimerExpiration isnt 1
+fffff802`30f1ea45  00                                               . // 00, KiSerializeTimerExpiration is 0 (value 0 without Modern Standby, or 2+)
 lkd> dd nt!KiEnableClockTimerPerCpuTickScheduling L1
 fffff802`30f1edc8  0000000 // default
 
@@ -42,10 +44,10 @@ lkd> dd nt!KiEnableClockTimerPerCpuTickScheduling L1
 fffff807`3891edc8  00000001 // set to 1
 ```
 
-### 25H2
+### 24H2+
 
 ```c
-// KeInitializeClock
+// KeInitializeClock (25H2)
 if ( KiClockTimerPerCpu )
 {
   if ( !KiSerializeTimerExpiration )
@@ -61,17 +63,37 @@ fffff800`b07c5ae8  01                                               .
 lkd> dd nt!KiSerializeTimerExpiration L1
 fffff800`b07c4034  00000000
 lkd> db nt!KiClockTimerPerCpuTickScheduling L1
-fffff800`b07c5a85  01                                               . // isnt dependend on KiSerializeTimerExpiration anymore
+fffff800`b07c5a85  01                                               . // isnt dependent on KiSerializeTimerExpiration anymore
 lkd> dd nt!KiEnableClockTimerPerCpuTickScheduling L1
 fffff800`b07c5e64  00000000 // default
 ```
 
 ## SerializeTimerExpiration
 
-`SerializeTimerExpiration` decides which processor timer table is used for kernel timer (`KTIMER`) expiration.
+`SerializeTimerExpiration` decides which processor timer table is used for kernel timers (`KTIMER`).
 
-- Disabled = current processor uses its own PRCB (processor control block) timer table
-- Enabled = uses CPU 0 timer table (`KiProcessorBlock[0]`), only the current clock owner is allowed to enter expiration handling (this also means that CPU 0 timer table is used, but the expiration code runs on the clock owner (`KiClockTimerOwner`), see [KiDynamicTickDisableReason](https://noverse.dev/docs/win-config/system/timer-expiration/#kidynamictickdisablereason))
+- missing/`1` = serialized
+- `0` = serialized only if the platform is Modern Standby (AOAC) capable, else per CPU timer tables
+- `2+` = per CPU timer tables
+
+- Serialized = [`KiInsertTimerTable`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KiInsertTimerTable.c) puts every timer into the CPU 0 table (`KiProcessorBlock[0]`) and only the current clock owner (`KiClockTimerOwner`) expires them, see [KiDynamicTickDisableReason](https://noverse.dev/docs/win-config/system/timer-expiration/#kidynamictickdisablereason)
+- Per CPU timer tables = a timer goes into the table of its DPCs target processor, else the current processor (or its closest unparked one), each processor expires its own table
+
+One boot per value in a 25H2 VM (2 processors) shows the global after boot:
+
+```c
+// both values missing
+0: kd> dd nt!KiSerializeTimerExpiration L1
+fffff806`e17c5030  00000001
+
+// SerializeTimerExpiration = 1, EnablePerCpuClockTickScheduling = 1
+0: kd> dd nt!KiSerializeTimerExpiration L1
+fffff800`725c5030  00000001
+
+// SerializeTimerExpiration = 2, EnablePerCpuClockTickScheduling = 1
+0: kd> dd nt!KiSerializeTimerExpiration L1
+fffff800`a8fc5030  00000000
+```
 
 ```c
 // SerializeTimerExpiration = 1
@@ -113,6 +135,8 @@ lkd> dx -r2 ((nt!_KPRCB**)&nt!KiProcessorBlock)[1]->TimerTable.TableState
 
 > "*A critical determination that must be made when a timer is inserted is to pick the appropriate table to use—in other words, the most optimal processor choice. First, the kernel checks whether timer serialization is disabled. If it is, it then checks whether the timer has a DPC associated with its expiration, and if the DPC has been affinitized to a target processor, in which case it selects that processor's timer table. If the timer has no DPC associated with it, or if the DPC has not been bound to a processor, the kernel scans all processors in the current processor's group that have not been parked. (For more information on core parking, see Chapter 4 of Part 1.) If the current processor is parked, it picks the next closest neighboring unparked processor in the same NUMA node; otherwise, the current processor is used.*
 >
+> *This behavior is intended to improve performance and scalability on server systems that make use of Hyper-V, although it can improve performance on any heavily loaded system. As system timers pile up—because most drivers do not affinitize their DPCs—CPU 0 becomes more and more congested with the execution of timer expiration code, which increases latency and can even cause heavy delays or missed DPCs. Additionally, timer expiration can start competing with DPCs typically associated with driver interrupt processing, such as network packet code, causing systemwide slowdowns. This process is exacerbated in a Hyper-V scenario, where CPU 0 must process the timers and DPCs associated with potentially numerous virtual machines, each with their own timers and associated devices.*
+>
 > *This behavior, although highly beneficial on servers, does not typically affect client systems that much. Additionally, it makes each timer expiration event (such as a clock tick) more complex because a processor may have gone idle but still have had timers associated with it, meaning that the processor(s) still receiving clock ticks need to potentially scan everyone else's processor tables, too. Further, as various processors may be cancelling and inserting timers simultaneously, it means there's inherent asynchronous behaviors in timer expiration, which may not always be desired. This complexity makes it nearly impossible to implement Modern Standby's resiliency phase because no one single processor can ultimately remain to manage the clock. Therefore, on client systems, timer serialization is enabled if Modern Standby is available, which causes the kernel to choose CPU 0 no matter what. This allows CPU 0 to behave as the default clock owner—the processor that will always be active to pick up clock interrupts.*"
 >
 > — Windows Internals, [E7, P2: 'Processor selection'](https://github.com/nohuto/Windows-Books/releases/download/7th-Edition/Windows-Internals-E7-P2.pdf)
@@ -131,7 +155,7 @@ dd nt!KiSerializeTimerExpiration L1
 `SerializeTimerExpiration` gets read in [`KeInitializeTimerTable`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KeInitializeTimerTable.c):
 
 ```c
-// KeInitializeTimerTable
+// KeInitializeTimerTable (23H2)
 
 if ( !*(_DWORD *)(a1 + 36) ) // CPU 0
 {
@@ -150,7 +174,7 @@ if ( !*(_DWORD *)(a1 + 36) ) // CPU 0
 The callback used for the auto default gets set in [`HalpSetPlatformFlags`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/HalpSetPlatformFlags.c):
 
 ```c
-// HalpSetPlatformFlags
+// HalpSetPlatformFlags (23H2)
 
 off_140C01C70[0] = (__int64 (__fastcall *)())HalpAcpiAoacCapable; // default used above
 if ( (*(_DWORD *)(a1 + 112) & 0x200000) != 0 ) // 0x200000 = bit 21
@@ -169,7 +193,7 @@ if ( (*(_DWORD *)(a1 + 112) & 0x200000) != 0 ) // 0x200000 = bit 21
 Serialized expiration uses CPU 0 timer table (`KiProcessorBlock[0]`) instead of the current processors timer table ([`KiTimerExpirationDpc`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KiTimerExpirationDpc.c) & [`KiCheckForTimerExpiration`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KiCheckForTimerExpiration.c) work the same), non serialized uses the current PRCB timer table.
 
 ```c
-// KiSelectActiveTimerTable
+// KiSelectActiveTimerTable (23H2)
 
 if ( !KiSerializeTimerExpiration )
   return a1 + 15360; // current PRCB timer table
@@ -251,7 +275,9 @@ Total Timers: 301, Maximum List: 6
 
 ### KiDynamicTickDisableReason
 
-`KiClockTimerOwner` moving between CPUs can happen through dynamic tick clock idle/resume. With dynamic tick enabled, it can stop using the periodic clock tick while the system is idle and set the clock timer for the next required due time instead, without it, it keeps using the periodic clock tick (this doesn't mean that `KiClockTimerOwner` changes). Clock owner selection also works a bit different on 23H2 when compared to 25H2, since everything below is based on 23H2 this might not be valid for all W11 builds.
+`KiClockTimerOwner` moving between CPUs can happen through dynamic tick clock idle/resume. With dynamic tick enabled, it can stop using the periodic clock tick while the system is idle and set the clock timer for the next required due time instead, without it, it keeps using the periodic clock tick (this doesn't mean that `KiClockTimerOwner` changes). 
+
+The pseudocode below is from 23H2, on 24H2+ the idle part is in [`KePrepareClockTimerForPlatformIdle`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/KePrepareClockTimerForPlatformIdle.c), and the new clock owner comes from [`KiGetNextClockOwner`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/KiGetNextClockOwner.c).
 
 Also see '[Priority Separation, KiUpdateRunTime Quantum Expiration](https://noverse.dev/docs/win-config/system/priority-separation/#kiupdateruntime-quantum-expiration)', which shows why `disabledynamictick` can stop the clock interrupts used to check quantum expiration.
 
@@ -275,11 +301,11 @@ lkd> dx ((nt!_KPRCB**)&nt!KiProcessorBlock)[1]->ClockOwner
 [`KePrepareClockTimerForIdle`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KePrepareClockTimerForIdle.c) is that idle part:
 
 ```c
-// KePrepareClockTimerForIdle
+// KePrepareClockTimerForIdle (23H2)
 
 if ( !KiDynamicTickInitialized || (_BYTE)KiDynamicTickDisableReason ) // dynamic tick disabled or not initialized
   goto LABEL_5;
-LOBYTE(v8) = KiLastRequestedTimeIncrement;
+LOBYTE(v8.LowPart) = KiLastRequestedTimeIncrement;
 if ( a3 <= (unsigned int)KiLastRequestedTimeIncrement ) // idle duration too short
 {
 LABEL_4:
@@ -291,9 +317,9 @@ if ( a3 > KiMaxDynamicTickDuration )
   ++dword_140C41B2C;
   v9 = KiMaxDynamicTickDuration; // cap idle duration
 }
-v12 = _InterlockedExchange(&KiClockState, 3); // some kind of transition before entering idle?
-LOBYTE(v8) = PoAllProcessorsDeepIdle(); // only continue if all processors are deep idle
-if ( !(_BYTE)v8 )
+v12 = _InterlockedExchange(&KiClockState, 3);
+LOBYTE(v8.LowPart) = PoAllProcessorsDeepIdle(); // only continue if all processors are deep idle
+if ( !LOBYTE(v8.LowPart) )
 {
   v6 = 1;
   goto LABEL_5;
@@ -301,32 +327,32 @@ if ( !(_BYTE)v8 )
 ```
 
 ```c
-// KePrepareClockTimerForIdle
+// KePrepareClockTimerForIdle (23H2)
 
 ((void (__fastcall *)(__int64, unsigned __int64, __int64 *))off_140C01CA0[0])(1LL, v16, &v25); // set clock timer for the next due time
-KiLogClockIncrementUpdate((_DWORD)CurrentPrcb, InterruptTimePrecise, v16, v25, 1);
+KiLogClockIncrementUpdate((_DWORD)CurrentPrcb, InterruptTimePrecise.LowPart, v16, v25, 1);
 KiSetPendingTick(1); // set pending clock tick flag (dx ((nt!_KPRCB**)&nt!KiProcessorBlock)[0]->PendingTickFlags)
-KiClockTimerOneShotStartTime = InterruptTimePrecise;
+KiClockTimerOneShotStartTime = InterruptTimePrecise.QuadPart;
 KiEventClockStateChange(1LL, v12, &v25, &v29);
 ```
 
 ```c
-// KePrepareClockTimerForIdle
+// KePrepareClockTimerForIdle (23H2)
 
 CurrentPrcb->ClockOwner = 0; // clear current PRCB ClockOwner
 ```
 
 ```c
-// KePrepareClockTimerForIdle
+// KePrepareClockTimerForIdle (23H2)
 
-KiClockTimerNextTickTime = InterruptTimePrecise + v25; // global next tick due time
-CurrentPrcb->ClockTimerState.NextTickDueTime = InterruptTimePrecise + v25; // per PRCB next tick due time
+KiClockTimerNextTickTime = InterruptTimePrecise.QuadPart + v25; // global next tick due time
+CurrentPrcb->ClockTimerState.NextTickDueTime = InterruptTimePrecise.QuadPart + v25; // per PRCB next tick due time
 ```
 
 When the system leaves that idle state, [`KeResumeClockTimerFromIdle`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KeResumeClockTimerFromIdle.c) resumes clock handling, if per CPU clock timers are supported (`KiClockTimerPerCpu`), this can make the selected CPU the clock owner:
 
 ```c
-// KeResumeClockTimerFromIdle
+// KeResumeClockTimerFromIdle (23H2)
 
 if ( !KiClockTimerPerCpu
   || (KeQuerySystemAllowedCpuSetAffinity(KiClockOwnerAllowedCpuSet, (__int64 *)&KiClockOwnerAllowedCpuSetVersion),
@@ -353,7 +379,7 @@ if ( *p_Number == FirstSetRightAffinity ) // current CPU is selected clock owner
 or move owner to another selected CPU:
 
 ```c
-// KeResumeClockTimerFromIdle
+// KeResumeClockTimerFromIdle (23H2)
 
 else
 {
@@ -368,7 +394,7 @@ else
 `KePrepareClockTimerForIdle` & `KeResumeClockTimerFromIdle` (they read `KiDynamicTickDisableReason` as shown above) would get skipped when `DISABLEDYNAMICTICK` is enabled:
 
 ```c
-// KeInitializeClock
+// KeInitializeClock (23H2)
 
 v18 = *(const char **)(a2 + 216);
 qword_140C41B48 = -1LL;
@@ -376,6 +402,12 @@ qword_140C41B68 = -1LL;
 if ( v18 && strstr(v18, "DISABLEDYNAMICTICK") )
   KiDynamicTickDisableReason = 1;
 ```
+
+`KeInitializeClock` has three reasons, any of them turns dynamic tick off and also sets `KiForceIdleDisabled`:
+
+- `1` = boot options have `DISABLEDYNAMICTICK` (`disabledynamictick yes`)
+- `2` = HAL clock timer can't do one shot interrupts (no `DynamicTickSupported`, see [KiClockTimerPerCpu](https://noverse.dev/docs/win-config/system/timer-expiration/#kiclocktimerpercpu))
+- `3` = 'Errata Manager' rule `GUID_EM_CPU_TYPE_INTEL_DTT_DISABLE` is active for the CPU
 
 ```c
 db nt!KiDynamicTickInitialized L1
@@ -390,7 +422,7 @@ dd nt!KiDynamicTickDisableReason L1
 db nt!KiClockTimerPerCpu L1
 ```
 
-From my understanding this value has practically no meaning (when `SerializeTimerExpiration` = 1) unless you want to disable `KiClockTimerPerCpuTickScheduling`, as it depends on `KiClockTimerPerCpu` whenever the value is even used. If that returns `1` it wouldn't matter if `EnablePerCpuClockTickScheduling` = `0`/`1` (`>=2` = disable), and if it returns `0`, `EnablePerCpuClockTickScheduling` isn't used.
+From my understadning, without `KiClockTimerPerCpu` the value isn't used on any build, and on 23H2 with serialized timers (default) `0` & `1` are the same and `2+` switches to global ticks, with per CPU timer tables `1` switches to per CPU ticks. On 24H2+ `0` & `1` are the same for every `SerializeTimerExpiration` value.
 
 ```c
 // EnablePerCpuClockTickScheduling = 0
@@ -416,12 +448,12 @@ fffff801`2e11edc8  00000002
 
 `KiClockTimerPerCpuTickScheduling` decides whether clock tick scheduling uses global clock state or per PRCB clock timer state. When it is `0`, it uses global values like `KiClockTimerNextTickTime`/`KeTimeIncrement`/`KiLastRequestedTimeIncrement`, when it is `1`, it uses `CurrentPrcb->ClockTimerState`.
 
-Below you can see that with `KiClockTimerPerCpuTickScheduling = 01` each PRCB has its own `NextTickDueTime`/`TimeIncrement`/`LastRequestedTimeIncrement` (not following the global values), and with `00`, PRCB 1 has no own values (uses global) & PRCB 0 has values, which are equal to the global values (these aren't used), means all use the same values.
+Below you can see that with `KiClockTimerPerCpuTickScheduling = 01` each PRCB has its own `NextTickDueTime`/`TimeIncrement`/`LastRequestedTimeIncrement` (not following the global values). With `00` PRCB 1 has no values of its own and PRCB 0 has the same `TimeIncrement`/`LastRequestedTimeIncrement` as the globals.
 
 - `LastRequestedTimeIncrement` = requested timer interval
 - `TimeIncrement` = actual timer interval used
 
-You can practically see the differences here too by requesting a interval via [`NtSetTimerResolution`](https://ntdoc.m417z.com/ntsettimerresolution).
+You can practically see the differences here too by requesting an interval via [`NtSetTimerResolution`](https://ntdoc.m417z.com/ntsettimerresolution).
 
 ```c
 // KiClockTimerPerCpuTickScheduling = 01
@@ -498,11 +530,11 @@ fffff804`6be41ba8  00002710 // 1 ms
 ```
 
 ```c
-// KeGetNextClockTickDuration
+// KeGetNextClockTickDuration (23H2)
 
 CurrentPrcb = KeGetCurrentPrcb();
 v1 = 0LL;
-InterruptTimePrecise = RtlGetInterruptTimePrecise(&v5);
+InterruptTimePrecise = RtlGetInterruptTimePrecise(&PerformanceCounter);
 if ( KiClockTimerPerCpuTickScheduling )
   NextTickDueTime = CurrentPrcb->ClockTimerState.NextTickDueTime; // per PRCB next tick due time
 else
@@ -510,7 +542,7 @@ else
 ```
 
 ```c
-// KeGetClockTimerResolution
+// KeGetClockTimerResolution (23H2)
 
 CurrentPrcb = KeGetCurrentPrcb();
 v4 = KiClockTimerPerCpuTickScheduling == 0;
@@ -543,34 +575,38 @@ dd nt!KiEnableClockTimerPerCpuTickScheduling L1 // registry value
 
 ### KiClockTimerPerCpu
 
-`KiClockTimerPerCpu` is set whenever [`HalpTimerGetClockConfiguration`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/HalpTimerGetClockConfiguration.c) returns flag `0x4` (can't really tell yet what requirement that has, related to `HalpClockTimer` flag `0x1`?):
+`KiClockTimerPerCpu` is set when [`HalpTimerGetClockConfiguration`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/HalpTimerGetClockConfiguration.c) reports `PerCpuTimer` (bit `0x4` of `_HAL_CLOCK_TIMER_CONFIGURATION`), which happens when the HAL clock timer has the `TIMER_PER_PROCESSOR` capability:
+
+> "*This bit is set if the timer hardware is duplicated across each processor. That is, the actual timer hardware being interacted with depends on which processor the code is being executed on.*"
+>
+> — WDK, `km/nthalext.h`
+
+Bit `0x8` (`DynamicTickSupported`) is from `TIMER_ONE_SHOT_CAPABLE`, without it dynamic tick is turned off (`KiDynamicTickDisableReason` = `2`).
 
 ```c
-// KeInitializeClock
+// KeInitializeClock (23H2)
 
 ((void (__fastcall *)(__int128 *))off_140C01C80[0])(&v23); // off_140C01C80 = HalpTimerGetClockConfiguration
-if ( (v23 & 4) != 0 )
+if ( (v23 & 4) != 0 ) // PerCpuTimer
   KiClockTimerPerCpu = 1; // platform supports per CPU clock timers
 if ( (v23 & 2) != 0 )
   KiClockTimerHighLatency = 1;
 if ( (v23 & 1) != 0 )
   KiClockTimerAlwaysOnPresent = 1;
-if ( !(_BYTE)KiDynamicTickDisableReason && (v23 & 8) == 0 )
+if ( !(_BYTE)KiDynamicTickDisableReason && (v23 & 8) == 0 ) // DynamicTickSupported
   KiDynamicTickDisableReason = 2;
 ```
 
 [`KeInitializeClock`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KeInitializeClock.c) only checks `KiEnableClockTimerPerCpuTickScheduling` when `KiClockTimerPerCpu` is already true:
 
 ```c
-// KeInitializeClock
+// KeInitializeClock (23H2)
 
-if ( KiClockTimerPerCpu && KiSerializeTimerExpiration ) // SerializeTimerExpiration must be 1 here (as >=2 = 0 as shown above)
+if ( KiClockTimerPerCpu && KiSerializeTimerExpiration )
   KiClockTimerPerCpuTickScheduling = 1; // serialization enables per CPU clock tick scheduling
 if ( KiEnableClockTimerPerCpuTickScheduling && KiClockTimerPerCpu )
   KiClockTimerPerCpuTickScheduling = KiEnableClockTimerPerCpuTickScheduling == 1; // override
 ```
-
-[`KeClockInterruptNotify`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KeClockInterruptNotify.c) has a branch for `KiClockTimerPerCpuTickScheduling && !KiSerializeTimerExpiration` (means `SerializeTimerExpiration = 0` on non AOAC platforms, or >= 2 & `EnablePerCpuClockTickScheduling = 1`), but I haven't looked into what it's used for yet.
 
 ## Structures
 

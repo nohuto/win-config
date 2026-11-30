@@ -23,7 +23,7 @@ Based on pseudocode of [`dxgkrnl.sys`](https://github.com/nohuto/decompiled-pseu
     "DisableIndependentVidPnVSync" = 0; // REG_DWORD (bool), VidPn = video present network
     "DisableMonitoredFenceGpuVa" = 0; // REG_DWORD (bool)
     "DisableMultiSourceMPOCheck" = 0; // REG_DWORD (bool)
-                                      // From my understaning, if this is set to 0 it would let dxgkrnl mark an supported MPO layout as TryAgain (DXGK_CHECK_MULTIPLANE_OVERLAY_SUPPORT_RETURN_INFO, d3dkmddi.h WDK) when multiple unsynced outputs change at once, so DWM retries later (1 skips that)
+                                      // From my understanding, if this is set to 0 it would let dxgkrnl mark an supported MPO layout as TryAgain (DXGK_CHECK_MULTIPLANE_OVERLAY_SUPPORT_RETURN_INFO, d3dkmddi.h WDK) when multiple unsynced outputs change at once, so DWM retries later (1 skips that)
     "DisableOverlays" = 0; // REG_DWORD (bool)
     "DisablePagingContextGpuVa" = 0; // REG_DWORD (bool)
     "DisableSecondaryIFlipSupport" = 0; // REG_DWORD (bool), secondary = secondary display
@@ -38,14 +38,13 @@ Based on pseudocode of [`dxgkrnl.sys`](https://github.com/nohuto/decompiled-pseu
     "EnableWDDM23Synchronization" = 0; // REG_DWORD (bool)
     "Force32BitFences" = 0; // REG_DWORD (bool)
     "ForceAccessedPhysically" = 0; // REG_DWORD (bool)
-    "ForceDirectFlip" = 0; // REG_DWORD (bool), if enabled it forces SupportDirectFlip (D3DKMDT_PREEMPTION_CAPS) to return true, which would for example skip such requirements (which would happen if SupportDirectFlip is false)
-                           // "Driver reports SupportMultiPlaneOverlay cap but DirectFlip is not supported." (DXGADAPTER::Initialize)
+    "ForceDirectFlip" = 0; // REG_DWORD (bool), nonzero sets drivers SupportDirectFlip (DXGK_DRIVERCAPS, d3dkmddi.h) to 1
+                           // only changes drivers without DirectFlip support
     "ForceEnableDxgMms2" = 0; // REG_DWORD (bool)
     "ForceExplicitResidencyNotification" = 0; // REG_DWORD (bool)
     "ForceInitPagingProcessVaSpace" = 0; // REG_DWORD (bool)
     "ForceReplicateGdiContent" = 0; // REG_DWORD (bool)
-    "ForceSecondaryIFlipSupport" = 0; // REG_DWORD (bool), secondary = secondary display
-    "ForceSecondaryMPOSupport" = 0; // REG_DWORD (bool), secondary = secondary display
+    "ForceSecondaryIFlipSupport" = 0; // REG_DWORD (bool), only used for WDDM 2.0 drivers, WDDM 2.1+ drivers get secondary IFlip whenever they report it
     "ForceSurpriseRemovalSupport" = 0; // REG_DWORD (bool)
     "ForceToMapGpuVa" = 0; // REG_DWORD (bool)
     "ForceVariableRefresh" = 0; // REG_DWORD (bool)
@@ -119,8 +118,8 @@ Based on pseudocode of [`dxgkrnl.sys`](https://github.com/nohuto/decompiled-pseu
     "MaximumAdapterCount" = 32; // REG_DWORD
     "PreserveFirmwareMode" = 0; // REG_DWORD (bool)
     "PreventFullscreenWireFormatChange" = 0; // REG_DWORD (bool)
-    "RapidHpdMaxChainInMilliseconds" = 0; // REG_DWORD
-    "RapidHpdTimeoutInMilliseconds" = 0; // REG_DWORD
+    "RapidHpdMaxChainInMilliseconds" = 15000; // REG_DWORD
+    "RapidHpdTimeoutInMilliseconds" = 5000; // REG_DWORD
     "TerminationListSizeLimit" = 67108864; // REG_DWORD
     "TreatUsb4MonitorAsNormal" = 0; // REG_DWORD (bool)
     "Usb4MonitorDpcdDP_IN_Adapter_Number" = 0; // REG_DWORD
@@ -143,9 +142,9 @@ Based on pseudocode of [`dxgkrnl.sys`](https://github.com/nohuto/decompiled-pseu
     // DpiInitializeGlobalState
     "ForceBddFallbackOnly" = 0; // REG_DWORD (bool), 25H2
     "MiracastDefaultRtspPort" = 7236; // REG_DWORD, 0 = 7236
-    "PlatformSupportMiracast" = 0; // REG_DWORD (bool)
+    "PlatformSupportMiracast" = 1; // REG_DWORD (bool), missing = 0, 0 = dxgkrnl doesnt query drivers Miracast interface (DpiFdoInitializeFdo)
                                    // "Miracast enables seamless display of multimedia content - including high-resolution pictures, high-definition video content, live television shows and sports, and other copy-protected premium content - between Wi-Fi devices, even if a Wi-Fi network is not available."
-                                   // https://learn.micrsoft.com/en-us/windows-hardware/drivers/display/wireless-displays--miracast-
+                                   // https://learn.microsoft.com/en-us/windows-hardware/drivers/display/wireless-displays--miracast-
     "SupportMultipleIntegratedDisplays" = 0; // REG_DWORD (bool)
     "SuspendAdapterTimerPeriod" = 500000; // REG_DWORD
 
@@ -180,7 +179,7 @@ Based on pseudocode of [`dxgkrnl.sys`](https://github.com/nohuto/decompiled-pseu
     // "Specifies the default time within which a specific number of TDRs (specified by the TdrLimitCount key) are allowed without crashing the computer."
     "TdrLimitCount" = 5; // REG_DWORD, range 1-32
     // "Specifies the default number of TDRs (0x117) that the system allows during the time specified by the TdrLimitTime key without crashing the computer."
-    "TdrTestMode" = 0;
+    "TdrTestMode" = 0; // REG_DWORD (bool), _TdrIsTestMode
     // "Reserved. Don't use."
     "TdrDodPresentDelay" = 2; // REG_DWORD, range 1-900
     // "Specifies the number of seconds allowed for the kernel-mode display-only driver's (KMDOD) DxgkDdiPresentDisplayOnly function to complete an asynchronous present by reporting progress to pfnPresentDisplayOnlyProgress (which is passed in the DXGKARG_PRESENT_DISPLAYONLY structure)."
@@ -191,6 +190,7 @@ Based on pseudocode of [`dxgkrnl.sys`](https://github.com/nohuto/decompiled-pseu
     "MiracastForceDisable" = 2; // REG_DWORD
                                 // 0/>=2 = allow miracast
                                 // 1 = force disable miracast
+                                // 1 + PlatformSupportMiracast = 0 disables wireless displays ('Cast' in Win+K)
     "MiracastUseIhvDriver" = 2; // REG_DWORD
 
     // DxgMonitor::MonitorColorState::OnInitialized, 25H2
@@ -209,14 +209,13 @@ Based on pseudocode of [`dxgkrnl.sys`](https://github.com/nohuto/decompiled-pseu
     "MultiMonSupport" = 1; // REG_DWORD (bool), DpiFdoHandleStartDevice
     "OutputDuplicationSessionApplicationLimit" = 4; // REG_DWORD, OUTPUTDUPL_SESSION_MGR::InitializeMaxActiveOutputDuplApps
     "PageFaultDebugMode" = 1; // REG_DWORD, VidSchInitializeAdapter, range 0-1, >1 = 1
-    "TdrTestMode" = 0; // REG_DWORD (bool), _TdrIsTestMode
-    "UnsupportedMonitorModesAllowed" = ?; // REG_DWORD (bool), CCD_BTL::CCD_BTL
+    "UnsupportedMonitorModesAllowed" = 0; // REG_DWORD (bool), CCD_BTL::CCD_BTL
 
     "CddBootImageMode" = ?;
     "CddBootScreenMode" = ?;
     "DisableLddmSpriteTearDown" = ?;
     "DisplayBrokerShouldNotBeActive" = ?;
-    "DODPreferredPresentMoveRegeionsOverride" = ?;
+    "DODPreferredPresentMoveRegeionsOverride" = ?; // REG_DWORD, W10
     "DxgKrnlVersion" = ?;
     "MinDxgKrnlVersion" = ?;
 
@@ -455,7 +454,7 @@ Based on pseudocode of [`dxgkrnl.sys`](https://github.com/nohuto/decompiled-pseu
     "GuestIoSpaceSizeInMb" = ?; // REG_DWORD, 23H2 default 1, 25H2 default 8192
 
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers\\Power";
-    // DXGADAPTER::InitializePowerManagement
+    // DXGADAPTER::InitializePowerManagement, read only for drivers below WDDM 2.4
     "UseSelfRefreshVRAMInS3" = 1; // REG_DWORD (bool)
 
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers\\BasicDisplay";
@@ -620,7 +619,7 @@ With [GPU preemption](https://learn.microsoft.com/en-us/windows-hardware/drivers
 [`VidSchiReadGlobalConfiguration`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dxgmms2/VidSchiReadGlobalConfiguration.c) stores any nonzero data as bit `0`:
 
 ```c
-// VidSchiReadGlobalConfiguration
+// VidSchiReadGlobalConfiguration (23H2)
 
 v59 = 1; // default
 v112[23] = L"EnablePreemption";
@@ -659,7 +658,7 @@ brave.exe[7444]:
 ```
 
 ```c
-// DXGADAPTER::ReadConfig
+// DXGADAPTER::ReadConfig (23H2)
 
 v61 = 0;
 v123 = L"DisableOverlays";
@@ -667,8 +666,11 @@ v124 = &v61;
 
 if ( v61 )
   *((_BYTE *)this + 2756) = 0;
+```
 
-// ADAPTER_RENDER::IsMultiPlaneOverlaySupported
+```c
+// ADAPTER_RENDER::IsMultiPlaneOverlaySupported (23H2)
+
 return *(_BYTE *)(*((_QWORD *)this + 2) + 2756LL);
 ```
 
@@ -703,7 +705,7 @@ ForegroundPriorityBoost=1
 [`VidSchiReadGlobalConfiguration`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dxgmms2/VidSchiReadGlobalConfiguration.c) sets bit `0x400` in the scheduler flags at offset `2536` (`0x9E8`) if `ForegroundPriorityBoost` is nonzero, [`VidSchiComputePriority`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dxgmms2/VidSchiComputePriority.c) reads that bit before applying the priority floor.
 
 ```c
-// VidSchiReadGlobalConfiguration
+// VidSchiReadGlobalConfiguration (23H2)
 
 v112[156] = L"ForegroundPriorityBoost";
 v112[157] = &v62; // value data
@@ -712,7 +714,7 @@ v112[157] = &v62; // value data
 ```
 
 ```c
-// VidSchiComputePriority
+// VidSchiComputePriority (23H2)
 
 {
   if ( (*(_DWORD *)(v8 + 2536) & 0x400) != 0 && (a4 & 1) != 0 && *a5 < 0x10u )

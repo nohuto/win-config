@@ -1,6 +1,6 @@
 # HAGS
 
-[HAGS](https://devblogs.microsoft.com/directx/hardware-accelerated-gpu-scheduling/) (*Hardware-accelerated GPU scheduling*) changes who handles high frequency GPU scheduling work, classic WDDM uses a high priority CPU scheduler thread, HAGS offloads much of that scheduling/context switch work to a GPU scheduling processor. Note that `TEAS` in the dropdown = `TreatExperimentalAsStable`.
+[HAGS](https://devblogs.microsoft.com/directx/hardware-accelerated-gpu-scheduling/) (*Hardware-accelerated GPU scheduling*) changes who handles high frequency GPU scheduling work, classic WDDM uses a high priority CPU scheduler thread, HAGS offloads much of that scheduling/context switch work to a GPU scheduling processor.
 
 ![](https://github.com/nohuto/win-config/blob/main/system/images/HwQueue.png?raw=true)
 
@@ -9,7 +9,7 @@ See '[DXG Kernel Values](https://noverse.dev/docs/win-config/system/dxg-kernel-v
 ```c
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers";
     "HwSchMode" = 0;
-    "HwSchOverrideBlockList" = 1;
+    "HwSchOverrideBlockList" = 1; // W10
     "HwSchTreatExperimentalAsStable" = 0;
 
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers\\Scheduler";
@@ -19,18 +19,19 @@ See '[DXG Kernel Values](https://noverse.dev/docs/win-config/system/dxg-kernel-v
     "HwQueuePacketCap" = ?;
 ```
 
-Query the current states using the name RVAs (`dword_1C01404B8` = HwSchMode, `byte_1C01404BC` = HwSchOverrideBlockList, `byte_1C01404BD` = HwSchTreatExperimentalAsStable for the part below, obviously these names depend on the IDA auto generation so they'll unlikely be the same for you), follow the [DriverStart + RVAs](https://noverse.dev/docs/win-config/system/mmcss-values/#driverstart--rvas) guide if you want to try it.
+Query current states with the public symbols (same offsets on 23H2 & 25H2):
 
 ```c
-lkd> dd dxgkrnl+1404b8 L1
-fffff803`72b404b8  00000000 // HwSchMode
+0: kd> dd dxgkrnl!DpGlobals+0x38 L1
+fffff806`7b04be78  00000000 // HwSchMode
 
-lkd> db dxgkrnl+1404bc L2
-fffff803`72b404bc  01 00 // HwSchOverrideBlockList + HwSchTreatExperimentalAsStable
+0: kd> db dxgkrnl!DpGlobals+0x3c L2
+fffff806`7b04be7c  01 00 // HwSchOverrideBlockList, HwSchTreatExperimentalAsStable
+
 ```
 
 ```c
-// DpiInitializeGlobalState
+// DpiInitializeGlobalState (23H2)
 
 v41 = L"HwSchMode";
 v42 = (int *)&v24;
@@ -46,12 +47,11 @@ if ( v6 >= 0 && v24 < 3 ) // HwSchMode range 0-2
   dword_1C01404B8 = v24;
   goto LABEL_19;
 }
-else
-  dword_1C01404B8 = 0; // default if missing/query failed/value >= 3
+dword_1C01404B8 = 0; // default if missing/query failed/value >= 3
 if ( v6 >= 0 )
 {
 LABEL_19:
-  byte_1C01404BC = 0; // can't really tell what impact that would have yet
+  byte_1C01404BC = 0; // HwSchOverrideBlockList, no reader on Windows 11
   byte_1C01404BD = v25 != 0; // HwSchTreatExperimentalAsStable
   if ( !v26 ) // HwSchOverrideBlockList == 0
     goto LABEL_21;
@@ -63,9 +63,9 @@ byte_1C01404BC = 1; // query failed/HwSchOverrideBlockList nonzero (default)
 
 | Value | Data | Meaning |
 | --- | --- | --- |
-| `HwSchMode` | `0` | Default OS policy |
+| `HwSchMode` | `0` | W11 = same as `2` (stable & always on support), W10 = off |
 | `HwSchMode` | `1` | Disable stable/experimental support (`DXGK_FEATURE_SUPPORT_ALWAYS_ON` would still turn it on) |
-| `HwSchMode` | `2` | Allow stable support |
+| `HwSchMode` | `2` | Enables stable & always on support |
 | `HwSchTreatExperimentalAsStable` | `0` | Experimental stays experimental |
 | `HwSchTreatExperimentalAsStable` | nonzero | Experimental = stable (used when driver returns `DXGK_FEATURE_SUPPORT_EXPERIMENTAL`, then it would be `DXGK_FEATURE_SUPPORT_STABLE`) |
 
@@ -134,7 +134,7 @@ These are related to (dxgmms2) scheduler [hardware queue](https://learn.microsof
 `ProcessHwQueues` has no `HwSchThreadOffloadMode`/`KLOCK_QUEUE_HANDLE` argument in [23H2 and previous builds](https://noverse.dev/diff?kind=pseudocode&left=11-23H2&right=11-25H2&module=dxgmms2&name=VidSchiReadGlobalConfiguration.c&mode=side-by-side), means it's very similar to the "other values" part of `HwSchThreadOffloadMode`.
 
 ```c
-// HwQueueStagingList::ProcessHwQueues
+// HwQueueStagingList::ProcessHwQueues (25H2, reconstruction)
 
 v6 = *(_DWORD *)(*(_QWORD *)this + 304LL); // HwSchThreadOffloadMode
 
