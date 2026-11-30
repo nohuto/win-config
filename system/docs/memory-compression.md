@@ -2,7 +2,7 @@
 
 Memory compression stores infrequently accessed, private memory pages in compressed form so they occupy less physical memory, causing Windows to keep more data in RAM and reduce pagefile I/O. Whenever a process references a compressed page again, it gets decompressed which is normally faster than reading it from storage, although compression and decompression consume CPU time. 
 
-Disable it whenever you want to avoid the `SysMain` (`Disable (SysMain Off)` suboption which causes other MMAgent features to not work too) background activity, or when your system has enough RAM (which you never completely use) as compression will unlikely happen then anyway as shown below. See '[Services/Drivers, SysMain](https://noverse.dev/docs/win-config/system/disable-services-drivers/#sysmain)' before using that suboption as it handles other features too, which are beneficial on slow disks.
+Disable it whenever you want to avoid the `SysMain` background activity, or when your system has enough RAM (which you never completely use) as compression will unlikely happen then anyway as shown below. See '[Services/Drivers, SysMain](https://noverse.dev/docs/win-config/system/disable-services-drivers/#sysmain)' before disabling `SysMain` as it handles other features too, which are beneficial on slow disks.
 
 Compressed pages are stored in a dedicated "Memory Compression" (`MemCompression`) process managed by the Store Manager. Note that `SysMain` includes config functions used by `MMAgent`, while the actual compression work is done by the kernel Store Manager, means for the MMAgent state to apply and report correctly, `SysMain` must be allowed to run (if not, `MemCompression` won't be created).
 
@@ -15,7 +15,40 @@ See '[Thread Activity](https://noverse.dev/docs/windbg-notes/threads/examining-t
 
 ### MMAgent Cmdlet
 
-`Enable-MMAgent -MemoryCompression` calls the `PS_MMAgent` CIM provider in `sysmain.dll`, which goes to `MmaConfigure`, sets the memory compression admin bit in the Superfetch key, may set `SysMain` to automatic start and (re)starts `SysMain` so the component state can be applied.
+`Enable-MMAgent -MemoryCompression` calls the `PS_MMAgent` CIM provider in `sysmain.dll` (`PS_MMAgent_Invoke_Enable`), which passes flag `0x10` to `MmaConfigure`. That sets bit `0x200` in `AdminEnable` and clears it in `AdminDisable`:
+
+```c
+// MmaConfigure (23H2)
+
+if ( (*(_BYTE *)a1 & 0x10) != 0 ) // MemoryCompression
+{
+  if ( a2 ) // Disable
+  {
+    v13 = *(_DWORD *)v23 | 0x200; // v23 = AdminDisable
+    *(_DWORD *)v23 |= 0x200u;
+  }
+  else // Enable
+  {
+    v12 = *(_DWORD *)v22 | 0x200; // v22 = AdminEnable
+    *(_DWORD *)v22 |= 0x200u;
+  }
+}
+
+IsClientOS = RegSetValueExW(v8, L"AdminEnable", 0, 4u, v22, 4u);
+if ( IsClientOS )
+  goto LABEL_90;
+IsClientOS = RegSetValueExW(v8, L"AdminDisable", 0, 4u, v23, 4u);
+if ( IsClientOS )
+  goto LABEL_90;
+if ( !v25 ) // v25 = components left enabled
+  goto LABEL_88;
+if ( ChangeServiceConfigW(v9, 0xFFFFFFFF, 2u, 0xFFFFFFFF, 0LL, 0LL, 0LL, 0LL, 0LL, 0LL, 0LL) ) // SysMain, 2 = SERVICE_AUTO_START
+{
+  if ( v25 )
+    v6 = 0;
+LABEL_88:
+  restarted = PfsRestartService(hService, v18 | (unsigned int)v6);
+```
 
 ```c
 "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Superfetch"
@@ -28,7 +61,7 @@ See '[Thread Activity](https://noverse.dev/docs/windbg-notes/threads/examining-t
 
 ![](https://github.com/nohuto/win-config/blob/main/system/images/StartedComponents.png?raw=true)
 
-See the current memory compression state via [MMAgent](https://learn.microsoft.com/en-us/powershell/module/mmagent/get-mmagent?view=windowsserver2025-ps):
+See the memory compression state `SysMain` started at boot via [MMAgent](https://learn.microsoft.com/en-us/powershell/module/mmagent/get-mmagent?view=windowsserver2025-ps):
 
 ```powershell
 Get-MMAgent

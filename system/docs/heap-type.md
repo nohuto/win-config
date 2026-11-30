@@ -8,6 +8,39 @@ Most normal software in my testing (`ida.exe`, `VSCodium.exe`, `mullvadbrowser.e
 
 Changing it to Segment Heap for a game won't impact FPS, rather read '[W10 Segment Heap Internals](https://www.blackhat.com/docs/us-16/materials/us-16-Yason-Windows-10-Segment-Heap-Internals-wp.pdf)' (or [Windows Internals](https://noverse.dev/docs/win-config/system/heap-type/#windows-internals)) to understand differences between NT/Segment Heap.
 
+```c
+// RtlpHpOptIntoSegmentHeap (25H2)
+
+if ( (RtlpLowFragHeapGlobalFlags & 8) != 0 ) // Enabled = 0 or FrontEndHeapDebugOptions bit 2
+  return 0LL;
+if ( (RtlpLowFragHeapGlobalFlags & 0x10) == 0 ) // Enabled nonzero or bit 3 skip checks below
+
+  v9[0] = L"svchost.exe";
+  v9[1] = L"runtimebroker.exe";
+  v9[2] = L"csrss.exe";
+  v9[3] = L"smss.exe";
+  v9[4] = L"services.exe";
+  v9[5] = L"lsass.exe";
+  v9[6] = L"wininit.exe";
+  v9[7] = L"msmpeng.exe";
+  v9[8] = L"nissrv.exe";
+  v9[9] = L"dwm.exe";
+  v9[10] = L"rdpinit.exe";
+  v9[11] = L"searchindexer.exe";
+  v9[12] = L"smartscreen.exe";
+  v9[13] = L"sihost.exe";
+  v9[14] = L"systemsettingsbroker.exe";
+  v9[15] = L"settingsynchost.exe";
+  v9[16] = L"securityhealthservice.exe";
+  v9[17] = L"audiodg.exe";
+  v9[18] = L"telemetryhost.exe";
+  v9[19] = L"rdpshell.exe";
+  v9[20] = L"winlogon.exe";
+  v9[21] = L"containersettingsworker.exe";
+  v9[22] = L"vmcomputeagent.exe";
+  v9[23] = L"rdpclip.exe";
+```
+
 ## heapType GUI
 
 [`heapType.ps1`](https://github.com/nohuto/win-config/blob/main/system/assets/scripts/heapType.ps1) is a small GUI for the values (read everything below/above before using it):
@@ -64,8 +97,8 @@ See '[Kernel Values](https://noverse.dev/docs/win-config/system/kernel-values/#r
 
 "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\<executable>";
     "FrontEndHeapDebugOptions" = 0; // REG_DWORD, see bitfield below
-    "DisableHeapLookaside" = 0; // REG_DWORD (bitfield), looks like a legacy value used to prevent ActivateLowFragmentationHeap (LFH) if 1
-    "GCInterval"; // REG_DWORD, range 0-4294967295 seconds, only used if FrontEndHeapDebugOptions bit 22 is set
+    "DisableHeapLookaside" = 0; // REG_DWORD, bit 0 = no automatic LFH on NT heaps of that exe, bits 4-5 = heap debug options
+    "GCInterval" = 1; // REG_DWORD (sec), 24H2+ always read, 23H2 only read when FrontEndHeapDebugOptions bit 22 is set
 ```
 
 Enabling Segment Heap globally [sets the `ntdll` process flag](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntdll/RtlpHpApplySegmentHeapConfigurations.c) before the per process opt in part runs, this can impact traditional desktop processes that weren't intended to use Segment Heap and may cause compatibility errors (it's not recommended to enable it globally).
@@ -81,13 +114,16 @@ Preferred reserve size for a new NT heap segment, the heap compares it with allo
 `1 MB` = `1048576` bytes (`1024 * 1024`).
 
 ```c
-// RtlpExtendHeap
-v8 = a2 + 0x2000; // minimum reserve
-if ( v8 <= *(_QWORD *)(a1 + 160) )
-  v8 = *(_QWORD *)(a1 + 160); // use HeapSegmentReserve if it's larger
-v9 = (v8 + 0xFFFF) & 0xFFFFFFFFFFFF0000uLL; // round up to 65536
-if ( v9 >= 0xFD0000 )
-  v9 = 16580608LL; // cap
+// RtlpExtendHeap (ntdll, 23H2)
+
+v9 = a2 + 0x2000;
+v10 = a2 + 0x2000; // minimum reserve
+if ( a2 + 0x2000 <= *(_QWORD *)(a1 + 160) )
+  v10 = *(_QWORD *)(a1 + 160); // use HeapSegmentReserve if it's larger
+
+v11 = (v10 + 0xFFFF) & 0xFFFFFFFFFFFF0000uLL; // round up to 65536
+if ( v11 >= 0xFD0000 )
+  v11 = 16580608LL; // cap
 ```
 
 ### HeapSegmentCommit
@@ -99,13 +135,16 @@ if ( v9 >= 0xFD0000 )
 [`PAGE_SIZE` = `4096`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntdll/RtlpExtendHeap.c) bytes, so `PAGE_SIZE * 2` = `8192`.
 
 ```c
-// RtlpExtendHeap
-v11 = a2 + 4096; // minimum commit
-if ( v11 <= *(_QWORD *)(a1 + 168) )
-  v11 = *(_QWORD *)(a1 + 168); // use HeapSegmentCommit if it is larger
-v16[0] = (v11 + 4095) & 0xFFFFFFFFFFFFF000uLL; // round up to 4096
-RtlpHpHeapCheckCommitLimit(v16[0], v12, a1, (unsigned __int64 *)(a1 + 376));
-ZwAllocateVirtualMemory((HANDLE)0xFFFFFFFFFFFFFFFFLL, &BaseAddress, 0LL, v16, 0x1000u, 4u);
+// RtlpExtendHeap (ntdll, 23H2)
+
+v13 = a2 + 4096; // minimum commit
+*(_QWORD *)(a1 + 160) += RegionSize;
+if ( a2 + 4096 <= *(_QWORD *)(a1 + 168) )
+  v13 = *(_QWORD *)(a1 + 168); // use HeapSegmentCommit if it is larger
+
+v26[0] = (v13 + 4095) & 0xFFFFFFFFFFFFF000uLL; // round up to 4096
+if ( !(unsigned int)RtlpHpHeapCheckCommitLimit(v26[0], v14, a1, a1 + 376)
+  || ZwAllocateVirtualMemory((HANDLE)0xFFFFFFFFFFFFFFFFLL, &BaseAddress, 0LL, v26, 0x1000u, Protect) < 0
 ```
 
 ### HeapDeCommitFreeBlockThreshold
@@ -115,8 +154,19 @@ ZwAllocateVirtualMemory((HANDLE)0xFFFFFFFFFFFFFFFFLL, &BaseAddress, 0LL, v16, 0x
 > — Microsoft, [RTL_HEAP_PARAMETERS](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/ns-ntifs-rtl_heap_parameters)
 
 ```c
-// RtlCreateHeap
-*((_QWORD *)v43 + 22) = v56 >> 4; // store in 16 byte steps
+// RtlCreateHeap (ntdll, 23H2)
+
+v19 = NtCurrentPeb();
+if ( !*((_QWORD *)&v80 + 1) ) // no RTL_HEAP_PARAMETERS value, use PEB copy of SM value
+  *((_QWORD *)&v80 + 1) = v19->HeapSegmentReserve;
+if ( !(_QWORD)v81 )
+  *(_QWORD *)&v81 = v19->HeapSegmentCommit;
+if ( !*((_QWORD *)&v81 + 1) )
+  *((_QWORD *)&v81 + 1) = v19->HeapDeCommitFreeBlockThreshold;
+if ( !(_QWORD)v82 )
+  *(_QWORD *)&v82 = v19->HeapDeCommitTotalFreeThreshold;
+
+*((_QWORD *)HeapHandle + 22) = *((_QWORD *)&v81 + 1) >> 4; // store in 16 byte steps
 ```
 
 ### HeapDeCommitTotalFreeThreshold
@@ -126,8 +176,9 @@ ZwAllocateVirtualMemory((HANDLE)0xFFFFFFFFFFFFFFFFLL, &BaseAddress, 0LL, v16, 0x
 > — Microsoft, [RTL_HEAP_PARAMETERS](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/ns-ntifs-rtl_heap_parameters)
 
 ```c
-// RtlCreateHeap
-*((_QWORD *)v43 + 23) = *(_QWORD *)&v61[0] >> 4; // store in 16 byte steps
+// RtlCreateHeap (ntdll, 23H2)
+
+*((_QWORD *)HeapHandle + 23) = (unsigned __int64)v82 >> 4; // store in 16 byte steps
 ```
 
 ### Enabled
@@ -137,14 +188,14 @@ Global Segment Heap switch read by [`RtlpHpApplySegmentHeapConfigurations`](http
 When setting that value to `0` it would "force" NT Heap, means it overrides per process `FrontEndHeapDebugOptions = 8` (segment heap) changes too.
 
 ```c
-// RtlpHpApplySegmentHeapConfigurations
-result = NtQueryValueKey();
-if ( result >= 0 && v1 == 4 ) // data length
+// RtlpHpApplySegmentHeapConfigurations (23H2)
+
+if ( result >= 0 && v5 == 4 ) // v5 = DataLength
 {
-  if ( v2 )
-    RtlpLowFragHeapGlobalFlags |= 0x10; // nonzero = enable
+  if ( v6 ) // v6 = data
+    RtlpLowFragHeapGlobalFlags |= 0x10u; // nonzero = enable
   else
-    RtlpLowFragHeapGlobalFlags |= 8; // zero = disable
+    RtlpLowFragHeapGlobalFlags |= 8u; // zero = disable
 }
 ```
 
@@ -152,7 +203,18 @@ if ( result >= 0 && v1 == 4 ) // data length
 
 `CSRSS port` is a small Windows communication heap used for talking to CSRSS, it stays NT Heap even when the app uses Segment Heap (as [`CsrpConnectToServer`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntdll/CsrpConnectToServer.c) creates `HEAP_CLASS_8` on a fixed shared memory, means `HeapBase` =/ NULL).
 
-Some requirements for Segment Heap (in [`RtlCreateHeap`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntdll/RtlCreateHeap.c)) also are that the heap is [`Growable` & `HeapBase` = NULL](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/nf-ntifs-rtlcreateheap), means that a heap would also use NT heap if this doesn't match (`HEAP_CLASS_7`/`HEAP_CLASS_8` aren't growable + don't have a `HeapBase` of NULL since they use a fixed shared memory).
+Some requirements for Segment Heap (in [`RtlCreateHeap`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntdll/RtlCreateHeap.c)) also are that the heap is [`Growable` & `HeapBase` = NULL](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/nf-ntifs-rtlcreateheap), and that the caller passes no `RTL_HEAP_PARAMETERS` with `SegmentReserve`, `SegmentCommit`, `VirtualMemoryThreshold` or `CommitRoutine` set, means that a heap would also use NT heap if this doesn't match (`HEAP_CLASS_7`/`HEAP_CLASS_8` aren't growable + don't have a `HeapBase` of NULL since they use a fixed shared memory).
+
+```c
+// RtlCreateHeap (ntdll, 23H2)
+
+else if ( (RtlpHpHeapFeatures & 1) != 0 && (v11 & 2) != 0 && !HeapBase ) // segment heap opted in, HEAP_GROWABLE, no HeapBase
+{
+  if ( !v10 ) // no RTL_HEAP_PARAMETERS
+    goto LABEL_120;
+  if ( *(_QWORD *)(v10 + 8) || *(_QWORD *)(v10 + 16) || *(_QWORD *)(v10 + 48) || (v56 = 1, *(_QWORD *)(v10 + 72)) ) // SegmentReserve, SegmentCommit, VirtualMemoryThreshold, CommitRoutine
+    v56 = 0;
+```
 
 ```c
 #define HEAP_CLASS_0 0x00000000 // Process heap
@@ -200,12 +262,26 @@ Use [heap_dump](https://noverse.dev/docs/win-config/system/heap-type/#heap_dump)
 IFEO bitfield for one executable, bits `2`/`3` are the "meaningful" ones here which enable/disable Segement Heap (if both bits are set it would end in disable). I didn't search for actual behaviours for the flags beside them, therefore the "meaning" for the other ones is more likely only to show that they exist (for now).
 
 ```c
-// LdrpInitializeExecutionOptions
-RtlQueryApplicationKeyOption(v11, v9, (__int64)L"FrontEndHeapDebugOptions", 4u, (__int64)&v47, 4, v33, 0LL);
-v10 = v47;
+// LdrpInitializeExecutionOptions (23H2)
 
-// RtlSetLowFragHeapGlobalFlags
+RtlQueryApplicationKeyOption(v11, v9, (__int64)L"FrontEndHeapDebugOptions", 4LL, (__int64)&v48, 4, v34, 0LL);
+
+v10 = v48;
+
 RtlSetLowFragHeapGlobalFlags(v10, *(_DWORD *)(*(_QWORD *)(a2 + 32) + 8LL));
+
+// RtlSetLowFragHeapGlobalFlags (23H2)
+
+if ( (a1 & 8) != 0 ) // bit 3
+{
+  v4 = RtlpLowFragHeapGlobalFlags | 0x10;
+  RtlpLowFragHeapGlobalFlags |= 0x10u; // Segment Heap
+}
+if ( (a1 & 4) != 0 ) // bit 2
+{
+  v4 |= 8u;
+  RtlpLowFragHeapGlobalFlags = v4; // NT heap
+}
 ```
 
 Some notes:
@@ -229,6 +305,20 @@ Some notes:
 | `16-27` | `RtlpHpLfhPerfFlags = HIWORD(a1) & 4095`? |
 | `22` | enables the `GCInterval` override |
 
+Whenever you set bit `22` itself (`0x400000`) that causes `RtlpHpLfhPerfFlags` to use `0x4000` and the default policy of that exe isn't used anymore:
+
+```c
+// FrontEndHeapDebugOptions not set
+
+0:000> dd ntdll!RtlpHpLfhPerfFlags L0n1
+00007ffd`567f4580  00002403
+
+// FrontEndHeapDebugOptions = 0x400000
+
+0:000> dd ntdll!RtlpHpLfhPerfFlags L0n1
+00007ffd`567f4580  00004000
+```
+
 ## Validating Changes
 
 You can see wether a program uses 'Segment Heap' or 'NT Heap' via for example [SI](https://github.com/winsiderss/systeminformer/) (Right Click > Miscellaneous > Heaps), it gets the heap list from `RtlQueryProcessDebugInformation`.
@@ -249,25 +339,26 @@ You can see wether a program uses 'Segment Heap' or 'NT Heap' via for example [S
 ![](https://github.com/nohuto/win-config/blob/main/system/images/segment4.png?raw=true)
 ![](https://github.com/nohuto/win-config/blob/main/system/images/segment5.png?raw=true)
 
-## Desktop Heap Logging
+### DesktopHeapLogging
 
-> "*It is meant to log information about desktop heap usage. This can be helpful when diagnosing issues where system resources for desktop objects might be strained.*"
->
-> — Microsoft Community, [Question about some DWM registry settings](https://answers.microsoft.com/en-us/windows/forum/all/question-about-some-dwm-registry-settings/341cac5c-d85a-43e5-89d3-d9734f84da4e) (this isn't a verified answer, therefore can't be trusted)
+Whenever set to nonzero (read in [`IsDesktopHeapLoggingOn`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/win32kbase/-IsDesktopHeapLoggingOn@@YAHXZ.c)), the first failed desktop heap allocation (`DesktopAlloc` in `win32kfull`) writes one system log entry, win32k event 243 (`UserLogError(0x800000F3)`), then the flag gets cleared.
 
 ```c
-__int64 IsDesktopHeapLoggingOn(void)
-{
-  int v1 = 0; // default state
-  int v4 = *(_DWORD *)(W32GetUserSessionState() + 62792);
-
-  if ( v4 )
-    v1 = 0; // fallback to the default when registry access fails
-  return v1 != 0;
-}
+"HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Windows";
+    "DesktopHeapLogging" = 1; // REG_DWORD
 ```
 
-`DesktopHeapLogging` seems to have a fallback of `0`, but the value exists by default and is set to `1`. Means deleting it/setting it to `0` should do the same.
+```c
+// DesktopAlloc (win32kfull, 25H2)
 
-- [decompiled-pseudocode | IsDesktopHeapLoggingOn.c](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kbase/-IsDesktopHeapLoggingOn@@YAHXZ.c)
-
+v7 = DesktopAllocInternal(a1, a2, a3, a4);
+if ( !v7 ) // allocation failed
+{
+  v9 = *(_DWORD **)(W32GetUserSessionState(v6, v5) + 19872);
+  if ( (*v9 & 0x100) != 0 ) // set by Win32UserInitialize when DesktopHeapLogging is nonzero
+  {
+    _InterlockedAnd(*(volatile signed __int32 **)(W32GetUserSessionState(v9, v8) + 19872), 0xFFFFFEFF); // only once
+    UserLogError(2147483891LL); // 0x800000F3, event 243
+  }
+}
+```

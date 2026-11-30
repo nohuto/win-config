@@ -1,6 +1,10 @@
 # Page File
 
-Will be updated soon, date of commit `04.07.2026`.
+May be extended sometime.
+
+## Calculate
+
+Sets `AutomaticManagedPagefile` (`Win32_ComputerSystem`) to false and gives the first paging file (`Win32_PageFileUsage`) its own initial & maximum size (`Win32_PageFileSetting`).
 
 ## Suboption
 

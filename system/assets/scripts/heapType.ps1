@@ -329,16 +329,17 @@ function set-exeinput {
 function get-frontendvalue {
     $value = 0
     foreach ($bit in $bitchecks.Keys) { if (get-nvcheck $bitchecks[$bit]) { $value = $value -bor (1 -shl [int]$bit) } }
-    if (get-nvcheck $lfhcontention) { $value = $value -bor (255 -shl 8) }
-    if (get-nvcheck $lfhperf) { $value = $value -bor (4095 -shl 16) }
+    if ($lfhcontention -and (get-nvcheck $lfhcontention)) { $value = $value -bor (255 -shl 8) }
+    if (get-nvcheck $lfhperf) { $value = $value -bor $(if ($lfhperfflags) { [int64]0xFFFFFF -shl 8 } else { 4095 -shl 16 }) }
     return [uint32]$value
 }
 
 function set-frontendcontrols {
     param([uint32]$value)
     foreach ($bit in $bitchecks.Keys) { set-nvcheck $bitchecks[$bit] (($value -band (1 -shl [int]$bit)) -ne 0) }
-    set-nvcheck $lfhcontention (((($value -shr 8) -band 255) -ne 0))
-    set-nvcheck $lfhperf (((($value -shr 16) -band 4095) -ne 0))
+    if ($lfhcontention) { set-nvcheck $lfhcontention (((($value -shr 8) -band 255) -ne 0)) }
+    if ($lfhperfflags) { set-nvcheck $lfhperf (((($value -shr 8) -band 0xFFFFFF) -ne 0)) }
+    else { set-nvcheck $lfhperf (((($value -shr 16) -band 4095) -ne 0)) }
 }
 
 function set-globalmode {
@@ -637,15 +638,22 @@ foreach ($i in @(0,1,2,3,4,5,6,7)) {
     $text = if ($bitnames.ContainsKey($i)) { "bit $i - $($bitnames[$i])" } else { "bit $i" }
     $bitchecks[$i] = new-nvcheck $bitpanel $text $x $y $false
 }
-$bitchecks[22] = new-nvcheck $bitpanel 'bit 22 - GCInterval' 385 32 $false
-$lfhcontention = new-nvcheck $bitpanel 'bits 8-15 - LFH contention' 385 54 $false
-$lfhperf = new-nvcheck $bitpanel 'bits 16-27 - LFH perf' 385 76 $false
+$lfhperfflags = [Environment]::OSVersion.Version.Build -ge 26100
+if ($lfhperfflags) {
+    $bitchecks[22] = new-nvcheck $bitpanel 'bit 22 - LFH perf 0x4000' 385 32 $false
+    $lfhcontention = $null
+    $lfhperf = new-nvcheck $bitpanel 'bits 8-31 - LFH perf' 385 54 $false
+} else {
+    $bitchecks[22] = new-nvcheck $bitpanel 'bit 22 - GCInterval' 385 32 $false
+    $lfhcontention = new-nvcheck $bitpanel 'bits 8-15 - LFH contention' 385 54 $false
+    $lfhperf = new-nvcheck $bitpanel 'bits 16-27 - LFH perf' 385 76 $false
+}
 
 $disablelookaside = new-nvcheck $bitpanel 'DisableHeapLookaside' 15 145 $false
 new-label $bitpanel 'GCInterval seconds' 185 145 125 | Out-Null
 $gcnum = new-number $bitpanel 310 142 0 4294967295 1 0
 $gcnum.Add_ValueChanged({
-    if (!$script:loadinggc) { set-nvcheck $bitchecks[22] $true }
+    if (!$script:loadinggc -and !$lfhperfflags) { set-nvcheck $bitchecks[22] $true }
 })
 
 new-button $bitpanel 'NT Heap' 5 179 { set-frontendcontrols 4 } 80 | Out-Null
@@ -674,7 +682,7 @@ new-button $bitpanel 'Apply' 260 179 {
             return
         }
     } else { remove-value $path 'DisableHeapLookaside' }
-    if ((get-nvcheck $bitchecks[22]) -and [uint32]$gcnum.Value -gt 0) {
+    if (($lfhperfflags -or (get-nvcheck $bitchecks[22])) -and [uint32]$gcnum.Value -gt 0) {
         if (!(set-dword $path 'GCInterval' ([uint32]$gcnum.Value))) {
             log '[-]' "IFEO write failed: $script:lastregistryerror" -HighlightColor Red
             return

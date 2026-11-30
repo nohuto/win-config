@@ -23,9 +23,9 @@ The amount of pages that can be combined is obviously not always same as it depe
 
 There's no separate process for page combining (like `MemCompression`), SysMain requests the work and the kernel Memory Manager does the combine work.
 
-Disable it whenever you want to avoid the `SysMain` (`Disable (SysMain Off)` suboption which causes other MMAgent features to not work too) background activity, or when your system has enough RAM (which you never completely use) even tho the state of this memory managment feature is unrelated to RAM usage. See '[Services/Drivers, SysMain](https://noverse.dev/docs/win-config/system/disable-services-drivers/#sysmain)' before using that suboption as it handles other features too, which are beneficial on slow disks.
+Disable it whenever you want to avoid the `SysMain` background activity, or when your system has enough RAM (which you never completely use) even tho the state of this memory managment feature is unrelated to RAM usage. See '[Services/Drivers, SysMain](https://noverse.dev/docs/win-config/system/disable-services-drivers/#sysmain)' before disabling `SysMain` as it handles other features too, which are beneficial on slow disks.
 
-`Disable (MMAgent only)` won't set `DisablePageCombining = 1`, causing e.g. `MemCombine64.exe` to still be able to ask the memory manager to combine pages, if that value is set (bit `0`) the feature won't work at all ([`STATUS_NOT_SUPPORTED`](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-erref/596a1078-e883-4972-9bbc-49e60bebca55)):
+`Disable-MMAgent -PageCombining` doesn't set `DisablePageCombining = 1`, so `MemCombine64.exe` can still ask the memory manager to combine pages. With bit `0` of that value set  fails with [`STATUS_NOT_SUPPORTED`](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-erref/596a1078-e883-4972-9bbc-49e60bebca55):
 
 ```powershell
 $ .\memcombine64
@@ -38,6 +38,13 @@ Error: C00000BB # STATUS_NOT_SUPPORTED
 > "*Page combining can be disabled by setting a DWORD value named `DisablePageCombining` to `1` in the `HKLM\System\CurrentControlSet\Control\Session Manager\Memory Management` registry key.*"
 >
 > — Windows Internals, [E7, P1: 'Memory combining'](https://github.com/nohuto/Windows-Books/releases/download/7th-Edition/Windows-Internals-E7-P1.pdf)
+
+See '[Kernel Values](https://noverse.dev/docs/win-config/system/kernel-values/#registry-values)' for types and ranges.
+
+```c
+"HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management";
+    "DisablePageCombining" = 0;
+```
 
 That value is read from the `Memory Management` registry key into `nt!MmRegistryState+0x8` and read by `MiCombineIdenticalPages`, if bit 0 is set, the combine request returns [`STATUS_NOT_SUPPORTED`](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-erref/596a1078-e883-4972-9bbc-49e60bebca55) (not used by MMAgent obviously).
 
@@ -56,7 +63,25 @@ fffff803`1bd1d1c8  00000000
 
 ### MMAgent Cmdlet
 
-`Enable-MMAgent -PageCombining` calls the `PS_MMAgent` CIM provider in `sysmain.dll`, which goes to `MmaConfigure`, sets the page combining admin bit in the Superfetch key, and relies on `SysMain` to apply the component state.
+Works the same as memory compression, `Enable-MMAgent -PageCombining` calls the `PS_MMAgent` CIM provider in `sysmain.dll` (`PS_MMAgent_Invoke_Enable`), which passes flag `4` to `MmaConfigure`. That sets bit `0x100` in `AdminEnable` and clears it in `AdminDisable`:
+
+```c
+// MmaConfigure (23H2)
+
+if ( (*(_BYTE *)a1 & 4) != 0 ) // PageCombining
+{
+  if ( a2 ) // Disable
+  {
+    v13 |= 0x100u;
+    *(_DWORD *)v23 = v13; // AdminDisable
+  }
+  else // Enable
+  {
+    v12 |= 0x100u;
+    *(_DWORD *)v22 = v12; // AdminEnable
+  }
+}
+```
 
 ```c
 "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Superfetch"
@@ -69,7 +94,7 @@ fffff803`1bd1d1c8  00000000
 
 ![](https://github.com/nohuto/win-config/blob/main/system/images/StartedComponents.png?raw=true)
 
-See the requested page combining state via [MMAgent](https://learn.microsoft.com/en-us/powershell/module/mmagent/get-mmagent?view=windowsserver2025-ps):
+See the page combining state `SysMain` started at boot via [MMAgent](https://learn.microsoft.com/en-us/powershell/module/mmagent/get-mmagent?view=windowsserver2025-ps):
 
 ```powershell
 Get-MMAgent

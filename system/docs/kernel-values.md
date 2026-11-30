@@ -375,7 +375,7 @@ Everything listed below is based on personal findings, mistakes may exist.
     "DeadlockSearchNodesLimit" = 0; // ViSearchedNodesLimitFromRegistry
     "DifPluginConfigData" = ?; // 24H2 VfInitBootDriversLoaded copies DifPluginConfigData using DifPluginConfigDataLength?
     "DisableCacheTelemetry" = 2; // CcDisableTelemetryRegKeyAtInit
-    "DisablePageCombining" = 0;
+    "DisablePageCombining" = 0; // REG_DWORD, bit 0 = MiCombineIdenticalPages returns STATUS_NOT_SUPPORTED
     "DisablePagingExecutive" = 0;
     "EnableAsyncLazywrite" = 2; // CcEnableAsyncLazywriteOverride
     "EnableAsyncLazywriteMulti" = 2; // CcEnableAsyncLazywriteMultiOverride
@@ -515,7 +515,7 @@ Everything listed below is based on personal findings, mistakes may exist.
     "PerfEnablePackageIdle" = 0;
 
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Segment Heap";
-  "Enabled"; // REG_DWORD, 0 = disable, nonzero = enable (global)
+  "Enabled"; // REG_DWORD, nonzero = Segment Heap for every process, 0 = NT heap for every process
 
 // Miscellaneous values
 

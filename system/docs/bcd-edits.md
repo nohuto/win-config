@@ -2,7 +2,7 @@
 
 BCDEdit is the CL editor for the *Boot Configuration Database* (BCD), a registry hive under `HKLM\BCD00000000` backed by a hidden BCD file (UEFI: `\EFI\Microsoft\Boot\BCD`). The BCD replaced `boot.ini` (before Windows Vista) and stores per installation boot configuration. Each entry is a BCD object (GUID) under `Objects`, and each object has `Elements` subkeys with numeric element IDs. The `Element` value is the data that maps to a readable BCDEdit option or boot parameter. BCDEdit exposes symbolic names for objects/elements and can edit online or offline stores (`/store`), and the same data can be modified by loading the BCD hive (including remote hives).
 
-BCDEdit is primarily used for boot troubleshooting, recovery, debugging, and security/boot behavior changes. Some may not be used on latest Windows versions anymore (e.g. HalpTscSyncPolicy, see pseudocode below).
+BCDEdit is primarily used for boot troubleshooting, recovery, debugging, and security/boot behavior changes. Some aren't used on W11 anymore (e.g. tscsyncpolicy, see below).
 
 ## Registry Values
 
@@ -24,7 +24,7 @@ See all object identifiers via `bcdedit /enum all /v` (`identifier`). Note that 
 
 Here are elements which I tracked via Procmon (taken from default store and the MS documentation - [bcd-settings-and-bitlocker](https://learn.microsoft.com/en-us/windows/security/operating-system-security/data-protection/bitlocker/bcd-settings-and-bitlocker), [bcd-enumerations](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/bcd/bcd-enumerations)).
 
-Note that this doesn't show default states, instead it shows several options and their possible states. And obviously the descriptions are most likely parsed, means that even "useless" descriptions will be included whenever the mentioned MS docs above include them.
+And obviously the descriptions are often copied (from the mentioned sources above), means that even "useless" descriptions will be included whenever the MS docs include them.
 
 - `{badmemory}` = RAM Defects
 - `{bootloadersettings}` = Boot Loader Settings
@@ -54,10 +54,10 @@ Note that this doesn't show default states, instead it shows several options and
     "\\260000C3"; "Element" = 01; // REG_BINARY, onetimeadvancedoptions = true, false = 00 - Controls whether the system boots to the legacy menu (F8 menu) on the next boot.
     "\\260000C4"; "Element" = 01; // REG_BINARY, onetimeoptionsedit = true, false = 00
     "\\260000B0"; "Element" = 01; // REG_BINARY, ems = true, false = 00 - Indicates whether EMS should be enabled in the kernel.
-    "\\260000A5"; "Element" = 01; // REG_BINARY, disabledynamictick = true, false = 00 - https://noverse.dev/docs/win-config/system/timer-expiration/#kidynamictickdisablereason
-    "\\260000A4"; "Element" = 01; // REG_BINARY, useplatformtick = true (forces platform clock source, often HPET), false = 00
+    "\\260000A5"; "Element" = 00; // REG_BINARY, disabledynamictick, false = 00, true = 01, see https://noverse.dev/docs/win-config/system/timer-expiration/#kidynamictickdisablereason
+    "\\260000A4"; "Element" = 00; // REG_BINARY, useplatformtick, true = 01 causes HAL clock timer to skip HyperV synthetic timer + LAPIC timer and use the HPET when there is one (HalpTimerFindIdealClockSource), false = 00
     "\\260000A3"; "Element" = 01; // REG_BINARY, forcelegacyplatform = true, false = 00 - Forces the OS to assume the presence of legacy PC devices like CMOS and keyboard controllers.
-    "\\260000A2"; "Element" = 01; // REG_BINARY, useplatformclock = true (forces the use of the platform clock as the system's performance counter), false = 00
+    "\\260000A2"; "Element" = 00; // REG_BINARY, useplatformclock, true = 01 causes QueryPerformanceCounter to use HPET, else ACPI PM timer, instead of TSC/HyperV reference counter, every QPC call goes through the kernel (HalpTimerFindIdealPerformanceCounterSource)
     "\\260000A1"; "Element" = 01; // REG_BINARY, halbreakpoint = true, false = 00 - Indicates whether the HAL should call DbgBreakPoint at the start of HalInitSystem for phase 0 initialization of the kernel.
     "\\260000A0"; "Element" = 01; // REG_BINARY, debug = true, false = 00 - Indicates whether the kernel debugger should be enabled using the settings in the inherited debugger object.
     "\\26000091"; "Element" = 01; // REG_BINARY, sos = true, false = 00 - Indicates whether the system should display verbose information.
@@ -103,9 +103,9 @@ Note that this doesn't show default states, instead it shows several options and
     "\\250000F7"; "Element" = 0000000000000000; // REG_BINARY, bootuxpolicy = 0 (Disabled), Basic = 0100000000000000, Standard = 0200000000000000 (defunct) - Values are Disabled (0), Basic (1), and Standard (2).
     "\\250000F0"; "Element" = 0000000000000000; // REG_BINARY, hypervisorlaunchtype = 0 (Off), Auto = 0100000000000000 - Controls the hypervisor launch type. Options are HyperVisorLaunchOff (0) and HypervisorLaunchAuto (1).
     "\\250000E0"; "Element" = 0000000000000000; // REG_BINARY, bootstatuspolicy = 0 (displayallfailures), IgnoreAllFailures = 0100000000000000, IgnoreBootFailures = 0300000000000000, IgnoreCheckpointFailures = 0400000000000000, IgnoreShutdownFailures = 0200000000000000, DisplayBootFailures = 0600000000000000, DisplayCheckpointFailures = 0700000000000000, DisplayShutdownFailures = 0500000000000000
-    "\\250000C2"; "Element" = 0000000000000000; // REG_BINARY, bootmenupolicy = 0 (Legacy), Standard = 0100000000000000 - Defines the type of boot menu the system will use. For Windows 10/11, Windows 8.1, Windows 8 and Windows RT the default is Standard. For Windows Server 2012 R2, Windows Server 2012, the default is Legacy. When Legacy is selected, the Advanced options menu (F8) is available. When Standard is selected, the boot menu appears but only under certain conditions: for example, if there is a startup failure, if you are booting up from a repair disk or installation media, if you have configured multiple boot entries, or if you manually configured the computer to use Advanced startup. When Standard is selected, the F8 key is ignored during boot. - Defines the type of boot menus the system will use. Possible values include menupolicylegacy (0) or menupolicystandard (1).
+    "\\250000C2"; "Element" = 0100000000000000; // REG_BINARY, bootmenupolicy = 1 (Standard), Legacy = 0000000000000000 enables the F8 key and the boot managers own menu - Defines the type of boot menu the system will use. For Windows 10/11, Windows 8.1, Windows 8 and Windows RT the default is Standard. For Windows Server 2012 R2, Windows Server 2012, the default is Legacy. When Legacy is selected, the Advanced options menu (F8) is available. When Standard is selected, the boot menu appears but only under certain conditions: for example, if there is a startup failure, if you are booting up from a repair disk or installation media, if you have configured multiple boot entries, or if you manually configured the computer to use Advanced startup. When Standard is selected, the F8 key is ignored during boot. - Defines the type of boot menus the system will use. Possible values include menupolicylegacy (0) or menupolicystandard (1).
     "\\250000C1"; "Element" = 0000000000000000; // REG_BINARY, driverloadfailurepolicy = 0 (fatal), UseErrorControl = 0100000000000000 - Indicates the driver load failure policy. Zero (0) indicates that a failed driver load is fatal and the boot will not continue, one (1) indicates that the standard error control is used.
-    "\\250000A6"; "Element" = 0100000000000000; // REG_BINARY, tscsyncpolicy = 1 (legacy), Default = 0000000000000000, Enhanced = 0200000000000000 (HalpTscSyncPolicy symbol not present means this doesn't do anything), this should exist on older Windows versions and controls the TSC synchronization policy
+    "\\250000A6"; "Element" = 0000000000000000; // REG_BINARY, tscsyncpolicy, Legacy = 0100000000000000, Enhanced = 0200000000000000 (W10 only)
     "\\25000072"; "Element" = 0100000000000000; // REG_BINARY, pciexpress = 1 (forcedisable), Default = 0000000000000000
     "\\25000071"; "Element" = 0100000000000000; // REG_BINARY, msi = 1 (forcedisable), Default = 0000000000000000, ForceEnable only via loadoptions FORCEMSI - The PCI Message Signaled Interrupt (MSI) policy. Zero (0) indicates default, and one (1) indicates that MSI interrupts are disabled.
     "\\25000066"; "Element" = 4000000000000000; // REG_BINARY, groupsize = 64 - Specifies the size of all processor groups. Must be set to a power of 2 (max of 64, see pseudocode below).
@@ -129,13 +129,13 @@ Note that this doesn't show default states, instead it shows several options and
     "\\22000002"; "Element" = \Windows; // REG_SZ, systemroot = \Windows - This value is reserved.
     "\\21000001"; "Element" = partition=C:; // REG_BINARY, filedevice = partition=C: - This value is reserved.
     "\\17000077"; "Element" = 7500001500000000; // REG_BINARY, allowedinmemorysettings = 0x15000075 - Indicates whether or not an in-memory BCD setting passed between boot apps will trigger BitLocker recovery. This value should not be modified as it could trigger a BitLocker recovery action.
-    "\\1600007B"; "Element" = 01; // REG_BINARY, forcefipscrypto = true, false = 00 (BitLocker validation profile)
-    "\\16000079"; "Element" = 01; // REG_BINARY, forcefipscrypto = true, false = 00 (BCD library enum, the one above is probably the used one) - Force the use of FIPS cryptography checks on boot applications.
+    "\\1600007B"; "Element" = 00; // REG_BINARY, forcefipscrypto, false = 00, true = 01 - Force the use of FIPS cryptography checks on boot applications (bcdedit writes this ID, old BCD enum page still shows 0x16000079)
     "\\16000074"; "Element" = 01; // REG_BINARY, bootshutdowndisabled = true, false = 00 - Disables the 1-minute timer that triggers shutdown on boot error screens, and the F8 menu, on UEFI systems.
     "\\16000072"; "Element" = 01; // REG_BINARY, nokeyboard = true, false = 00
     "\\1600006C"; "Element" = 01; // REG_BINARY, bootuxdisabled = true, false = 00 - This setting disables the progress bar and default Windows logo. If a custom text string has been defined, it is also disabled by this setting.
-    "\\16000069"; "Element" = 01; // REG_BINARY, custom:16000069 = true, false = 00 - disables the loading circle while booting (see image at the bottom)
-    "\\16000067"; "Element" = 01; // REG_BINARY, custom:16000067 = true, false = 00 - disables the Windows logo while booting (see image at the bottom)
+    "\\16000069"; "Element" = 00; // REG_BINARY, nobootuxprogress, true = 01 hides the loading circle (bootmgr skips BmUpdateProgress, FwpConfigureBcdOptions sets display flag 0x40000), part of bootuxdisabled (see image at the bottom)
+    "\\16000068"; "Element" = 00; // REG_BINARY, true = 01 sets display flag 0x100 (FwpConfigureBcdOptions), part of bootuxdisabled
+    "\\16000067"; "Element" = 00; // REG_BINARY, true = 01 hides the Windows logo (FwpConfigureBcdOptions, display flag 0x200), part of bootuxdisabled (see image at the bottom)
     "\\16000060"; "Element" = 01; // REG_BINARY, isolatedcontext = true, false = 00 - Do not modify this setting. If this setting is removed from a Windows 8 installation, it will not boot. If this setting is added to a Windows 7 installation, it will not boot. - This setting is used to differentiate between the Windows 7 and Windows 8 implementations of UEFI.
     "\\16000054"; "Element" = 01; // REG_BINARY, highestmode = true, false = 00 - Forces highest available graphics resolution at boot. This value can only be used on UEFI systems.
     "\\16000053"; "Element" = 01; // REG_BINARY, restartonfailure = true, false = 00 - If enabled, specifies that boot error screens are not shown when OS launch errors occur, and the system is reset rather than exiting directly back to the firmware.
@@ -207,7 +207,7 @@ Note that this doesn't show default states, instead it shows several options and
     "\\26000021"; "Element" = 01; // REG_BINARY, noerrordisplay = true, false = 00 - Indicates whether the display of errors should be suppressed. If this setting is enabled, the boot manager exits to the multi-OS menu on OS launch error.
     "\\26000020"; "Element" = 01; // REG_BINARY, displaybootmenu = true, false = 00 - Forces the display of the legacy boot menu, regardless of the number of OS entries in the BCD store and their BcdOSLoaderInteger_BootMenuPolicy.
     "\\26000005"; "Element" = 01; // REG_BINARY, attemptresume = true, false = 00 - Indicates that a resume operation should be attempted during a system restart.
-    "\\25000004"; "Element" = 0300000000000000; // REG_BINARY, timeout = 3 - The boot menu time-out determines how long the boot menu is displayed before the default boot entry is loaded. It is calibrated in seconds. If you want extra time to choose the operating system that loads on your computer, you can extend the time-out value. Or, you can shorten the time-out value so that the default operating system starts faster. - If this value is not specified, the boot manager waits for the user to make a selection. - The maximum number of seconds a boot selection menu is to be displayed to the user. The menu is displayed until the user selects an option or the time-out expires.
+    "\\25000004"; "Element" = 1e00000000000000; // REG_BINARY, timeout = 30 - The boot menu time-out determines how long the boot menu is displayed before the default boot entry is loaded. It is calibrated in seconds. If you want extra time to choose the operating system that loads on your computer, you can extend the time-out value. Or, you can shorten the time-out value so that the default operating system starts faster. - If this value is not specified, the boot manager waits for the user to make a selection. - The maximum number of seconds a boot selection menu is to be displayed to the user. The menu is displayed until the user selects an option or the time-out expires.
     "\\24000010"; "Element" = {memdiag}; // REG_MULTI_SZ, toolsdisplayorder = {memdiag} - The boot manager tools display order list.
     "\\24000002"; "Element" = {current}; // REG_MULTI_SZ, bootsequence = {current} - If the firmware boot manager does not support loading multiple applications, this list cannot contain more than one entry. - List of boot environment applications the boot manager should execute. The applications are executed in the order they appear in this list.
     "\\24000001"; "Element" = {current}; // REG_MULTI_SZ, displayorder = {current} - The order in which BCD objects should be displayed. Objects are displayed using the string specified by the BcdLibraryString_Description element.
@@ -291,8 +291,9 @@ Note that this doesn't show default states, instead it shows several options and
 
 ```c
 "HKLM\\BCD00000000\\Objects\\{globalsettings}\\Elements";
-    "\\16000069"; "Element" = 01; // REG_BINARY, custom:16000069 = true, false = 00
-    "\\16000067"; "Element" = 01; // REG_BINARY, custom:16000067 = true, false = 00
+    "\\16000069"; "Element" = 00; // REG_BINARY, nobootuxprogress, true = 01 hides the loading circle (bootmgr skips BmUpdateProgress, FwpConfigureBcdOptions sets display flag 0x40000), part of bootuxdisabled
+    "\\16000068"; "Element" = 00; // REG_BINARY, true = 01 sets display flag 0x100 (FwpConfigureBcdOptions), part of bootuxdisabled
+    "\\16000067"; "Element" = 00; // REG_BINARY, true = 01 hides the Windows logo (FwpConfigureBcdOptions, display flag 0x200), part of bootuxdisabled
     "\\14000006"; "Element" = {dbgsettings};{emssettings};{badmemory}; // REG_MULTI_SZ, inherit = {dbgsettings}, {emssettings}, {badmemory} - List of BCD objects from which the current object should inherit elements.
 ```
 
@@ -357,7 +358,7 @@ Note that this doesn't show default states, instead it shows several options and
     "\\250000F6"; "Element" = 0000000000000000; // REG_BINARY, hypervisorchannel = 0 - Specifies the channel number for 1394 debugging.
     "\\250000F5"; "Element" = 00c2010000000000; // REG_BINARY, hypervisorbaudrate = 115200 - If this value is not specified, the default is specified by the DBGP ACPI table settings. - Specifies the baud rate for serial debugging.
     "\\250000F4"; "Element" = 0100000000000000; // REG_BINARY, hypervisordebugport = 1 - If this value is not specified, the default is specified by the DBGP ACPI table settings. - Specifies the serial port number for serial debugging.
-    "\\250000F3"; "Element" = 0000000000000000; // REG_BINARY, hypervisordebugtype = 0 (Serial), 1394 = 0100000000000000, NET = 0300000000000000 - Controls the hypervisor debugger type. Can be set to SERIAL (0), 1394 (1), or NET (2).
+    "\\250000F3"; "Element" = 0000000000000000; // REG_BINARY, hypervisordebugtype = 0 (Serial), 1394 = 0100000000000000, NET = 0300000000000000 - Controls the hypervisor debugger type. Can be set to SERIAL (0), 1394 (1), or NET (3)
     "\\22000110"; "Element" = testkey; // REG_SZ, hypervisorusekey = testkey - Holds the key used to encrypt the network debug connection used with the hypervisor.
     "\\220000F9"; "Element" = 0.25.0; // REG_SZ, hypervisorbusparams = 0.25.0 - Defines the PCI bus, device, and function numbers of the debugging device used with the hypervisor. For example, 1.5.0 describes the debugging device on bus 1, device 5, function 0.
 ```
@@ -370,197 +371,61 @@ Note that this doesn't show default states, instead it shows several options and
 ![](https://github.com/nohuto/win-config/blob/main/system/images/bcdedit4.png?raw=true)
 ![](https://github.com/nohuto/win-config/blob/main/system/images/bcdedit5.png?raw=true)
 
-## Pseudocode Notes
-
-Notes on several features in relation of [HalpMiscGetParameters](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/HalpMiscGetParameters.c).
-
-```c
-lkd> db HalpInterruptX2ApicPolicy l1
-fffff807`8d20a5dc  01
-
-if ( strstr(v3, "X2APICPOLICY=ENABLE") )
-    HalpInterruptX2ApicPolicy = 1;
-
-if ( strstr(v3, "X2APICPOLICY=DISABLE") )
-    HalpInterruptX2ApicPolicy = 0;
-
-if ( strstr(v3, "USELEGACYAPICMODE") )
-    HalpInterruptX2ApicPolicy = 0; // force disable
-```
-```c
-lkd> db HalpTscSyncPolicy l1
-Couldnt resolve error at HalpTscSyncPolicy // doesn't exist
-
-HalpTscSyncPolicy = 1; // TSCSYNCPOLICY=LEGACY
-HalpTscSyncPolicy = 2; // TSCSYNCPOLICY=ENHANCED
-```
-
-`bcdedit /set loadoptions SYSTEMWATCHDOGPOLICY=DISABLED`
-```c
-if ( strstr(v3, "SYSTEMWATCHDOGPOLICY=DISABLED") )
-{
-    HalpTimerWatchdogDisable = 1;
-}
-else if ( strstr(v3, "SYSTEMWATCHDOGPOLICY=PHYSICALONLY") )
-{
-    HalpTimerWatchdogPhysicalOnly = 1;
-}
-
-lkd> db HalpTimerWatchdogDisable l1
-fffff803`d21c0712  00 // default
-```
-```c
-lkd> db HalpTimerPlatformSourceForced l1
-fffff803`d21c25d0  00
-lkd> db HalpTimerPlatformClockSourceForced l1
-fffff803`d21c2678  00
-
-if ( strstr(v3, "USEPLATFORMCLOCK") )
-    HalpTimerPlatformSourceForced = 1;
-
-if ( strstr(v3, "USEPLATFORMTICK") )
-    HalpTimerPlatformClockSourceForced = 1;
-```
-```c
-v17 = strstr(v3, "GROUPSIZE");
-if ( v17 )
-{
-    while ( 1 )
-    {
-        v18 = *v17;
-        if ( !*v17 || v18 == 32 || (unsigned __int8)(v18 - 48) <= 9u )
-            break;
-        ++v17;
-    }
-    HalpMaximumGroupSize = atoi(v17);
-    if ( (unsigned int)(HalpMaximumGroupSize - 1) > 0x3F )
-        HalpMaximumGroupSize = 64; // clamp to 1..64
-}
-
-strstr(v3, "HALTPROFILINGPOLICY=BLOCKED");
-strstr(v3, "HALTPROFILINGPOLICY=RELAXED");
-return strstr(v3, "HALTPROFILINGPOLICY=RESTRICTED"); // only returns pointer if present
-```
-```c
-lkd> db HalpMiscDiscardLowMemory l1
-fffff803`d21bff79  01 // USENONE / USEPRIVATE?
-lkd> db HalpHvCpuManager l1
-fffff804`c27c0490  00
-
-if ( (unsigned int)HalpInterruptModel() == 1 )
-    HalpMiscDiscardLowMemory = 1; // default if HalpInterruptModel() == 1
-
-if ( HalpHvCpuManager )
-{
-    v19[0] = 0;
-    if ( (unsigned __int8)HalpGetCpuInfo(0LL, 0LL, 0LL, v19) )
-    {
-        if ( v19[0] == 2 && (__readmsr(0xFEu) & 0x8000) != 0 )
-        HalpMiscDiscardLowMemory = 1; // 1 if HV CPU manager + CPU type 2 + MSR 0xFE bit 15 set
-    }
-}
-if (strstr(BootOptions, "FIRSTMEGABYTEPOLICY=USEALL") || // one of them have to be true to get 0
-    (HalpIsMicrosoftCompatibleHvLoaded() && !HalpHvCpuManager)) // system running under hypervisor & not HalpHvCpuManager
-{
-    HalpMiscDiscardLowMemory = 0; // forced 0 if above is true
-}
-```
-```c
-v3 = *(const char **)(a1 + 216);
-if ( v3 )
-{
-    strstr(*(const char **)(a1 + 216), "SAFEBOOT:"); // does nothing here
-
-    if ( strstr(v3, "ONECPU") )
-        HalpInterruptProcessorCap = 1;
-
-    if ( strstr(v3, "USEPHYSICALAPIC") )
-        HalpInterruptPhysicalModeOnly = 1;
-
-    if ( strstr(v3, "BREAK") )
-        HalpMiscDebugBreakRequested = 1;
-}
-```
-```c
-v4 = strstr(v3, "MAXPROCSPERCLUSTER");
-if ( v4 )
-{
-    while ( 1 )
-    {
-        v5 = *v4;
-        if ( !*v4 || v5 == 32 || (unsigned __int8)(v5 - 48) <= 9u )
-            break;
-        ++v4;
-    }
-    v6 = atoi(v4);
-    HalpInterruptForceClusterMode(v6);
-}
-
-v7 = strstr(v3, "MAXAPICCLUSTER");
-if ( v7 )
-{
-    while ( 1 )
-    {
-        v8 = *v7;
-        if ( !*v7 || v8 == 32 || (unsigned __int8)(v8 - 48) <= 9u )
-            break;
-        ++v7;
-    }
-    v9 = atoi(v7);
-    if ( v9 )
-        LODWORD(HalpInterruptMaxCluster) = v9;
-}
-```
-```c
-if ( strstr(v3, "CONFIGACCESSPOLICY=DISALLOWMMCONFIG") )
-    HalpAvoidMmConfigAccessMethod = 1; // force avoid
-```
-```c
-if ( strstr(v3, "MSIPOLICY=FORCEDISABLE") ) // HalpInterruptSetMsiOverride(0)
-{
-    v10 = 0LL;
-}
-else
-{
-    if ( !strstr(v3, "FORCEMSI") ) // HalpInterruptSetMsiOverride(1)
-        goto LABEL_46;
-    LOBYTE(v10) = 1;
-}
-HalpInterruptSetMsiOverride(v10);
-```
-
 ## Custom Edits
 
-`custom:16000067 true` disables the Windows logo while booting:
+```c
+// FwpConfigureBcdOptions (winload.efi, 23H2)
+
+  if ( (int)BlGetBootOptionBoolean(qword_180217578, 369098860LL, &v3) >= 0 && v3 ) // 0x1600006C bootuxdisabled
+  {
+    v0 = dword_180203530 | 0x40300; // all three flags below
+    dword_180203530 |= 0x40300u;
+  }
+  else
+  {
+    v0 = dword_180203530;
+  }
+  if ( (v0 & 0x40300) != 0x40300 )
+  {
+    if ( (int)BlGetBootOptionBoolean(qword_180217578, 369098857LL, &v3) >= 0 && v3 ) // 0x16000069
+      dword_180203530 |= 0x40000u;
+    if ( (int)BlGetBootOptionBoolean(qword_180217578, 369098856LL, &v3) >= 0 && v3 ) // 0x16000068
+      dword_180203530 |= 0x100u;
+    if ( (int)BlGetBootOptionBoolean(qword_180217578, 369098855LL, &v3) >= 0 && v3 ) // 0x16000067
+      dword_180203530 |= 0x200u;
+  }
+```
+
+`16000067 true` disables the Windows logo while booting:
 
 ![](https://github.com/nohuto/win-config/blob/main/system/images/logo.png?raw=true)
 
-`custom:16000069 true` disables the loading circle while booting:
+`16000069 true` disables the loading circle while booting:
 
 ![](https://github.com/nohuto/win-config/blob/main/system/images/load.png?raw=true)
 
 ## Default Entries
 
-All existing default boot loader entries (25H2):
+Default boot loader entry of 25H2 UEFI install (BIOS installs use `winload.exe` and have no `isolatedcontext`):
 
 ```powershell
 Windows Boot Loader
 -------------------
 identifier              {current}
 device                  partition=C:
-path                    \WINDOWS\system32\winload.exe
+path                    \WINDOWS\system32\winload.efi
 description             Windows 11
 locale                  en-US
 inherit                 {bootloadersettings}
-recoverysequence        {1c945b5b-7654-11f1-adb7-b9bb2ba517f9}
+recoverysequence        {421c0c71-de0f-11f1-b1fd-8198b170a2fa}
 displaymessageoverride  Recovery
 recoveryenabled         Yes
+isolatedcontext         Yes
 allowedinmemorysettings 0x15000075
 osdevice                partition=C:
 systemroot              \WINDOWS
-resumeobject            {1c945b59-7654-11f1-adb7-b9bb2ba517f9}
+resumeobject            {421c0c6f-de0f-11f1-b1fd-8198b170a2fa}
 nx                      OptIn
 bootmenupolicy          Standard
-debug                   No
 ```
 
