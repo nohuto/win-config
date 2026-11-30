@@ -1,4 +1,4 @@
-# Fullscreen Optimizations
+# FSO
 
 FSO (fullscreen optimizations) let a game that asks for exclusive fullscreen run in a borderless flip model window instead, runtimes call it "maximized windowed" mode.
 

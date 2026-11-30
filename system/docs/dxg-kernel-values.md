@@ -45,6 +45,7 @@ Based on pseudocode of [`dxgkrnl.sys`](https://github.com/nohuto/decompiled-pseu
     "ForceInitPagingProcessVaSpace" = 0; // REG_DWORD (bool)
     "ForceReplicateGdiContent" = 0; // REG_DWORD (bool)
     "ForceSecondaryIFlipSupport" = 0; // REG_DWORD (bool), only used for WDDM 2.0 drivers, WDDM 2.1+ drivers get secondary IFlip whenever they report it
+    "ForceSecondaryMPOSupport" = 0; // REG_DWORD, read and dropped
     "ForceSurpriseRemovalSupport" = 0; // REG_DWORD (bool)
     "ForceToMapGpuVa" = 0; // REG_DWORD (bool)
     "ForceVariableRefresh" = 0; // REG_DWORD (bool)

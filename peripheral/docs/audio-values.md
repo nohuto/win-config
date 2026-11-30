@@ -20,6 +20,7 @@ The titles below tell what binary I've the values from.
   "DisablePumpBackupTimer" = 0; // REG_DWORD (bool)
 
   // _lambda_10c7ce318882e0e942d95a651b89d589_::operator()
+  "AudioDgWatchDogTimerInMs" = 0; // REG_DWORD, read and dropped
   "UseNewStreamManagementCodePath" = 1; // REG_DWORD (bool), 23H2
 
   // InitializeCpuManager
