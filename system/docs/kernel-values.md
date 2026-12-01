@@ -360,7 +360,6 @@ Everything listed below is based on personal findings, mistakes may exist.
     "DfssLongTermFraction1024" = 512; // PsDfssLongTermFraction1024, min 1, "The value used in a formula for an exponential moving average used for long-term cycles computation"
     "DfssLongTermSharingMS" = 15; // PsDfssLongTermSharingMS, min 1, "The time it takes to jump from rank 0 to a non-zero rank when the threads exceed their quota within the generation cycle"
     "DfssResolutionMS" = 4294967295; // PsDfssDesiredTimerResolutionMs, 24H2+
-
     "DfssShortTermSharingMS" = 30; // PsDfssShortTermSharingMS, min 1, "The time it takes for the group rank to increase within a generation cycle"
     "EnableCpuQuota" = 0; // PsCpuFairShareEnabled, nonzero = DFSS on (unless policy value is 0)
                           // lkd> db nt!PsCpuFairShareEnabled L1
@@ -986,7 +985,109 @@ lkd> dx -id 0,0,ffffdc09a24ca080 -r1 (*((ntkrnlmp!_KDPC_DATA *)0xfffff806684ef4f
 ![](https://github.com/nohuto/win-config/blob/main/system/images/threaddpcenable1.png?raw=true)
 ![](https://github.com/nohuto/win-config/blob/main/system/images/threaddpcenable2.png?raw=true)
 
-## ReservedCpuSets
+### DfssResolutionMS
+
+24H2+ read `Quota System` values at boot even with DFSS off ([`PspReadDfssConfigurationValues`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/PspReadDfssConfigurationValues.c) also rereads them on every change of the key (`ZwNotifyChangeKey`), so no restart is needed).
+
+`DfssResolutionMS` gets converted to 100ns units and compared with `KeMaximumIncrement` (`156250`, longest timer interval, which Windows also uses when nothing requests a shorter one). Only a shorter interval causes the kernel to hold its own timer resolution request via `ExSetTimerResolution`, means `1`-`15` work. 
+
+Note that a throttled programs request can be skipped on W11 (`TimerResolutionIgnore`), the kernels own request can't.
+
+A program's request only applies to its own timers since W10 2004 ([`timeBeginPeriod`](https://learn.microsoft.com/en-us/windows/win32/api/timeapi/nf-timeapi-timebeginperiod)), the kernel's request also gives programs that never asked for it the shorter timer (see `Sleep(1)` below).
+
+```c
+// PspReadDfssConfigurationValues (25H2)
+
+v6 = 10000LL * (unsigned int)PsDfssDesiredTimerResolutionMs; // ms to 100ns
+if ( v6 > 0xFFFFFFFF || (unsigned int)v6 >= KeMaximumIncrement )
+  LODWORD(v6) = -1; // no request
+if ( PsDfssActiveTimerResolution100ns != (_DWORD)v6 )
+{
+  if ( PsDfssActiveTimerResolution100ns != -1 )
+    ExSetTimerResolution(PsDfssActiveTimerResolution100ns, 0); // releases previous request
+  if ( (_DWORD)v6 != -1 )
+    ExSetTimerResolution(v6, 1u);
+  PsDfssActiveTimerResolution100ns = v6;
+}
+```
+
+#### Dumps
+
+##### Missing
+
+```c
+0: kd> dd nt!PsDfssDesiredTimerResolutionMs L1
+fffff803`8ebc52fc  ffffffff
+0: kd> db nt!PsCpuFairShareEnabled L1
+fffff803`8ebc6abe  00                                               .
+0: kd> dd nt!ExpKernelResolutionCount L1
+fffff803`8eafee64  00000000 // no kernel request
+0: kd> dd nt!ExpKernelRequestedTimerResolution L1
+fffff803`8eafee60  00000000
+0: kd> dd nt!KeTimeIncrement L1
+fffff803`8ebc6b7c  000061a8 // 25000 = 2.5 ms, from program requests
+0: kd> dd nt!KiLastRequestedTimeIncrement L1
+fffff803`8eb21fc0  000061a8
+```
+
+##### 1
+
+```c
+0: kd> dd nt!PsDfssDesiredTimerResolutionMs L1
+fffff803`8ebc52fc  00000001
+0: kd> db nt!PsCpuFairShareEnabled L1
+fffff803`8ebc6abe  00                                               . // DFSS off
+0: kd> dd nt!ExpKernelResolutionCount L1
+fffff803`8eafee64  00000001 // kernel requests
+0: kd> dd nt!ExpKernelRequestedTimerResolution L1
+fffff803`8eafee60  00002710 // 10000 = 1 ms
+0: kd> dd nt!KeTimeIncrement L1
+fffff803`8ebc6b7c  0000270f
+0: kd> dd nt!KiLastRequestedTimeIncrement L1
+fffff803`8eb21fc0  00002710
+```
+
+##### 3
+
+```c
+0: kd> dd nt!PsDfssDesiredTimerResolutionMs L1
+fffff803`b23c52fc  00000003
+0: kd> db nt!PsCpuFairShareEnabled L1
+fffff803`b23c6abe  00                                               .
+0: kd> dd nt!ExpKernelResolutionCount L1
+fffff803`b22fee64  00000001
+0: kd> dd nt!ExpKernelRequestedTimerResolution L1
+fffff803`b22fee60  00007530 // 30000 = 3 ms
+0: kd> dd nt!KeTimeIncrement L1
+fffff803`b23c6b7c  00004e20 // 20000 = 2 ms, program requested less than 3 ms
+0: kd> dd nt!KiLastRequestedTimeIncrement L1
+fffff803`b2321fc0  00004e20
+```
+
+#### ETW
+
+`DfssResolutionMS = 1` written, then deleted:
+
+![](https://github.com/nohuto/win-config/blob/main/system/images/DfssResolutionMS-1ms.png?raw=true)
+
+Program requests 8 ms, then `DfssResolutionMS = 2`, the clock goes to 2ms while the program still requests 8 ms, its `Sleep(1)` then takes `~2ms` instead of `~8ms` (see below):
+
+![](https://github.com/nohuto/win-config/blob/main/system/images/DfssResolutionMS-8ms-2ms.png?raw=true)
+
+#### Sleep(1)
+
+```c
+// clock = current resolution from NtQueryTimerResolution
+
+clock 156250  Sleep(1) p10  13.65 ms  median  15.98 ms  p90  25.31 ms // DfssResolutionMS missing
+clock  10000  Sleep(1) p10   1.22 ms  median   1.94 ms  p90   2.27 ms // DfssResolutionMS = 1
+clock  10000  Sleep(1) p10   1.26 ms  median   2.01 ms  p90  13.33 ms // this timeBeginPeriod(1)
+clock  80000  Sleep(1) p10   2.72 ms  median   7.88 ms  p90  10.50 ms // this timeBeginPeriod(8)
+clock  20000  Sleep(1) p10   1.61 ms  median   2.14 ms  p90   4.74 ms // this timeBeginPeriod(8) + DfssResolutionMS = 2
+clock  20000  Sleep(1) p10   1.59 ms  median   2.02 ms  p90   9.63 ms // this timeBeginPeriod(8) + other timeBeginPeriod(2)
+```
+
+### ReservedCpuSets
 
 Removes processors from the system allowed CPU sets, threads without an explicit CPU set or affinity no longer get scheduled on them. [`KiInitializeReservedCpuSets`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/KiInitializeReservedCpuSets.c) reads it at boot (`KeInitSystem`), it has to be `REG_BINARY` with a length thats a multiple of 8, one 64 bit processor mask per group (max 32 groups):
 
