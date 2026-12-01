@@ -989,7 +989,7 @@ lkd> dx -id 0,0,ffffdc09a24ca080 -r1 (*((ntkrnlmp!_KDPC_DATA *)0xfffff806684ef4f
 
 24H2+ read `Quota System` values at boot even with DFSS off ([`PspReadDfssConfigurationValues`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/PspReadDfssConfigurationValues.c) also rereads them on every change of the key (`ZwNotifyChangeKey`), so no restart is needed).
 
-`DfssResolutionMS` gets converted to 100ns units and compared with `KeMaximumIncrement` (`156250`, longest timer interval, which Windows also uses when nothing requests a shorter one). Only a shorter interval causes the kernel to hold its own timer resolution request via `ExSetTimerResolution`, means `1`-`15` work (this also applies to programs that never requested a shorter time, see [sleep(1)](https://noverse.dev/docs/win-config/system/kernel-values/#sleep1)).
+`DfssResolutionMS` gets converted to 100ns units and compared with `KeMaximumIncrement` (`156250`, longest timer interval, which the kernel also uses when nothing requests a shorter one). Only a shorter interval causes the kernel to hold its own timer resolution request via `ExSetTimerResolution`, means `1`-`15` work (this also applies to programs that never requested a shorter time, see [sleep(1)](https://noverse.dev/docs/win-config/system/kernel-values/#sleep1)).
 
 Note that a throttled programs request can be skipped on W11 (`TimerResolutionIgnore`), the kernels own request can't.
 
