@@ -119,12 +119,12 @@ Additional notes for now, `ncsi.dll` reads these from `HKLM\SYSTEM\CurrentContro
 
 ```c
 "HKLM\\SYSTEM\\CurrentControlSet\\Services\\NlaSvc\\Parameters\\Internet";
-    "EnableActiveProbing" = 0; // REG_DWORD, 25H2 sets it to 1
-    "PassivePollPeriod" = 15; // REG_DWORD, passive poll period in sec
+    "EnableActiveProbing" = 1; // REG_DWORD, https://github.com/nohuto/win-config/blob/main/assets/sxs-registry/23H2/35.tsv#L4240
+    "PassivePollPeriod" = 15; // REG_DWORD, passive poll period in sec, https://github.com/nohuto/win-config/blob/main/assets/sxs-registry/23H2/35.tsv#L4241
     "MinimumInternetHopCount" = 8; // REG_DWORD, passive hop count needed for "internet"
     "DisablePassivePollActiveSessionRequirement" = 0; // REG_DWORD
-    "StaleThreshold" = 30; // REG_DWORD
-    "WebTimeout" = 35; // REG_DWORD, web probe timeout (c_regValueHttpTimeout)
+    "StaleThreshold" = 30; // REG_DWORD, https://github.com/nohuto/win-config/blob/main/assets/sxs-registry/23H2/35.tsv#L4242
+    "WebTimeout" = 35; // REG_DWORD, web probe timeout (c_regValueHttpTimeout), https://github.com/nohuto/win-config/blob/main/assets/sxs-registry/23H2/35.tsv#L4243
     "MaxActiveProbes" = 0; // REG_DWORD
     "ReprobeThreshold" = 10000; // REG_DWORD
     "UserActiveProbing" = 0; // REG_DWORD

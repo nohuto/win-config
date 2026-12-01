@@ -25,6 +25,8 @@ if ( KiClockTimerPerCpu && KiSerializeTimerExpiration )
 ```
 
 ```c
+// SerializeTimerExpiration = 0, EnablePerCpuClockTickScheduling missing
+
 lkd> db nt!KiClockTimerPerCpu L1
 fffff802`30f1eaa4  01                                               .
 lkd> dd nt!KiSerializeTimerExpiration L1
@@ -32,7 +34,9 @@ fffff802`30f1d03c  00000000
 lkd> db nt!KiClockTimerPerCpuTickScheduling L1
 fffff802`30f1ea45  00                                               . // 00, KiSerializeTimerExpiration is 0 (value 0 without Modern Standby, or 2+)
 lkd> dd nt!KiEnableClockTimerPerCpuTickScheduling L1
-fffff802`30f1edc8  0000000 // default
+fffff802`30f1edc8  00000000 // default
+
+// SerializeTimerExpiration = 0 , EnablePerCpuClockTickScheduling = 1
 
 lkd> db nt!KiClockTimerPerCpu L1
 fffff807`3891eaa4  01                                               .
@@ -58,6 +62,8 @@ if ( KiClockTimerPerCpu )
 }
 ```
 ```c
+// SerializeTimerExpiration = 0
+
 lkd> db nt!KiClockTimerPerCpu L1
 fffff800`b07c5ae8  01                                               .
 lkd> dd nt!KiSerializeTimerExpiration L1

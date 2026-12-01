@@ -11,6 +11,64 @@ powercfg /devicequery wake_armed
 `powercfg /devicequery wake_programmable` -> devices that are user-configurable to wake the system from a sleep state  
 `powercfg /devicequery wake_armed` -> currently configured to wake the system from any sleep state
 
+## !ndiskd.miniport -pm
+
+`!ndiskd.miniport <NetAdapter> -pm` (handle from `!ndiskd.netadapter`) shows what the adapter could wake on (`Device Capabilities`) and what is enabled (`Current Capabilities`, `Active Capabilities`):
+
+```c
+// *WakeOnMagicPacket = 0, *WakeOnPattern = 0, EnablePME = 0
+
+0: kd> !ndiskd.miniport ffffbf8185f53030 -pm
+
+
+POWER MANAGEMENT
+
+    Bus Capabilities (IRP_MN_QUERY_CAPABILITIES):
+    SystemWake         PowerSystemShutdown
+    DeviceWake         D3
+
+    System state       Device state        !help pmstatetable
+    Working            D0
+    S1                 D3
+    S2                 D3
+    S3                 D3
+    S4 (Hibernate)     D3
+    S5 (Shutdown)      D3
+
+    Dx is not supported in S0              !help s0wakeunsupported
+
+    Cached DEVICE_CAPABILITIES structure ffffbf8185f534f8
+
+    Device Capabilities (OID_PM_HARDWARE_CAPABILITIES):
+    Flags              WAKE_PACKET_INDICATION, SELECTIVE_SUSPEND
+    WoL patterns       WOL_BITMAP, WOL_MAGIC_PACKET
+    Protocol offloads  PM_ARP_OFFLOAD, PM_NS_OFFLOAD
+    Num patterns       0n32
+    Wake events        WAKE_ON_MEDIA_CONNECT, WAKE_ON_MEDIA_DISCONNECT
+
+    Wake event         Minimum power required
+    Magic packet       D2
+    Bitmap pattern     D2
+    Link change        D2
+
+    Current Capabilities (OID_PM_CURRENT_CAPABILITIES):
+    Flags              WAKE_PACKET_INDICATION
+    WoL patterns       [No flags set]
+    Protocol offloads  [No flags set]
+    Num patterns       0n32
+    Wake events        WAKE_ON_MEDIA_CONNECT, WAKE_ON_MEDIA_DISCONNECT
+
+    Wake event         Minimum power required
+    Magic packet       Not supported
+    Bitmap pattern     Not supported
+    Link change        D2
+
+    Active Capabilities (OID_PM_PARAMETERS):
+    WoL patterns       [No flags set]
+    Protocol offloads  [No flags set]
+    Wake flags         WAKE_ON_LINK_CHANGE
+```
+
 ## Registry Values
 
 ```c

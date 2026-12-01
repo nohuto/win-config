@@ -194,7 +194,7 @@ Everything listed below is based on personal findings, mistakes may exist.
     "DpcWatchdogPeriod" = 120000; // KeDpcWatchdogPeriodMs
     "DpcWatchdogProfileBufferSizeBytes" = 266240; // KeDpcWatchdogProfileBufferSizeBytes
     "DpcWatchdogProfileCumulativeDpcThreshold" = 110000; // KeDpcWatchdogProfileCumulativeDpcThresholdMs
-    "DpcWatchdogProfileOffset" = 10000; // KeDpcWatchdogProfileOffsetMs
+    "DpcWatchdogProfileOffset" = 10000; // KeDpcWatchdogProfileOffsetMs, https://github.com/nohuto/win-config/blob/main/assets/sxs-registry/23H2/34.tsv#L1042
     "DpcWatchdogProfileSingleDpcThreshold" = 18333; // KeDpcWatchdogProfileSingleDpcThresholdMs
     "DriveRemappingMitigation" = 1; // ObpDriveRemappingMitigation, 24H2+
     "DynamicHeteroCpuPolicyExpectedRuntime" = 5200; // KiDynamicHeteroCpuPolicyExpectedRuntime
@@ -519,8 +519,8 @@ Everything listed below is based on personal findings, mistakes may exist.
 // Miscellaneous values
 
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\LSA";
-    "AuditBaseDirectories" = 0; // ObpAuditBaseDirectories
-    "AuditBaseObjects" = 0; // ObpAuditBaseObjects
+    "AuditBaseDirectories" = 0; // ObpAuditBaseDirectories, https://github.com/nohuto/win-config/blob/main/assets/sxs-registry/23H2/31.tsv#L5155
+    "AuditBaseObjects" = 0; // ObpAuditBaseObjects, https://github.com/nohuto/win-config/blob/main/assets/sxs-registry/23H2/31.tsv#L5156
 
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\LSA\\audit";
     "ProcessAccessesToAudit" = 0; // SepProcessAccessesToAudit

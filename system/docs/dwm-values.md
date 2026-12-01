@@ -295,8 +295,8 @@ Everything listed below is based on personal findings, mistakes may exist.
     "ForceUDwmSoftwareDevice" = 0; // REG_DWORD, nonzero = software device
 
     // dcomp CompositorCommon::RuntimeClassInitialize (23H2, 24H2+ dcomp doesnt read first three)
-    "AnimationAttributionEnabled" = 1; // REG_DWORD, comment marshaling for composition animation attributions
-    "AnimationAttributionHashingEnabled" = 1; // REG_DWORD, hashes those ^ comments into GUID strings
+    "AnimationAttributionEnabled" = 1; // REG_DWORD, comment marshaling for composition animation attributions, https://github.com/nohuto/win-config/blob/main/assets/sxs-registry/23H2/23.tsv#L1621
+    "AnimationAttributionHashingEnabled" = 1; // REG_DWORD, hashes those ^ comments into GUID strings, https://github.com/nohuto/win-config/blob/main/assets/sxs-registry/23H2/23.tsv#L1623
     "MarshalAllDebugInfo" = 0; // REG_DWORD
     "DebugFailFast" = ?;
 

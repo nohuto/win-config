@@ -36,12 +36,6 @@ The maximum processor group of the RSS interface.
 `*RssMaxProcNumber`:  
 The maximum processor number of the RSS interface. If `*RssMaxProcNumber` is specified, then `*RssMaxProcGroup` should also be specified.
 
-```json
-{ "*NumRssQueues", "2" },
-{ "*RssBaseProcNumber", "2" },
-{ "*RssMaxProcNumber", "3" },
-```
-
 `*RssProfile`:  
 |SubkeyName|ParamDesc|Value|EnumDesc|
 |--- |--- |--- |--- |
@@ -74,6 +68,58 @@ Enables strict argument validation for upper layer testing, only `mlx5.sys` read
 \Registry\Machine\SYSTEM\ControlSet001\Services\NDIS\Parameters : RssBaseCpu
 \Registry\Machine\SYSTEM\ControlSet001\Services\NDIS\SharedState : MaxNumRssCpus
 \Registry\Machine\SYSTEM\ControlSet001\Services\NDIS\SharedState : RssBaseCpu
+```
+
+### !ndiskd.miniport -rss Example
+
+```c
+// 12 cores/24 threads, *NumRssQueues = 2, *RssBaseProcNumber = 2, *MaxRssProcessors = 2
+
+0: kd> !ndiskd.miniport ffffbf8185f53030 -rss
+
+
+RECEIVE-SIDE SCALING
+
+    Hardware Capabilities
+    Flags              TCP_IPv4, TCP_IPv6, TCP_IPv6_EXTENSION_HEADERS,
+                       UDP_IPv4, UDP_IPv6, UDP_IPV6_EXTENSION_HEADERS,
+                       SUPPORTS_ITE_MOVE, TOEPLITZ_HASH
+    Interrupt Messages 1
+    Receive Queues     2
+
+    Filtered Capabilities
+    Flags              TCP_IPv4, TCP_IPv6, TCP_IPv6_EXTENSION_HEADERS,
+                       UDP_IPv4, UDP_IPv6, UDP_IPV6_EXTENSION_HEADERS,
+                       SUPPORTS_ITE_MOVE, TOEPLITZ_HASH
+    Interrupt messages 1
+    Receive queues     2
+
+    Current Parameters
+    RSS version        3
+    Max CPUs           2
+    Base CPU           0:2
+    Max CPU            0:22
+    Default CPU        0:2
+    Hash function      IPv4, TCP_IPv4, IPv6, TCP_IPv6, UDP_IPv4, UDP_IPv6,
+                       TOEPLITZ_HASH
+
+    Indirection Table  (Each is CPU Group:Number)
+    0:2   0:4   0:2   0:4    0:2   0:4   0:2   0:4
+    0:2   0:4   0:2   0:4    0:2   0:4   0:2   0:4
+    0:2   0:4   0:2   0:4    0:2   0:4   0:2   0:4
+    0:2   0:4   0:2   0:4    0:2   0:4   0:2   0:4
+    0:2   0:4   0:2   0:4    0:2   0:4   0:2   0:4
+    0:2   0:4   0:2   0:4    0:2   0:4   0:2   0:4
+    0:2   0:4   0:2   0:4    0:2   0:4   0:2   0:4
+    0:2   0:4   0:2   0:4    0:2   0:4   0:2   0:4
+    0:2   0:4   0:2   0:4    0:2   0:4   0:2   0:4
+    0:2   0:4   0:2   0:4    0:2   0:4   0:2   0:4
+    0:2   0:4   0:2   0:4    0:2   0:4   0:2   0:4
+    0:2   0:4   0:2   0:4    0:2   0:4   0:2   0:4
+    0:2   0:4   0:2   0:4    0:2   0:4   0:2   0:4
+    0:2   0:4   0:2   0:4    0:2   0:4   0:2   0:4
+    0:2   0:4   0:2   0:4    0:2   0:4   0:2   0:4
+    0:2   0:4   0:2   0:4    0:2   0:4   0:2   0:4
 ```
 
 ### RssReadRegistryParameters
