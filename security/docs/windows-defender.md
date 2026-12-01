@@ -10,15 +10,11 @@
    - **EDR Block Mode** means Microsoft Defender Antivirus is running and [Endpoint detection and response (EDR) in block mode](https://learn.microsoft.com/en-us/defender-endpoint/edr-in-block-mode), a capability in Microsoft Defender for Endpoint, is enabled. Check the **ForceDefenderPassiveMode** registry key. If its value is 0, it's running in normal mode; otherwise, it's running in passive mode.
    - **SxS Passive Mode** means Microsoft Defender Antivirus is running alongside another antivirus/anti-malware product, and [limited periodic scanning is used](https://learn.microsoft.com/en-us/defender-endpoint/limited-periodic-scanning-microsoft-defender-antivirus).
 
-## Tamper Protection
+## Safe Mode Script
 
-Turn *Tamper Protection* off first (Windows Security > Virus & threat protection > Manage settings), only the Windows Security app can change it, as changes are otherwise ignored.
+While Defender is running, changing `Start` for `WinDefend`, `WdFilter`, `WdBoot`, `WdNisSvc`, `WdNisDrv`, `MDCoreSvc` is denied, [`disableWDDriversServices.ps1`](https://github.com/nohuto/win-config/blob/main/system/assets/scripts/disableWDDriversServices.ps1) sets these in Safe Mode, where Defender doesn't run. 
 
-> "*Enabled: Tamper protection is turned on, and the following tamper-protected settings can't be changed: Virus and threat protection remains enabled. Real-time protection remains turned on. Behavior monitoring remains turned on. Antivirus protection, including IOfficeAntivirus (IOAV), remains enabled. Cloud protection remains enabled. [...] Attempts to modify Microsoft Defender Antivirus settings through the registry are blocked.*
->
-> *When tamper protection is turned on, changes made through a management tool, including Group Policy, might appear to succeed, but tamper protection blocks the changes.*"
->
-> — Microsoft, [Tamper protection overview](https://learn.microsoft.com/en-us/defender-endpoint/tamper-protection-overview)
+So run it before `Disabled`, otherwise the `Start` writes fail.
 
 ## Privacy Preset (`Configured`)
 

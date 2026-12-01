@@ -457,7 +457,7 @@ The `EnableSuperfetch` value has no effect whenever this service is disabled, `E
 
 ### Windows Defender
 
-With [Tamper Protection](https://noverse.dev/docs/win-config/security/windows-defender/#tamper-protection) enabled, writing the `Start` values fails with access denied, turn it off first.
+See [Safe Mode Script](https://noverse.dev/docs/win-config/security/windows-defender/#safe-mode-script).
 
 | Name | Description | Type | Dependencies | Command Line |
 | --- | --- | --- | --- | --- |

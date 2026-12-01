@@ -84,6 +84,58 @@ See [23H2.txt](https://raw.githubusercontent.com/nohuto/regkit/refs/heads/main/a
 \Registry\User\<CURRENT_USER_SID>\SOFTWARE\Policies\Microsoft\Windows\DataCollection : AllowTelemetry_PolicyManager
 ```
 
+### CPSS Store
+
+Windows keeps a copy of some privacy values in `CPSS\Store\<name>\Value`, on e.g. 25H2 the `DiagTrack` service writes the copy within ms when the original value changes, and writes a deleted `Policies\DataCollection\AllowTelemetry` back from its copy.
+
+Since 22H2 `TelpReadLocalSetting` reads the local `AllowTelemetry` from `CPSS\Store\AllowTelemetry\Value`, `CurrentVersion\Policies\DataCollection\AllowTelemetry` (list above) only if that fails and state separation is enabled (21H2 read `CurrentVersion\Policies\DataCollection\AllowTelemetry` directly).
+
+```c
+// TelpReadLocalSetting (25H2)
+
+result = CPSSPeekDwordSetting(0LL, 0LL, L"AllowTelemetry", a2);
+RegistryDword = result;
+if ( (int)result < 0 )
+{
+  ModuleHandleW = GetModuleHandleW(L"ntdll.dll");
+  if ( ModuleHandleW )
+  {
+    ProcAddress = (unsigned __int8 (*)(void))GetProcAddress(ModuleHandleW, "RtlIsStateSeparationEnabled");
+    if ( ProcAddress )
+    {
+      if ( ProcAddress() )
+        RegistryDword = TelpReadRegistryDword(
+                          a2,
+                          HKEY_LOCAL_MACHINE,
+                          L"Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\DataCollection",
+                          L"AllowTelemetry");
+```
+
+```c
+"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CPSS\\Store\\AdvertisingInfo";
+    "Value" = 0; // REG_DWORD, copy of AdvertisingInfo\Enabled
+
+"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CPSS\\Store\\TailoredExperiencesWithDiagnosticDataEnabled";
+    "Value" = 2; // REG_DWORD, copy of HKCU Privacy\TailoredExperiencesWithDiagnosticDataEnabled
+
+"HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\CPSS\\Store\\TailoredExperiencesWithDiagnosticDataEnabled";
+    "Value" = 0; // REG_DWORD, copy of HKLM Privacy\TailoredExperiencesWithDiagnosticDataEnabled
+
+"HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\CPSS\\Store\\AllowTelemetry";
+    "Value" = ?; // REG_DWORD, copy of Policies\DataCollection\AllowTelemetry
+```
+
+#### ProcMon Capture
+
+```
+11:06:23.1053665 PM powershell.EXE:8516 RegSetValue HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection\AllowTelemetry SUCCESS Type: REG_DWORD, Length: 4, Data: 0
+11:06:23.1211276 PM svchost.exe:2968 RegSetValue HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CPSS\Store\AllowTelemetry\Value SUCCESS Type: REG_DWORD, Length: 4, Data: 0
+11:06:26.8416572 PM powershell.EXE:8516 RegDeleteValue HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection\AllowTelemetry SUCCESS
+11:06:26.8439241 PM svchost.exe:2968 RegSetValue HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection\AllowTelemetry SUCCESS Type: REG_DWORD, Length: 4, Data: 0
+11:06:49.2271374 PM powershell.EXE:8516 RegSetValue HKCU\Software\Microsoft\Windows\CurrentVersion\Privacy\TailoredExperiencesWithDiagnosticDataEnabled SUCCESS Type: REG_DWORD, Length: 4, Data: 0
+11:06:49.2293638 PM svchost.exe:2968 RegSetValue HKCU\Software\Microsoft\Windows\CurrentVersion\CPSS\Store\TailoredExperiencesWithDiagnosticDataEnabled\Value SUCCESS Type: REG_DWORD, Length: 4, Data: 0
+```
+
 ## Suboptions
 
 ### Website Access to Language List
