@@ -1,6 +1,6 @@
 # Disable Services/Drivers
 
-I personally recommend using only the main option. This includes disabling telemetry/tracking/diagnostics/location/certain drivers/services, etc. It is not necessary to disable more than this, as most other features won't start automatically anyway. You can use the suboptions if you want to disable services/drivers (e.g. *"Autoplay Service, Bluetooth Services, Camera Services, File/Printer Sharing Services, Printer Services, Store Services"*) for a **specific** reason (note that this may cause broken functionalities). Disabling/enabling features via other options (e.g WER, Windows Search, Clipboard) includes changing service/driver `Start` data/setting policies etc, instead of only changing services/drivers state, so again, rather leave the suboptions alone.
+I personally recommend using only the main option. This includes disabling telemetry/tracking/diagnostics/location/certain drivers/services, etc. It is not necessary to disable more than this, as most of them are set to manual start. You can use the suboptions if you want to disable services/drivers (e.g. *"Autoplay Service, Bluetooth Services, Camera Services, File/Printer Sharing Services, Printer Services, Store Services"*) for a **specific** reason (note that this may cause broken functionalities). Disabling/enabling features via other options (e.g WER, Windows Search, Clipboard) includes changing service/driver `Start` data/setting policies etc, instead of only changing services/drivers state, so again, rather leave the suboptions alone.
 
 ## Service/Driver Table
 
@@ -49,18 +49,24 @@ The suboptions probably overlap the documentation. If so, you can open the [page
 | `BTHPORT` | Bluetooth Port Driver | Kernel Driver (1) | - | \SystemRoot\System32\drivers\BTHport.sys |
 | `bthserv` | The Bluetooth service supports discovery and association of remote Bluetooth devices. Stopping or disabling this service may cause already installed Bluetooth devices to fail to operate properly and prevent new devices from being discovered or associated. | Win32 Share Process (32) | - | C:\Windows\system32\svchost.exe -k LocalService -p |
 | `BTHUSB` | Bluetooth Radio USB Driver | Kernel Driver (1) | - | \SystemRoot\System32\drivers\BTHUSB.sys |
-| `DeviceAssociationBrokerSvc` | Enables apps to pair devices | Win32 Share Process, User Service (96) | RpcSs | C:\Windows\system32\svchost.exe -k DevicesFlow -p |
-| `DeviceAssociationService` | Enables pairing between the system and wired or wireless devices. | Win32 Share Process (32) | - | C:\Windows\system32\svchost.exe -k LocalSystemNetworkRestricted -p |
+| `HidBth` | Microsoft Bluetooth HID Miniport | Kernel Driver (1) | - | \SystemRoot\System32\drivers\hidbth.sys |
 | `Microsoft_Bluetooth_AvrcpTransport` | Microsoft Bluetooth Avrcp Transport Driver | Kernel Driver (1) | - | \SystemRoot\System32\drivers\Microsoft.Bluetooth.AvrcpTransport.sys |
 | `RFCOMM` | Bluetooth Device (RFCOMM Protocol TDI) | Kernel Driver (1) | - | \SystemRoot\System32\drivers\rfcomm.sys |
 
-### Broadcasts
+### Device Association
+
+| Name | Description | Type | Dependencies | Command Line |
+| --- | --- | --- | --- | --- |
+| `DeviceAssociationBrokerSvc` | Enables apps to pair devices | Win32 Share Process, User Service (96) | RpcSs | C:\Windows\system32\svchost.exe -k DevicesFlow -p |
+| `DeviceAssociationService` | Enables pairing between the system and wired or wireless devices. | Win32 Share Process (32) | - | C:\Windows\system32\svchost.exe -k LocalSystemNetworkRestricted -p |
+
+### Connected Devices & Broadcasts
 
 | Name | Description | Type | Dependencies | Command Line |
 | --- | --- | --- | --- | --- |
 | `BcastDVRUserService` | This user service is used for Game Recordings and Live Broadcasts | Win32 Share Process, User Service (96) | RpcSs | C:\Windows\system32\svchost.exe -k BcastDVRUserService |
 | `CaptureService_*` | Enables optional screen capture functionality for applications that call the Windows.Graphics.Capture API. | Win32 Share Process, User Service, User Service Instance (224) | - | C:\Windows\system32\svchost.exe -k LocalService -p |
-| `AJRouter` | Routes AllJoyn messages for the local AllJoyn clients. If this service is stopped the AllJoyn clients that do not have their own bundled routers will be unable to run. | Win32 Share Process (32) | - | C:\Windows\system32\svchost.exe -k LocalServiceNetworkRestricted -p |
+| `AJRouter` (not on 25H2) | Routes AllJoyn messages for the local AllJoyn clients. If this service is stopped the AllJoyn clients that do not have their own bundled routers will be unable to run. | Win32 Share Process (32) | - | C:\Windows\system32\svchost.exe -k LocalServiceNetworkRestricted -p |
 | `CaptureService` | Enables optional screen capture functionality for applications that call the Windows.Graphics.Capture API. | Win32 Share Process, User Service (96) | RpcSs | C:\Windows\system32\svchost.exe -k LocalService -p |
 | `CDPSvc` | This service is used for Connected Devices Platform scenarios | Win32 Share Process (32) | ncbservice, RpcSS, Tcpip | C:\Windows\system32\svchost.exe -k LocalService -p |
 | `CDPUserSvc` | This user service is used for Connected Devices Platform scenarios | Win32 Share Process, User Service (96) | - | C:\Windows\system32\svchost.exe -k UnistackSvcGroup |
@@ -68,10 +74,10 @@ The suboptions probably overlap the documentation. If so, you can open the [page
 | `DevicesFlowUserSvc` | Allows ConnectUX and PC Settings to Connect and Pair with WiFi displays and Bluetooth devices. | Win32 Share Process, User Service (96) | RpcSs | C:\Windows\system32\svchost.exe -k DevicesFlow |
 | `NcbService` | Brokers connections that allow packaged Microsoft Store apps to receive notifications from the internet. | Win32 Share Process (32) | RpcSS, tcpip, BrokerInfrastructure | C:\Windows\System32\svchost.exe -k LocalSystemNetworkRestricted -p |
 | `NcdAutoSetup` | Network Connected Devices Auto-Setup service monitors and installs qualified devices that connect to a qualified network. Stopping or disabling this service will prevent Windows from discovering and installing qualified network connected devices automatically. Users can still manually add network connected devices to a PC through the user interface. | Win32 Share Process (32) | netprofm | C:\Windows\System32\svchost.exe -k LocalServiceNoNetwork -p |
-| `p2pimsvc` | Provides identity services for the Peer Name Resolution Protocol (PNRP) and Peer-to-Peer Grouping services. If disabled, the Peer Name Resolution Protocol (PNRP) and Peer-to-Peer Grouping services may not function, and some applications, such as HomeGroup and Remote Assistance, may not function correctly. | Win32 Share Process (32) | - | C:\Windows\System32\svchost.exe -k LocalServicePeerNet |
-| `p2psvc` | Enables multi-party communication using Peer-to-Peer Grouping. If disabled, some applications, such as HomeGroup, may not function. | Win32 Share Process (32) | p2pimsvc, PNRPSvc | C:\Windows\System32\svchost.exe -k LocalServicePeerNet |
-| `PNRPAutoReg` | This service publishes a machine name using the Peer Name Resolution Protocol. Configuration is managed via the netsh context `p2p pnrp peer`. | Win32 Share Process (32) | pnrpsvc | C:\Windows\System32\svchost.exe -k LocalServicePeerNet |
-| `PNRPsvc` | Enables serverless peer name resolution over the Internet using the Peer Name Resolution Protocol (PNRP). If disabled, some peer-to-peer and collaborative applications, such as Remote Assistance, may not function. | Win32 Share Process (32) | p2pimsvc | C:\Windows\System32\svchost.exe -k LocalServicePeerNet |
+| `p2pimsvc` (not on 25H2) | Provides identity services for the Peer Name Resolution Protocol (PNRP) and Peer-to-Peer Grouping services. If disabled, the Peer Name Resolution Protocol (PNRP) and Peer-to-Peer Grouping services may not function, and some applications, such as HomeGroup and Remote Assistance, may not function correctly. | Win32 Share Process (32) | - | C:\Windows\System32\svchost.exe -k LocalServicePeerNet |
+| `p2psvc` (not on 25H2) | Enables multi-party communication using Peer-to-Peer Grouping. If disabled, some applications, such as HomeGroup, may not function. | Win32 Share Process (32) | p2pimsvc, PNRPSvc | C:\Windows\System32\svchost.exe -k LocalServicePeerNet |
+| `PNRPAutoReg` (not on 25H2) | This service publishes a machine name using the Peer Name Resolution Protocol. Configuration is managed via the netsh context `p2p pnrp peer`. | Win32 Share Process (32) | pnrpsvc | C:\Windows\System32\svchost.exe -k LocalServicePeerNet |
+| `PNRPsvc` (not on 25H2) | Enables serverless peer name resolution over the Internet using the Peer Name Resolution Protocol (PNRP). If disabled, some peer-to-peer and collaborative applications, such as Remote Assistance, may not function. | Win32 Share Process (32) | p2pimsvc | C:\Windows\System32\svchost.exe -k LocalServicePeerNet |
 
 ### Camera
 
@@ -91,7 +97,7 @@ The suboptions probably overlap the documentation. If so, you can open the [page
 
 | Name | Description | Type | Dependencies | Command Line |
 | --- | --- | --- | --- | --- |
-| `cbdhsvc` | This user service is used for Clipboard scenarios | Win32 Share Process, User Service (96) | - | C:\Windows\system32\svchost.exe -k ClipboardSvcGroup -p |
+| `cbdhsvc` | *Disabling turns off clipboard history (Win+V).* - This user service is used for Clipboard scenarios | Win32 Share Process, User Service (96) | - | C:\Windows\system32\svchost.exe -k ClipboardSvcGroup -p |
 
 ### Cloud Filter
 
@@ -113,12 +119,23 @@ The suboptions probably overlap the documentation. If so, you can open the [page
 
 | Name | Description | Type | Dependencies | Command Line |
 | --- | --- | --- | --- | --- |
-| `DusmSvc` | Network data usage, data limit, restrict background data, metered networks. | Win32 Own Process (16) | RpcSs | C:\Windows\System32\svchost.exe -k LocalServiceNetworkRestricted -p |
 | `DPS` | The Diagnostic Policy Service enables problem detection, troubleshooting and resolution for Windows components. If this service is stopped, diagnostics will no longer function. | Win32 Share Process (32) | - | C:\Windows\System32\svchost.exe -k LocalServiceNoNetwork -p |
 | `diagsvc` | Executes diagnostic actions for troubleshooting support | Win32 Share Process (32) | RpcSs | C:\Windows\System32\svchost.exe -k diagnostics |
 | `WdiServiceHost` | The Diagnostic Service Host is used by the Diagnostic Policy Service to host diagnostics that need to run in a Local Service context. If this service is stopped, any diagnostics that depend on it will no longer function. | Win32 Share Process (32) | - | C:\Windows\System32\svchost.exe -k LocalService -p |
 | `WdiSystemHost` | The Diagnostic System Host is used by the Diagnostic Policy Service to host diagnostics that need to run in a Local System context. If this service is stopped, any diagnostics that depend on it will no longer function. | Win32 Share Process (32) | - | C:\Windows\System32\svchost.exe -k LocalSystemNetworkRestricted -p |
 | `TroubleshootingSvc` | Enables automatic mitigation for known problems by applying recommended troubleshooting. If stopped, your device will not get recommended troubleshooting for problems on your device. | Win32 Share Process (32) | rpcss | C:\Windows\system32\svchost.exe -k netsvcs -p |
+
+### Health and Optimized Experiences
+
+| Name | Description | Type | Dependencies | Command Line |
+| --- | --- | --- | --- | --- |
+| `whesvc` (25H2) | Monitors the device for a better user experience | Win32 Share Process (32) | RpcSs | C:\Windows\system32\svchost.exe -k whesvc -p |
+
+### Distributed Link Tracking
+
+| Name | Description | Type | Dependencies | Command Line |
+| --- | --- | --- | --- | --- |
+| `TrkWks` | Maintains links between NTFS files within a computer or across computers in a network. | Win32 Share Process (32) | RpcSs | C:\Windows\System32\svchost.exe -k LocalSystemNetworkRestricted -p |
 
 ### Domain/RPC
 
@@ -132,9 +149,9 @@ The suboptions probably overlap the documentation. If so, you can open the [page
 
 | Name | Description | Type | Dependencies | Command Line |
 | --- | --- | --- | --- | --- |
-| `MicrosoftEdgeElevationService` | Provides elevated privileges for Microsoft Edge. | - | - | - |
-| `edgeupdate` | Keeps your Microsoft software up to date. If this service is disabled or stopped, your Microsoft software will not be kept up to date, meaning security vulnerabilities that may arise cannot be fixed and features may not work. This service uninstalls itself when there is no Microsoft software using it. | - | - | - |
-| `edgeupdatem` | Keeps your Microsoft software up to date. If this service is disabled or stopped, your Microsoft software will not be kept up to date, meaning security vulnerabilities that may arise cannot be fixed and features may not work. This service uninstalls itself when there is no Microsoft software using it. | - | - | - |
+| `MicrosoftEdgeElevationService` | Provides elevated privileges for Microsoft Edge. | Win32 Own Process (16) | RPCSS | "C:\Program Files (x86)\Microsoft\Edge\Application\<version>\elevation_service.exe" |
+| `edgeupdate` | Keeps your Microsoft software up to date. If this service is disabled or stopped, your Microsoft software will not be kept up to date, meaning security vulnerabilities that may arise cannot be fixed and features may not work. This service uninstalls itself when there is no Microsoft software using it. | Win32 Own Process (16) | RPCSS | "C:\Program Files (x86)\Microsoft\EdgeUpdate\MicrosoftEdgeUpdate.exe" /svc |
+| `edgeupdatem` | Keeps your Microsoft software up to date. If this service is disabled or stopped, your Microsoft software will not be kept up to date, meaning security vulnerabilities that may arise cannot be fixed and features may not work. This service uninstalls itself when there is no Microsoft software using it. | Win32 Own Process (16) | RPCSS | "C:\Program Files (x86)\Microsoft\EdgeUpdate\MicrosoftEdgeUpdate.exe" /medsvc |
 
 ### File/Printer Sharing
 
@@ -159,7 +176,7 @@ The suboptions probably overlap the documentation. If so, you can open the [page
 | --- | --- | --- | --- | --- |
 | `GameInputSvc` | Enables keyboards, mice, gamepads, and other input devices to be used with the GameInput API. | Win32 Own Process (16) | - | C:\Windows\System32\GameInputSvc.exe |
 
-### HyperV
+### Hyper-V
 
 | Name | Description | Type | Dependencies | Command Line |
 | --- | --- | --- | --- | --- |
@@ -193,9 +210,9 @@ The suboptions probably overlap the documentation. If so, you can open the [page
 
 ### IP Helper
 
-> "*Internet Protocol Helper (IP Helper) assists network administration of the local computer by enabling applications to retrieve information about the network configuration of the local computer, and to modify that configuration. IP Helper also provides notification mechanisms to ensure that an application is notified when certain aspects of the local computer network configuration change.*"
->
-> — Microsoft, [About IP Helper](https://learn.microsoft.com/en-us/windows/win32/iphlp/about-ip-helper)
+`iphlpsvc` runs the IPv6 transition tunnels (6to4, ISATAP, Teredo), IP-HTTPS & `netsh interface portproxy` forwarding, disabling it stops those. 
+
+`NcaSvc` (under Network Profile & Connectivity UX) depends on it, and it depends on `WinHttpAutoProxySvc`.
 
 | Name | Description | Type | Dependencies | Command Line |
 | --- | --- | --- | --- | --- |
@@ -262,11 +279,11 @@ The suboptions probably overlap the documentation. If so, you can open the [page
 | Name | Description | Type | Dependencies | Command Line |
 | --- | --- | --- | --- | --- |
 | `McpManagementService` | Universal Print Management Service | Win32 Own Process (16) | RpcSs | C:\Windows\system32\svchost.exe -k McpManagementServiceGroup |
-| `PrintDeviceConfigurationService` | The Print Device Configuration Service manages the installation of IPP and UP printers. If this service is stopped, any printer installations that are in-progress may be canceled. | - | - | - |
+| `PrintDeviceConfigurationService` | The Print Device Configuration Service manages the installation of IPP and UP printers. If this service is stopped, any printer installations that are in-progress may be canceled. | Win32 Share Process (32) | RPCSS | C:\Windows\System32\svchost.exe -k LocalSystemNetworkRestricted -p |
 | `PrintNotify` | This service opens custom printer dialog boxes and handles notifications from a remote print server or a printer. If you turn off this service, you wont be able to see printer extensions or notifications. | Win32 Share Process, Interactive (288) | RpcSs | C:\Windows\system32\svchost.exe -k print |
-| `PrintScanBrokerService` | Provides support for secure privileged operations needed by low priv spooler. | - | - | - |
+| `PrintScanBrokerService` | Provides support for secure privileged operations needed by low priv spooler. | Win32 Share Process (32) | RpcSs | C:\Windows\system32\svchost.exe -k PrintScanBrokerService -p |
 | `PrintWorkflowUserSvc` | Provides support for Print Workflow applications. If you turn off this service, you may not be able to print successfully. | Win32 Share Process, User Service (96) | RpcSs | C:\Windows\system32\svchost.exe -k PrintWorkflow |
-| `Spooler` | This service spools print jobs and handles interaction with the printer. If you turn off this service, you won't be able to print or see your printers. | Win32 Own Process, Interactive (272) | RPCSS, http | C:\Windows\System32\spoolsv.exe |
+| `Spooler` | *Disabling breaks printing, Print to PDF.* - This service spools print jobs and handles interaction with the printer. If you turn off this service, you won't be able to print or see your printers. | Win32 Own Process, Interactive (272) | RPCSS, http | C:\Windows\System32\spoolsv.exe |
 | `usbprint` | Microsoft USB PRINTER Class | Kernel Driver (1) | - | \SystemRoot\System32\drivers\usbprint.sys |
 
 ### Recovery / Backup
@@ -284,7 +301,7 @@ The suboptions probably overlap the documentation. If so, you can open the [page
 | Name | Description | Type | Dependencies | Command Line |
 | --- | --- | --- | --- | --- |
 | `SessionEnv` | Remote Desktop Configuration service (RDCS) is responsible for all Remote Desktop Services and Remote Desktop related configuration and session maintenance activities that require SYSTEM context. These include per-session temporary folders, RD themes, and RD certificates. | Win32 Share Process (32) | RPCSS, LanmanWorkstation | C:\Windows\System32\svchost.exe -k netsvcs -p |
-| `TermService` | Allows users to connect interactively to a remote computer. Remote Desktop and Remote Desktop Session Host Server depend on this service. To prevent remote use of this computer, clear the checkboxes on the Remote tab of the System properties control panel item. | Win32 Share Process (32) | RPCSS | C:\Windows\System32\svchost.exe -k NetworkService |
+| `TermService` | Allows users to connect interactively to a remote computer. Remote Desktop and Remote Desktop Session Host Server depend on this service. To prevent remote use of this computer, clear the checkboxes on the Remote tab of the System properties control panel item. | Win32 Share Process (32) | RPCSS, staterepository | C:\Windows\System32\svchost.exe -k NetworkService |
 | `UmRdpService` | Allows the redirection of Printers/Drives/Ports for RDP connections | Win32 Share Process (32) | TermService, RDPDR | C:\Windows\System32\svchost.exe -k LocalSystemNetworkRestricted -p |
 | `rdpbus` | Remote Desktop Device Redirector Bus Driver | Kernel Driver (1) | - | \SystemRoot\System32\drivers\rdpbus.sys |
 | `RDPDR` | Remote Desktop Device Redirector Driver | Kernel Driver (1) | RDBSS | System32\drivers\rdpdr.sys |
@@ -300,9 +317,6 @@ The suboptions probably overlap the documentation. If so, you can open the [page
 | `SensorDataService` | Delivers data from a variety of sensors | Win32 Own Process (16) | - | C:\Windows\System32\SensorDataService.exe |
 | `SensrSvc` | Monitors various sensors in order to expose data and adapt to system and user state. If this service is stopped or disabled, the display brightness will not adapt to lighting conditions. Stopping this service may affect other system functionality and features as well. | Win32 Share Process (32) | - | C:\Windows\system32\svchost.exe -k LocalServiceAndNoImpersonation -p |
 | `SensorService` | A service for sensors that manages different sensors' functionality. Manages Simple Device Orientation (SDO) and History for sensors. Loads the SDO sensor that reports device orientation changes. If this service is stopped or disabled, the SDO sensor will not be loaded and so auto-rotation will not occur. History collection from Sensors will also be stopped. | Win32 Share Process (32) | - | C:\Windows\system32\svchost.exe -k LocalSystemNetworkRestricted -p |
-| `perceptionsimulation` | Enables spatial perception simulation, virtual camera management and spatial input simulation. | Win32 Own Process (16) | rpcss | C:\Windows\system32\PerceptionSimulation\PerceptionSimulationService.exe |
-| `spectrum` | Enables spatial perception, spatial input, and holographic rendering. | Win32 Own Process (16) | rpcss | C:\Windows\system32\spectrum.exe |
-| `VacSvc` | Hosts spatial analysis for Mixed Reality audio simulation. | Win32 Own Process (16) | RpcSs | C:\Windows\System32\svchost.exe -k LocalServiceNetworkRestricted -p |
 
 ### Sign-In Assistant
 
@@ -310,7 +324,7 @@ The suboptions probably overlap the documentation. If so, you can open the [page
 | --- | --- | --- | --- | --- |
 | `wlidsvc` | Enables user sign-in through Microsoft account identity services. If this service is stopped, users will not be able to logon to the computer with their Microsoft account. | Win32 Share Process (32) | RpcSs | C:\Windows\system32\svchost.exe -k netsvcs -p |
 | `NaturalAuthentication` | Signal aggregator service, that evaluates signals based on time, network, geolocation, bluetooth and cdf factors. Supported features are Device Unlock, Dynamic Lock and Dynamo MDM policies | Win32 Share Process (32) | RpcSs, ProfSvc, Schedule | C:\Windows\system32\svchost.exe -k netsvcs -p |
-| `NgcCtnrSvc` | Manages local user identity keys used to authenticate user to identity providers as well as TPM virtual smart cards. If this service is disabled, local user identity keys and TPM virtual smart cards will not be accessible. It is recommended that you do not reconfigure this service. | Win32 Share Process (32) | RpcSs | C:\Windows\system32\svchost.exe -k LocalServiceNetworkRestricted -p |
+| `NgcCtnrSvc` | Manages local user identity keys used to authenticate user to identity providers as well as TPM virtual smart cards. If this service is disabled, local user identity keys and TPM virtual smart cards will not be accessible. It is recommended that you do not reconfigure this service. | Win32 Own Process (16) | RpcSs | C:\Windows\system32\svchost.exe -k LocalServiceNetworkRestricted -p |
 | `NgcSvc` | Provides process isolation for cryptographic keys used to authenticate to a user's associated identity providers. If this service is disabled, all uses and management of these keys will not be available, which includes machine logon and single-sign on for apps and websites. This service starts and stops automatically. It is recommended that you do not reconfigure this service. | Win32 Share Process (32) | RpcSs | C:\Windows\system32\svchost.exe -k LocalSystemNetworkRestricted -p |
 
 ### Smart Card
@@ -324,12 +338,12 @@ The suboptions probably overlap the documentation. If so, you can open the [page
 
 ### SysMain
 
-Note that disabling this service will cause memory management features like memory compression/combining to not start anymore, see '[Memory Compression](https://noverse.dev/docs/win-config/system/memory-compression/)' & '[Page Combining](https://noverse.dev/docs/win-config/system/page-combining/)'.
+Note that disabling this service will cause memory management features like memory compression/combining to not start anymore, see '[Memory Compression](https://noverse.dev/docs/win-config/system/memory-compression/)' & '[Page Combining](https://noverse.dev/docs/win-config/system/page-combining/)'. Enabling any MMAgent component (`Enable-MMAgent`) sets `SysMain` back to automatic start and starts it.
 
 - Service = `C:\Windows\system32\svchost.exe -k LocalSystemNetworkRestricted -p`
 - DLL = `C:\Windows\System32\sysmain.dll`
 
-The `EnableSuperfetch` value has no effect whenever this service is disabled, `EnablePrefetcher` seems to may still be used at some point in the kernel.
+The `EnableSuperfetch` value has no effect whenever this service is disabled, `EnablePrefetcher` is read by the kernel itself ([`PfSnParametersRead`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/PfSnParametersRead.c)), the same goes for `EnableSuperfetch` ([`PfpParametersRead`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/PfpParametersRead.c)).
 
 | Name | Description | Type | Dependencies | Command Line |
 | --- | --- | --- | --- | --- |
@@ -339,8 +353,8 @@ The `EnableSuperfetch` value has no effect whenever this service is disabled, `E
 
 | Name | Description | Type | Dependencies | Command Line |
 | --- | --- | --- | --- | --- |
-| `AppXSvc` | *Disabling breaks CmdPal and other store applications.* - Provides infrastructure support for deploying Store applications. This service is started on demand and if disabled Store applications will not be deployed to the system, and may not function properly. | Win32 Share Process (32) | rpcss, staterepository | C:\Windows\system32\svchost.exe -k wsappx -p |
-| `camsvc` | Provides facilities for managing UWP apps access to app capabilities as well as checking an app's access to specific app capabilities | Win32 Share Process (32) | - | C:\Windows\system32\svchost.exe -k osprivacy -p |
+| `AppXSvc` | *Disabling breaks CmdPal and other store applications, Widgets crashes with `0x80070422`.* - Provides infrastructure support for deploying Store applications. This service is started on demand and if disabled Store applications will not be deployed to the system, and may not function properly. | Win32 Share Process (32) | rpcss, staterepository | C:\Windows\system32\svchost.exe -k wsappx -p |
+| `camsvc` | Provides facilities for managing UWP apps access to app capabilities as well as checking an app's access to specific app capabilities | Win32 Share Process (32) | rpcss, staterepository, CoreMessagingRegistrar | C:\Windows\system32\svchost.exe -k osprivacy -p |
 | `ClipSVC` | Provides infrastructure support for the Microsoft Store. This service is started on demand and if disabled applications bought using the Microsoft Store will not behave correctly. | Win32 Share Process (32) | rpcss | C:\Windows\System32\svchost.exe -k wsappx -p |
 | `InstallService` | Provides infrastructure support for the Microsoft Store. This service is started on demand and if disabled then installations will not function properly. | Win32 Own Process (16) | rpcss | C:\Windows\System32\svchost.exe -k netsvcs -p |
 | `LicenseManager` | Provides infrastructure support for the Microsoft Store. This service is started on demand and if disabled then content acquired through the Microsoft Store will not function properly. | Win32 Share Process (32) | rpcss | C:\Windows\System32\svchost.exe -k LocalService -p |
@@ -359,9 +373,10 @@ The `EnableSuperfetch` value has no effect whenever this service is disabled, `E
 | `DiagTrack` | The Connected User Experiences and Telemetry service enables features that support in-application and connected user experiences. Additionally, this service manages the event driven collection and transmission of diagnostic and usage information (used to improve the experience and quality of the Windows Platform) when the diagnostics and usage privacy option settings are enabled under Feedback and Diagnostics. | Win32 Own Process (16) | RpcSs | C:\Windows\System32\svchost.exe -k utcsvc -p |
 | `dmwappushservice` | Routes Wireless Application Protocol (WAP) Push messages received by the device and synchronizes Device Management sessions | Win32 Share Process (32) | rpcss | C:\Windows\system32\svchost.exe -k netsvcs -p |
 | `Ndu` | This service provides network data usage monitoring functionality, disabling breaks e.g. the Send/Reveice graphcs in task manager, use System Informer anyways which will continue to show the graph | Kernel Driver (1) | tcpip | system32\drivers\Ndu.sys |
+| `DusmSvc` | Network data usage, data limit, restrict background data, metered networks. | Win32 Own Process (16) | RpcSs | C:\Windows\System32\svchost.exe -k LocalServiceNetworkRestricted -p |
 | `InventorySvc` | This service performs background system inventory, compatibility appraisal, and maintenance used by numerous system components. | Win32 Share Process (32) | RpcSs | C:\Windows\system32\svchost.exe -k InvSvcGroup -p |
 | `PcaSvc` | This service provides support for the Program Compatibility Assistant (PCA). PCA monitors programs installed and run by the user and detects known compatibility problems. If this service is stopped, PCA will not function properly. | Win32 Share Process (32) | RpcSs | C:\Windows\system32\svchost.exe -k LocalSystemNetworkRestricted -p |
-| `wuqisvc` | A Microsoft service producing summary facts and insights related to usage and quality of experience. Facts are used to automate on-device self-healing and other optional workflows, such as Personalized offers. | - | - | - |
+| `wuqisvc` | A Microsoft service producing summary facts and insights related to usage and quality of experience. Facts are used to automate on-device self-healing and other optional workflows, such as Personalized offers. | Win32 Share Process (32) | RpcSs | C:\Windows\system32\svchost.exe -k WuqiSvcGroup -p |
 
 ### Themes
 
@@ -384,7 +399,7 @@ The `EnableSuperfetch` value has no effect whenever this service is disabled, `E
 | `WindowsTrustedRTProxy` | Windows Trusted Runtime Service Proxy Driver | Kernel Driver (1) | - | System32\drivers\WindowsTrustedRTProxy.sys |
 | `PEAUTH` | Protected Environment Authentication and Authorization Export Driver | Kernel Driver (1) | - | system32\drivers\peauth.sys |
 
-### UAC
+### UAC File Virtualization
 
 | Name | Description | Type | Dependencies | Command Line |
 | --- | --- | --- | --- | --- |
@@ -406,7 +421,7 @@ The `EnableSuperfetch` value has no effect whenever this service is disabled, `E
 | --- | --- | --- | --- | --- |
 | `CompositeBus` | Multi-Transport Composite Bus Enumerator | Kernel Driver (1) | - | \SystemRoot\System32\DriverStore\FileRepository\compositebus.inf_amd64_2e50c98177d80a40\CompositeBus.sys |
 | `umbus` | User-Mode Bus Enumerator | Kernel Driver (1) | - | \SystemRoot\System32\DriverStore\FileRepository\umbus.inf_amd64_3702527f0d5a77cf\umbus.sys |
-| `vdrvroot` | Virtual Drive Root Enumerator | Kernel Driver (1) | - | System32\drivers\vdrvroot.sys |
+| `vdrvroot` | *Disabling breaks mounting ISO and VHD files.* - Virtual Drive Root Enumerator | Kernel Driver (1) | - | System32\drivers\vdrvroot.sys |
 | `NdisVirtualBus` | Microsoft Virtual Network Adapter Enumerator | Kernel Driver (1) | - | \SystemRoot\System32\drivers\NdisVirtualBus.sys |
 
 ### WER
@@ -429,6 +444,8 @@ The `EnableSuperfetch` value has no effect whenever this service is disabled, `E
 
 ### Windows Defender
 
+With [Tamper Protection](https://noverse.dev/docs/win-config/security/windows-defender/#tamper-protection) enabled, writing the `Start` values fails with access denied, turn it off first.
+
 | Name | Description | Type | Dependencies | Command Line |
 | --- | --- | --- | --- | --- |
 | `WinDefend` | Helps protect users from malware and other potentially unwanted software | Win32 Own Process (16) | RpcSs | "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26060.3008-0\MsMpEng.exe" |
@@ -441,6 +458,9 @@ The `EnableSuperfetch` value has no effect whenever this service is disabled, `E
 | `SecurityHealthService` | Windows Security Service handles unified device protection and health information | Win32 Own Process (16) | RpcSs | C:\Windows\system32\SecurityHealthService.exe |
 | `Sense` | Windows Defender Advanced Threat Protection service helps protect against advanced threats by monitoring and reporting security events that happen on the computer. | Win32 Own Process (16) | - | "C:\Program Files\Windows Defender Advanced Threat Protection\MsSense.exe" |
 | `MDCoreSvc` | Monitors the availability, health, and performance of various security components | Win32 Own Process (16) | - | "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26060.3008-0\MpDefenderCoreService.exe" |
+| `webthreatdefsvc` | Web Threat Defense Endpoint Service helps protect your computer by identifying unauthorized entities attempting to gain access to user credentials | Win32 Share Process (32) | RpcSs, wtd | C:\Windows\system32\svchost.exe -k WebThreatDefense -p |
+| `webthreatdefusersvc` | Web Threat Defense User Service helps protect your computer by warning the user when unauthorized entities attempt to gain access to their credentials | Win32 Share Process, User Service (96) | RpcSs | C:\Windows\system32\svchost.exe -k LocalSystemNetworkRestricted -p |
+| `wtd` | WTD Driver | Kernel Driver (1) | tcpip, bfe, FltMgr | System32\drivers\wtd.sys |
 
 ### Windows Insider
 
@@ -452,7 +472,7 @@ The `EnableSuperfetch` value has no effect whenever this service is disabled, `E
 
 | Name | Description | Type | Dependencies | Command Line |
 | --- | --- | --- | --- | --- |
-| `WSearch` | Provides content indexing, property caching, and search results for files, e-mail, and other content. | Win32 Own Process (16) | RPCSS, BrokerInfrastructure | C:\Windows\system32\SearchIndexer.exe /Embedding |
+| `WSearch` | *Disabling stops the search index.* - Provides content indexing, property caching, and search results for files, e-mail, and other content. | Win32 Own Process (16) | RPCSS, BrokerInfrastructure | C:\Windows\system32\SearchIndexer.exe /Embedding |
 
 ### Windows Update
 
@@ -461,6 +481,7 @@ The `EnableSuperfetch` value has no effect whenever this service is disabled, `E
 | `WaaSMedicSvc` | Repairs damaged Windows Update components so that the computer can keep getting updates. | Win32 Share Process (32) | rpcss | C:\Windows\system32\svchost.exe -k wusvcs -p |
 | `UsoSvc` | Manages Windows Updates. If stopped, your devices will not be able to download and install the latest updates. | Win32 Share Process (32) | rpcss | C:\Windows\system32\svchost.exe -k netsvcs -p |
 | `wuauserv` | Enables the detection, download, and installation of updates for Windows and other programs. If this service is disabled, users of this computer will not be able to use Windows Update or its automatic updating feature, and programs will not be able to use the Windows Update Agent (WUA) API. | Win32 Share Process (32) | rpcss | C:\Windows\system32\svchost.exe -k netsvcs -p |
+| `BITS` | Transfers files in the background using idle network bandwidth. If the service is disabled, then any applications that depend on BITS, such as Windows Update or MSN Explorer, will be unable to automatically download programs and other information. | Win32 Share Process (32) | RpcSs | C:\Windows\System32\svchost.exe -k netsvcs -p |
 
 ### Xbox
 
@@ -487,9 +508,9 @@ The `EnableSuperfetch` value has no effect whenever this service is disabled, `E
 | Name | Description | Type | Dependencies | Command Line |
 | --- | --- | --- | --- | --- |
 | `RemoteAccess` | Offers routing services to businesses in local area and wide area network environments. | Win32 Share Process (32) | RpcSS, Bfe, RasMan, Http | C:\Windows\System32\svchost.exe -k netsvcs |
-| `wanarp` | Remote Access IP ARP Driver | Kernel Driver (1) | - | System32\DRIVERS\wanarp.sys |
+| `wanarp` | *Disabling stops `RasMan`, so no VPN or dial-up connection works.* - Remote Access IP ARP Driver | Kernel Driver (1) | - | System32\DRIVERS\wanarp.sys |
 | `wanarpv6` | Remote Access IPv6 ARP Driver | Kernel Driver (1) | - | System32\DRIVERS\wanarp.sys |
-| `RasMan` | Manages dial-up and virtual private network (VPN) connections from this computer to the Internet or other remote networks. If this service is disabled, any services that explicitly depend on it will fail to start. | Win32 Share Process (32) | SstpSvc, DnsCache | C:\Windows\System32\svchost.exe -k netsvcs |
+| `RasMan` | Manages dial-up and virtual private network (VPN) connections from this computer to the Internet or other remote networks. If this service is disabled, any services that explicitly depend on it will fail to start. | Win32 Share Process (32) | WANARP, SstpSvc, DnsCache | C:\Windows\System32\svchost.exe -k netsvcs |
 | `RasAuto` | Creates a connection to a remote network whenever a program references a remote DNS or NetBIOS name or address. | Win32 Share Process (32) | RasAcd | C:\Windows\System32\svchost.exe -k netsvcs -p |
 | `PptpMiniport` | WAN Miniport (PPTP) | Kernel Driver (1) | - | \SystemRoot\System32\drivers\raspptp.sys |
 | `RasAgileVpn` | WAN Miniport (IKEv2) | Kernel Driver (1) | - | \SystemRoot\System32\drivers\AgileVpn.sys |
@@ -497,12 +518,14 @@ The `EnableSuperfetch` value has no effect whenever this service is disabled, `E
 | `RasSstp` | WAN Miniport (SSTP) | Kernel Driver (1) | - | \SystemRoot\System32\drivers\rassstp.sys |
 | `SstpSvc` | Provides support for the Secure Socket Tunneling Protocol (SSTP) to connect to remote computers using VPN. If this service is disabled, users will not be able to use SSTP to access remote servers. | Win32 Share Process (32) | - | C:\Windows\system32\svchost.exe -k LocalService -p |
 | `RasAcd` | Remote Access Auto Connection Driver | Kernel Driver (1) | - | System32\DRIVERS\rasacd.sys |
+| `IKEEXT` | The IKEEXT service hosts the Internet Key Exchange (IKE) and Authenticated Internet Protocol (AuthIP) keying modules. These keying modules are used for authentication and key exchange in Internet Protocol security (IPsec). Stopping or disabling the IKEEXT service will disable IKE and AuthIP key exchange with peer computers. IPsec is typically configured to use IKE or AuthIP; therefore, stopping or disabling the IKEEXT service might result in an IPsec failure and might compromise the security of the system. It is strongly recommended that you have the IKEEXT service running. | Win32 Share Process (32) | BFE, nsi | C:\Windows\system32\svchost.exe -k netsvcs -p |
+| `PolicyAgent` | Internet Protocol security (IPsec) supports network-level peer authentication, data origin authentication, data integrity, data confidentiality (encryption), and replay protection.  This service enforces IPsec policies created through the IP Security Policies snap-in or the command-line tool "netsh ipsec".  If you stop this service, you may experience network connectivity issues if your policy requires that connections use IPsec.  Also,remote management of Windows Defender Firewall is not available when this service is stopped. | Win32 Share Process (32) | Tcpip, bfe | C:\Windows\system32\svchost.exe -k NetworkServiceNetworkRestricted -p |
 
 ### Media Sharing / Portable Devices
 
 | Name | Description | Type | Dependencies | Command Line |
 | --- | --- | --- | --- | --- |
-| `WMPNetworkSvc` | Shares Windows Media Player libraries to other networked players and media devices using Universal Plug and Play | - | - | - |
+| `WMPNetworkSvc` | Shares Windows Media Player libraries to other networked players and media devices using Universal Plug and Play | Win32 Own Process (16) | http, WSearch | "C:\Program Files\Windows Media Player\wmpnetwk.exe" |
 | `WPDBusEnum` | Enforces group policy for removable mass-storage devices. Enables applications such as Windows Media Player and Image Import Wizard to transfer and synchronize content using removable mass-storage devices. | Win32 Share Process (32) | RpcSs | C:\Windows\system32\svchost.exe -k LocalSystemNetworkRestricted |
 
 ### BranchCache
@@ -557,11 +580,11 @@ The `EnableSuperfetch` value has no effect whenever this service is disabled, `E
 | --- | --- | --- | --- | --- |
 | `circlass` | Consumer IR Class Driver for eHome | Kernel Driver (1) | - | \SystemRoot\System32\drivers\circlass.sys |
 
-### iSCSI Driver
+### ISA Bridge Driver
 
 | Name | Description | Type | Dependencies | Command Line |
 | --- | --- | --- | --- | --- |
-| `msisadrv` | Disabling breaks laptop keyboards. | Kernel Driver (1) | - | System32\drivers\msisadrv.sys |
+| `msisadrv` | *Disabling breaks laptop keyboards, every device behind the bridge is gone (PS/2 keyboard and mouse, system timer, interrupt, DMA controller).* - ISA Driver of the PCI standard ISA bridge. | Kernel Driver (1) | - | System32\drivers\msisadrv.sys |
 
 ### NetBIOS Driver
 
@@ -613,7 +636,6 @@ The `EnableSuperfetch` value has no effect whenever this service is disabled, `E
 | --- | --- | --- | --- | --- |
 | `AppMgmt` | Processes installation, removal, and enumeration requests for software deployed through Group Policy. If the service is disabled, users will be unable to install, remove, or enumerate software deployed through Group Policy. If this service is disabled, any services that explicitly depend on it will fail to start. | Win32 Share Process (32) | - | C:\Windows\system32\svchost.exe -k netsvcs -p |
 | `AxInstSV` | Provides User Account Control validation for the installation of ActiveX controls from the Internet and enables management of ActiveX control installation based on Group Policy settings. This service is started on demand and if disabled the installation of ActiveX controls will behave according to default browser settings. | Win32 Share Process (32) | rpcss | C:\Windows\system32\svchost.exe -k AxInstSVGroup |
-| `BITS` | Transfers files in the background using idle network bandwidth. If the service is disabled, then any applications that depend on BITS, such as Windows Update or MSN Explorer, will be unable to automatically download programs and other information. | Win32 Share Process (32) | RpcSs | C:\Windows\System32\svchost.exe -k netsvcs -p |
 | `EntAppSvc` | Enables enterprise application management. | Win32 Share Process (32) | rpcss | C:\Windows\system32\svchost.exe -k appmodel -p |
 
 ### Network Authentication
@@ -621,7 +643,7 @@ The `EnableSuperfetch` value has no effect whenever this service is disabled, `E
 | Name | Description | Type | Dependencies | Command Line |
 | --- | --- | --- | --- | --- |
 | `dot3svc` | The Wired AutoConfig (DOT3SVC) service is responsible for performing IEEE 802.1X authentication on Ethernet interfaces. If your current wired network deployment enforces 802.1X authentication, the DOT3SVC service should be configured to run for establishing Layer 2 connectivity and/or providing access to network resources. Wired networks that do not enforce 802.1X authentication are unaffected by the DOT3SVC service. | Win32 Share Process (32) | RpcSs, Ndisuio, Eaphost | C:\Windows\system32\svchost.exe -k LocalSystemNetworkRestricted -p |
-| `EapHost` | The Extensible Authentication Protocol (EAP) service provides network authentication in such scenarios as 802.1x wired and wireless, VPN, and Network Access Protection (NAP). EAP also provides application programming interfaces (APIs) that are used by network access clients, including wireless and VPN clients, during the authentication process. If you disable this service, this computer is prevented from accessing networks that require EAP authentication. | Win32 Share Process (32) | RPCSS, KeyIso | C:\Windows\System32\svchost.exe -k netsvcs -p |
+| `EapHost` | The Extensible Authentication Protocol (EAP) service provides network authentication in such scenarios as 802.1x wired and wireless, VPN, and Network Access Protection (NAP). EAP also provides application programming interfaces (APIs) that are used by network access clients, including wireless and VPN clients, during the authentication process. If you disable this service, this computer is prevented from accessing networks that require EAP authentication. | Win32 Own Process (16) | RPCSS, KeyIso | C:\Windows\System32\svchost.exe -k netsvcs -p |
 
 ### Network Profile & Connectivity UX
 
@@ -629,7 +651,7 @@ The `EnableSuperfetch` value has no effect whenever this service is disabled, `E
 | --- | --- | --- | --- | --- |
 | `NcaSvc` | Provides DirectAccess status notification for UI components | Win32 Share Process (32) | BFE, dnscache, NSI, iphlpsvc | C:\Windows\System32\svchost.exe -k NetSvcs -p |
 | `NlaSvc` | Collects and stores configuration information for the network and notifies programs when this information is modified. If this service is stopped, configuration information might be unavailable. If this service is disabled, any services that explicitly depend on it will fail to start. | Win32 Share Process (32) | - | C:\Windows\System32\svchost.exe -k netprofm -p |
-| `Wcmsvc` | Makes automatic connect and disconnect decisions based on the network connectivity options currently available to the PC and enables management of network connectivity based on Group Policy settings. | Win32 Own Process (16) | RpcSs, NSI | C:\Windows\system32\svchost.exe -k LocalServiceNetworkRestricted -p |
+| `Wcmsvc` | Makes automatic connect and disconnect decisions based on the network connectivity options currently available to the PC and enables management of network connectivity based on Group Policy settings. | Win32 Own Process (16) | RpcSs, NSI, WinHttpAutoProxySvc | C:\Windows\system32\svchost.exe -k LocalServiceNetworkRestricted -p -s Wcmsvc |
 
 ### Enterprise Transaction & Storage
 
@@ -665,6 +687,7 @@ The `EnableSuperfetch` value has no effect whenever this service is disabled, `E
 | --- | --- | --- | --- | --- |
 | `wlpasvc` | This service provides profile management for subscriber identity modules | Win32 Share Process (32) | WwanSvc, RpcSs | C:\Windows\system32\svchost.exe -k LocalServiceNetworkRestricted -p |
 | `WwanSvc` | This service manages mobile broadband (GSM & CDMA) data card/embedded module adapters and connections by auto-configuring the networks. It is strongly recommended that this service be kept running for best user experience of mobile broadband devices. | Win32 Share Process (32) | RpcSs, NdisUio | C:\Windows\system32\svchost.exe -k LocalSystemNetworkRestricted -p |
+| `McmSvc` (25H2) | This service provides profile management for mobile connectivity modules | Win32 Own Process (16) | wlpasvc, wwansvc | C:\Windows\system32\svchost.exe -k McmSvc -p -s McmSvc |
 
 ### Miscellaneous
 
