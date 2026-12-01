@@ -131,6 +131,12 @@ The suboptions probably overlap the documentation. If so, you can open the [page
 | --- | --- | --- | --- | --- |
 | `whesvc` (25H2) | Monitors the device for a better user experience | Win32 Share Process (32) | RpcSs | C:\Windows\system32\svchost.exe -k whesvc -p |
 
+### AI Components
+
+| Name | Description | Type | Dependencies | Command Line |
+| --- | --- | --- | --- | --- |
+| `WSAIFabricSvc` (25H2) | Provides AI component services to apps and other Windows services. | Win32 Share Process (32) | RPCSS, BrokerInfrastructure, staterepository, appxsvc | %systemroot%\system32\svchost.exe -k WSAIFabricSvcGroup -p |
+
 ### Distributed Link Tracking
 
 | Name | Description | Type | Dependencies | Command Line |

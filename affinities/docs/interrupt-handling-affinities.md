@@ -28,13 +28,9 @@ Open the `.etl` in MXA, expand `CPU > ISRs and DPCs > Drivers` and drag the driv
 | `IrqPolicySpreadMessagesAcrossAllProcessors` | Different message-signaled interrupts are distributed across an optimal set of eligible processors, keeping track of NUMA topology issues, if possible. This requires MSI-X support on the device and platform. |
 | `IrqPolicyAllProcessorsInGroupWhenSteered` | The interrupt is subject to interrupt steering, and as such, the interrupt should be assigned to all processor IDTs as the target processor will be dynamically selected based on steering rules. |
 
-`AssignmentSetOverride` calculation:
-```powershell
-$cpus = @(8,9) # CPU 8 & 9
-$mask = 0
-$cpus | % { $mask = $mask -bor (1 -shl $_) }
-'{0:X16}' -f $mask # 0000000000000300
-```
+`IrqPolicyMachineDefault` (and missing `DevicePolicy`) gets the machine policy of `acpi.sys` (`IrqMachinePolicy`), `IrqPolicyAllCloseProcessors` by default, `IrqPolicyAllProcessorsInGroupWhenSteered` once interrupt steering is on, or the value of `IrqDefaultDevicePolicy`, which also keeps steering off. 
+
+`acpi.sys` reads `DevicePolicy` `5` & `6` of a line based device as `IrqPolicyMachineDefault`, and `IrqPolicySpecifiedProcessors` without a nonzero `AssignmentSetOverride` falls back to the machine policy too. For MSI `pci.sys` reads `DevicePolicy` by itself, with e.g. `5` each message of a device with several messages gets one processor of its own, round robin over NUMA nodes, a single message gets `IrqPolicyOneCloseProcessor` or the machine default when a `pci.sys` global is set ([PciGetMessagePolicy](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/pci/PciGetMessagePolicy.c), [PciGetMessageAffinityMask](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/pci/PciGetMessageAffinityMask.c)).
 
 ### IRQ Priorities
 
@@ -44,3 +40,5 @@ $cpus | % { $mask = $mask -bor (1 -shl $_) }
 | `IrqPriorityLow` | The device can tolerate high latency and should receive a lower IRQL than usual (3 or 4). |
 | `IrqPriorityNormal` | The device expects average latency. It receives the default IRQL associated with its interrupt vector (5 to 11). |
 | `IrqPriorityHigh` | The device requires as little latency as possible. It receives an elevated IRQL beyond its normal assignment (12). |
+
+`DevicePriority` is read and not used, `acpi.sys` reads it in [IrqPolicyGetDevicePolicy](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/acpi/IrqPolicyGetDevicePolicy.c) (missing = `IrqPriorityNormal`), but [ProcessorpFindIdtEntriesApic](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/acpi/ProcessorpFindIdtEntriesApic.c) overwrites the value before using it. 
