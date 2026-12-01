@@ -16,7 +16,7 @@ $ErrorActionPreference = 'SilentlyContinue'
 $ProgressPreference = 'SilentlyContinue'
 $nvhosts = "C:\Windows\System32\drivers\etc\hosts"
 $nvhostsb = "$nvhosts.noverse"
-if (!(Test-Path "$env:temp\Noverse.ico")) {iwr -uri "https://github.com/5Noxi/5Noxi/releases/download/Logo/Noverse.ico" -out "$env:temp\Noverse.ico"}
+if (!(Test-Path "$env:temp\Noverse.ico")) {try {iwr -uri "https://github.com/nohuto/nohuto/releases/download/Logo/Noverse.ico" -out "$env:temp\Noverse.ico"} catch {}}
 if (!(Test-Path $nvhosts)) {ni -Path $nvhosts -Force | Out-Null}
 
 $nvlists = @(
@@ -304,7 +304,7 @@ $nvmain = [Windows.Forms.Form]@{
     StartPosition = 'CenterScreen'
     BackColor = [Drawing.Color]::FromArgb(28, 28, 28)
     FormBorderStyle = 'Sizable'
-    Icon = [Drawing.Icon]::ExtractAssociatedIcon("$env:temp\Noverse.ico")
+    Icon = $(if (Test-Path "$env:temp\Noverse.ico") { [Drawing.Icon]::ExtractAssociatedIcon("$env:temp\Noverse.ico") } else { $null })
     Font = [Drawing.Font]::new('Segoe UI', 9, [Drawing.FontStyle]::Regular)
     MinimumSize = [Drawing.Size]::new(600, 200)
 }

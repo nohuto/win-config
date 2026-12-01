@@ -1,6 +1,6 @@
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public class WinAPI{[DllImport("user32.dll")]public static extern bool ShowWindow(IntPtr hWnd,int nCmdShow);}'
-if (!(Test-Path "$env:temp\Noverse.ico")) {iwr -uri "https://github.com/nohuto/nohuto/releases/download/Logo/Noverse.ico" -out "$env:temp\Noverse.ico"}
+if (!(Test-Path "$env:temp\Noverse.ico")) {try {iwr -uri "https://github.com/nohuto/nohuto/releases/download/Logo/Noverse.ico" -out "$env:temp\Noverse.ico"} catch {}}
 $gray = [Drawing.Color]::FromArgb(28, 28, 28)
 $white = [Drawing.Color]::White
 
@@ -16,7 +16,7 @@ function nvreglog {
         MaximizeBox = $false
         MinimizeBox = $false
         TopMost = $true
-        Icon = [System.Drawing.Icon]::ExtractAssociatedIcon("$env:temp\Noverse.ico")
+        Icon = $(if (Test-Path "$env:temp\Noverse.ico") { [System.Drawing.Icon]::ExtractAssociatedIcon("$env:temp\Noverse.ico") } else { $null })
     }
 
     $label = [Windows.Forms.Label]@{
@@ -48,7 +48,7 @@ $nvmain = [Windows.Forms.Form] @{
     Size = [Drawing.Size]::new(470, 240)
     StartPosition = 'CenterScreen'
     BackColor = $gray
-    Icon = [Drawing.Icon]::ExtractAssociatedIcon("$env:temp\Noverse.ico")
+    Icon = $(if (Test-Path "$env:temp\Noverse.ico") { [Drawing.Icon]::ExtractAssociatedIcon("$env:temp\Noverse.ico") } else { $null })
 }
 
 $labelh = [Windows.Forms.Label] @{

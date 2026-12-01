@@ -10,7 +10,7 @@ $ProgressPreference = 'SilentlyContinue'
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public class WinAPI{[DllImport("user32.dll")]public static extern bool ShowWindow(IntPtr hWnd,int nCmdShow);}'
-if (!(Test-Path "$env:temp\Noverse.ico")) {iwr -uri "https://github.com/nohuto/nohuto/releases/download/Logo/Noverse.ico" -out "$env:temp\Noverse.ico"}
+if (!(Test-Path "$env:temp\Noverse.ico")) {try {iwr -uri "https://github.com/nohuto/nohuto/releases/download/Logo/Noverse.ico" -out "$env:temp\Noverse.ico"} catch {}}
 
 $sessionmanager = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager'
 $segmentheapkey = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Segment Heap'
@@ -439,7 +439,7 @@ $nvmain = [Windows.Forms.Form]@{
     FormBorderStyle = 'Sizable'
     Font = [Drawing.Font]::new('Segoe UI', 9, [Drawing.FontStyle]::Regular)
     MinimumSize = [Drawing.Size]::new(1080, 650)
-    Icon = [System.Drawing.Icon]::ExtractAssociatedIcon("$env:temp\Noverse.ico")
+    Icon = $(if (Test-Path "$env:temp\Noverse.ico") { [System.Drawing.Icon]::ExtractAssociatedIcon("$env:temp\Noverse.ico") } else { $null })
 }
 
 $globalpanel = new-panel 5 5 360 60 'Global Segment Heap'

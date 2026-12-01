@@ -6,6 +6,8 @@ I personally recommend using only the main option. This includes disabling telem
 
 You can dump all kind of information (including information like type, required privileges, failure actions, triggers, thread/handle count, KM/UM time etc. which the normal `services.msc` or any other programs won't show) using my [dumpServicesDrivers.ps1](https://github.com/nohuto/win-config/blob/main/system/assets/scripts/dumpServicesDrivers.ps1) script (which I also used for creating the tables below, see [services.txt](https://github.com/nohuto/win-config/blob/main/system/assets/reference/services.txt)/[drivers.txt](https://github.com/nohuto/win-config/blob/main/system/assets/reference/drivers.txt)), I've commented out some fields by default, edit the file if you want to see them.
 
+Rows with type `User Service (96)` are templates, means at each sign in Windows creates an instance from them (`<name>_<luid>`) and copies the templates `Start` value into it, so changes apply only after the next sign in.
+
 The suboptions probably overlap the documentation. If so, you can open the [page on my website](https://noverse.dev/docs/win-config/system/disable-services-drivers/) instead.
 
 ### Activity Moderation
@@ -379,10 +381,15 @@ The `EnableSuperfetch` value has no effect whenever this service is disabled, `E
 | `DiagTrack` | The Connected User Experiences and Telemetry service enables features that support in-application and connected user experiences. Additionally, this service manages the event driven collection and transmission of diagnostic and usage information (used to improve the experience and quality of the Windows Platform) when the diagnostics and usage privacy option settings are enabled under Feedback and Diagnostics. | Win32 Own Process (16) | RpcSs | C:\Windows\System32\svchost.exe -k utcsvc -p |
 | `dmwappushservice` | Routes Wireless Application Protocol (WAP) Push messages received by the device and synchronizes Device Management sessions | Win32 Share Process (32) | rpcss | C:\Windows\system32\svchost.exe -k netsvcs -p |
 | `Ndu` | This service provides network data usage monitoring functionality, disabling breaks e.g. the Send/Reveice graphcs in task manager, use System Informer anyways which will continue to show the graph | Kernel Driver (1) | tcpip | system32\drivers\Ndu.sys |
-| `DusmSvc` | Network data usage, data limit, restrict background data, metered networks. | Win32 Own Process (16) | RpcSs | C:\Windows\System32\svchost.exe -k LocalServiceNetworkRestricted -p |
 | `InventorySvc` | This service performs background system inventory, compatibility appraisal, and maintenance used by numerous system components. | Win32 Share Process (32) | RpcSs | C:\Windows\system32\svchost.exe -k InvSvcGroup -p |
 | `PcaSvc` | This service provides support for the Program Compatibility Assistant (PCA). PCA monitors programs installed and run by the user and detects known compatibility problems. If this service is stopped, PCA will not function properly. | Win32 Share Process (32) | RpcSs | C:\Windows\system32\svchost.exe -k LocalSystemNetworkRestricted -p |
 | `wuqisvc` | A Microsoft service producing summary facts and insights related to usage and quality of experience. Facts are used to automate on-device self-healing and other optional workflows, such as Personalized offers. | Win32 Share Process (32) | RpcSs | C:\Windows\system32\svchost.exe -k WuqiSvcGroup -p |
+
+### Data Usage
+
+| Name | Description | Type | Dependencies | Command Line |
+| --- | --- | --- | --- | --- |
+| `DusmSvc` | *Disabling makes the Settings home page show "Not connected, Offline" although network works.* - Network data usage, data limit, restrict background data, metered networks. | Win32 Own Process (16) | RpcSs | C:\Windows\System32\svchost.exe -k LocalServiceNetworkRestricted -p |
 
 ### Themes
 
