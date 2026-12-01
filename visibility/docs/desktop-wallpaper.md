@@ -216,40 +216,38 @@ Note that the policy which is used to apply it locks the background, `Windows De
 
 `shell32` reencodes an image when you set it as desktop background (`TranscodeImage`), PNG stays a lossless PNG, every other format is saved as JPEG with the quality from `JPEGImportQuality` (this option has wallpapers in PNG format so this won't do anything for them).
 
-### [TranscodeImage](https://github.com/nohuto/win-config/blob/main/system/assets/pseudocode/jpeg-TranscodeImage.c)
+### [TranscodeImage](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/shell32/-TranscodeImage@@YAJPEAUIShellItem@@_NPEAUIStream@@PEAI31PEAM@Z.c)
 
 ```c
-// TranscodeImage (shell32)
+// TranscodeImage (shell32, 25H2)
 
-if ( ((int (__fastcall *)(struct IWICBitmapDecoder *, __int128 *))v48->lpVtbl->GetContainerFormat)(v48, &v64) >= 0
-  && (unsigned __int8)_(&v64, &GUID_ContainerFormatPng) )
+if ( ((int (__fastcall *)(struct IWICBitmapDecoder *, __int128 *))v46->lpVtbl->GetContainerFormat)(v46, &v62) >= 0
+  && _(&v62, &GUID_ContainerFormatPng) )
 {
   v10 = 1; // PNG source
 }
 
-v29 = &GUID_ContainerFormatPng;
+v27 = &GUID_ContainerFormatPng;
 if ( !v10 )
-  v29 = &GUID_ContainerFormatJpeg; // every other source is saved as JPEG
+  v27 = &GUID_ContainerFormatJpeg; // every other source is saved as JPEG
 
-v30 = *(float *)&dword_180735394; // 0 until first read, then cached quality
-if ( *(float *)&dword_180735394 == 0.0 )
+if ( v10 )
+  goto LABEL_127; // PNG skips quality setting
+v29 = *(float *)&dword_1807647A4; // 0 until first read, then cached quality
+if ( *(float *)&dword_1807647A4 == 0.0 )
 {
   LODWORD(ppIDst) = 0;
-  if ( (int)SHRegGetDWORD(
-              HKEY_CURRENT_USER,
-              L"Control Panel\\Desktop",
-              L"JPEGImportQuality",
-              (unsigned int *)&ppIDst) < 0 )
+  if ( SHRegGetDWORD(HKEY_CURRENT_USER, L"Control Panel\\Desktop", L"JPEGImportQuality", (unsigned int *)&ppIDst) < 0 )
   {
-    v30 = FLOAT_85_0;
+    v29 = FLOAT_85_0;
   }
   else
   {
-    v30 = fmaxf((float)(int)ppIDst, 60.0);
-    if ( v30 > 100.0 )
-      v30 = FLOAT_100_0;
+    v29 = fmaxf((float)(int)ppIDst, 60.0);
+    if ( v29 > 100.0 )
+      v29 = FLOAT_100_0;
   }
-  dword_180735394 = LODWORD(v30);
+  dword_1807647A4 = LODWORD(v29);
 }
 ```
 

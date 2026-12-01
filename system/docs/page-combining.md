@@ -44,6 +44,9 @@ See '[Kernel Values](https://noverse.dev/docs/win-config/system/kernel-values/#r
 ```c
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management";
     "DisablePageCombining" = 0;
+
+"HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Superfetch";
+    "CombineOptions" = 0; // REG_DWORD, read by sysmain (PfsCombineContextStart), bit 0 = no user presence wait (otherwise PfsCombineProcess doesnt combine while GUID_GLOBAL_USER_PRESENCE shows user as present)
 ```
 
 That value is read from the `Memory Management` registry key into `nt!MmRegistryState+0x8` and read by `MiCombineIdenticalPages`, if bit 0 is set, the combine request returns [`STATUS_NOT_SUPPORTED`](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-erref/596a1078-e883-4972-9bbc-49e60bebca55) (not used by MMAgent obviously).

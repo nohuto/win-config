@@ -166,7 +166,7 @@ Related to [PCIe advanced error reporting](https://learn.microsoft.com/en-us/win
 ```
 Default is `0`, non zero would enable the behaviour? The value doesn't exist by default.
 
-- [privacy/assets/pseudocode | wer-PciGetSystemWideHackFlagsFromRegistry.c](https://github.com/nohuto/win-config/blob/main/privacy/assets/pseudocode/wer-PciGetSystemWideHackFlagsFromRegistry.c)
+- [decompiled-pseudocode | PciGetSystemWideHackFlagsFromRegistry](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/pci/PciGetSystemWideHackFlagsFromRegistry.c)
 
 ```
 \Registry\Machine\SYSTEM\ControlSet001\Control\StorPort : TelemetryErrorDataEnabled

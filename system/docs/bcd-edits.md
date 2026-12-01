@@ -134,7 +134,7 @@ And obviously the descriptions are often copied (from the mentioned sources abov
     "\\16000072"; "Element" = 01; // REG_BINARY, nokeyboard = true, false = 00
     "\\1600006C"; "Element" = 01; // REG_BINARY, bootuxdisabled = true, false = 00 - This setting disables the progress bar and default Windows logo. If a custom text string has been defined, it is also disabled by this setting.
     "\\16000069"; "Element" = 00; // REG_BINARY, nobootuxprogress, true = 01 hides the loading circle (bootmgr skips BmUpdateProgress, FwpConfigureBcdOptions sets display flag 0x40000), part of bootuxdisabled (see image at the bottom)
-    "\\16000068"; "Element" = 00; // REG_BINARY, true = 01 sets display flag 0x100 (FwpConfigureBcdOptions), part of bootuxdisabled
+    "\\16000068"; "Element" = 00; // REG_BINARY, nobootuxtext, true = 01 hides the boot UX text (BCDE_LIBRARY_TYPE_BOOTUX_TEXT_DISABLE, FwpConfigureBcdOptions sets display flag 0x100), part of bootuxdisabled
     "\\16000067"; "Element" = 00; // REG_BINARY, true = 01 hides the Windows logo (FwpConfigureBcdOptions, display flag 0x200), part of bootuxdisabled (see image at the bottom)
     "\\16000060"; "Element" = 01; // REG_BINARY, isolatedcontext = true, false = 00 - Do not modify this setting. If this setting is removed from a Windows 8 installation, it will not boot. If this setting is added to a Windows 7 installation, it will not boot. - This setting is used to differentiate between the Windows 7 and Windows 8 implementations of UEFI.
     "\\16000054"; "Element" = 01; // REG_BINARY, highestmode = true, false = 00 - Forces highest available graphics resolution at boot. This value can only be used on UEFI systems.
@@ -292,7 +292,7 @@ And obviously the descriptions are often copied (from the mentioned sources abov
 ```c
 "HKLM\\BCD00000000\\Objects\\{globalsettings}\\Elements";
     "\\16000069"; "Element" = 00; // REG_BINARY, nobootuxprogress, true = 01 hides the loading circle (bootmgr skips BmUpdateProgress, FwpConfigureBcdOptions sets display flag 0x40000), part of bootuxdisabled
-    "\\16000068"; "Element" = 00; // REG_BINARY, true = 01 sets display flag 0x100 (FwpConfigureBcdOptions), part of bootuxdisabled
+    "\\16000068"; "Element" = 00; // REG_BINARY, nobootuxtext, true = 01 hides the boot UX text (BCDE_LIBRARY_TYPE_BOOTUX_TEXT_DISABLE, FwpConfigureBcdOptions sets display flag 0x100), part of bootuxdisabled
     "\\16000067"; "Element" = 00; // REG_BINARY, true = 01 hides the Windows logo (FwpConfigureBcdOptions, display flag 0x200), part of bootuxdisabled
     "\\14000006"; "Element" = {dbgsettings};{emssettings};{badmemory}; // REG_MULTI_SZ, inherit = {dbgsettings}, {emssettings}, {badmemory} - List of BCD objects from which the current object should inherit elements.
 ```

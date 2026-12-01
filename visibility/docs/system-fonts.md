@@ -76,17 +76,17 @@ Revert the changes:
 Edit text sizes via [`TextScaleFactor`](https://learn.microsoft.com/en-us/uwp/api/windows.ui.viewmanagement.uisettings.textscalefactor?view=winrt-26100#windows-ui-viewmanagement-uisettings-textscalefactor), valid ranges are `100-225` (DWORD).
 
 ```c
-// anonymous_namespace_::TextScaleDialogTemplate (shell32.dll)
+// anonymous_namespace_::TextScaleDialogTemplate (shell32, 25H2)
 
-  v10 = 0;
-  if ( (int)SHRegGetDWORD(HKEY_CURRENT_USER, L"Software\\Microsoft\\Accessibility", L"TextScaleFactor", &v10) < 0
-    || (v6 = v10, v10 - 101 > 0x7C) ) // valid range: [101, 225] -> v10 - 101 > 124  -> v10 > 225
-  {
-    v6 = 100LL; // fallback to 100 if missing or out of range (<100 / >225)
-  }
+v10 = 0;
+if ( SHRegGetDWORD(HKEY_CURRENT_USER, L"Software\\Microsoft\\Accessibility", L"TextScaleFactor", &v10) < 0
+  || (v6 = v10, v10 - 101 > 0x7C) )
+{
+  v6 = 100; // fallback to 100 if missing or out of range (<100 / >225)
+}
 ```
 
-- [visibility/assets/pseudocode | textsize-TextScaleDialogTemplate.c](https://github.com/nohuto/win-config/blob/main/visibility/assets/pseudocode/textsize-TextScaleDialogTemplate.c)
+- [decompiled-pseudocode | anonymous_namespace_::TextScaleDialogTemplate](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/shell32/_anonymous_namespace_--TextScaleDialogTemplate.c)
 
 Applying changes via `Accessibility > Text size`:
 ```c
@@ -97,7 +97,7 @@ HKCU\Software\Microsoft\Accessibility\TextScaleFactor    Type: REG_DWORD, Length
 HKCU\Software\Microsoft\Accessibility\TextScaleFactor    Type: REG_DWORD, Length: 4, Data: 225
 ```
 
-Depending on the selected size, `CaptionFont`, `SmCaptionFont`, `MenuFont`, `StatusFont`, `MessageFont`, `IconFont` (located in `HKCU\Control Panel\Desktop\WindowMetrics`) will also change. Not every % increase will edit them, I may add exact data soon. Example of `100%`/`225%`:
+Depending on the selected size, `CaptionFont`, `SmCaptionFont`, `MenuFont`, `StatusFont`, `MessageFont`, `IconFont` (`HKCU\Control Panel\Desktop\WindowMetrics`) will also change. Not every % increase will edit them, I may add exact data soon. Example of `100%`/`225%`:
 
 ```c
 // 100%

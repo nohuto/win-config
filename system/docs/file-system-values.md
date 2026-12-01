@@ -25,7 +25,7 @@ This list isn't complete yet, see [FileSystem](https://github.com/nohuto/regkit/
 | `SymlinkXToXEvaluation` | 0 = x->x symlinks not followed, 1 = resolved (X = Local/Remote). Symlinksare shortcuts or references that point to a file or folder in another location, like a portal. They're not duplicates, just pointers. File at: `C:\Projects\Game\assets\logo.png`, Symlink: `C:\Users\YourName\Desktop\logo.png`. |
 | `Win31FileSystem` | 0 = standard modern FAT behavior (long filenames, richer timestamps), 1 = legacy Windows 3.1 - compatible mode with stricter 8.3 naming and older timestamp semantics. |
 
-- [system/assets/pseudocode | filesystem-NtfsUpdateDynamicRegistrySettings.c](https://github.com/nohuto/win-config/blob/main/system/assets/pseudocode/filesystem-NtfsUpdateDynamicRegistrySettings.c)
+- [decompiled-pseudocode | NtfsUpdateDynamicRegistrySettings](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntfs/NtfsUpdateDynamicRegistrySettings.c)
 
 ## [Windows Policies](https://noverse.dev/policies)
 

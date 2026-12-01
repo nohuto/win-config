@@ -158,9 +158,13 @@ See links below for reference.
     "TaskbarAppsVisibleInTabletMode" = ?; // REG_DWORD, "Hide app icons on the taskbar" in tablet mode
 ```
 
-- [peripheral/assets/pseudocode | touch-twinui.c](https://github.com/nohuto/win-config/blob/main/peripheral/assets/pseudocode/touch-twinui.c)
+- [decompiled-pseudocode | TabletModeController::RuntimeClassInitialize](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/twinui/-RuntimeClassInitialize@TabletModeController@@QEAAJXZ.c)
+- [decompiled-pseudocode | TabletModeController::IsAllowedModeSwitch](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/twinui/-IsAllowedModeSwitch@TabletModeController@@AEBA_NW4_TABLETMODESTATE@@@Z.c)
+- [decompiled-pseudocode | TabletModeController::SetModeInternal](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/twinui/-SetModeInternal@TabletModeController@@AEAAJW4_TABLETMODESTATE@@W4_TMCTRIGGER@@@Z.c)
+- [decompiled-pseudocode | TabletModeController::SaveMode](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/twinui/-SaveMode@TabletModeController@@AEAAXW4_TABLETMODESTATE@@@Z.c)
+- [decompiled-pseudocode | COverrideScaling::RuntimeClassInitialize](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/twinui/-RuntimeClassInitialize@COverrideScaling@@QEAAJXZ.c)
 - [decompiled-pseudocode | InitializeInputSettingsGlobals](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/win32kbase/-InitializeInputSettingsGlobals@@YAJXZ.c)
-- [peripheral/assets/pseudocode | touch-IsTouchDisabled.c](https://github.com/nohuto/win-config/blob/main/peripheral/assets/pseudocode/touch-IsTouchDisabled.c)
+- [decompiled-pseudocode | IsTouchDisabled](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/TabSvc/-IsTouchDisabled@@YA_NXZ.c)
 
 
 ### Touch Keyboard Values
