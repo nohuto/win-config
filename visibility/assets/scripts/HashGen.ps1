@@ -1,16 +1,7 @@
-#    Hash Generator - https://github.com/nohuto/win-config/blob/main/visibility/assets/scripts/HashGen.ps1
-#    Copyright (C) 2026 Noverse, Nohuto
+# (C) 2026 nohuto (Noverse)
 #
-#    This program is proprietary software: you may not copy, redistribute, or modify
-#    it in any way without prior written permission from Noverse.
-#
-#    Unauthorized use, modification, or distribution of this program is prohibited 
-#    and will be pursued under applicable law. This software is provided "as is," 
-#    without warranty of any kind, express or implied, including but not limited to 
-#    the warranties of merchantability, fitness for a particular purpose, and 
-#    non-infringement.
-#
-#    For permissions or inquiries, contact: https://discord.noverse.dev
+# This PS is a part of the WinConfig documentation
+# https://noverse.dev
 
 param(
     [string]$nvstringin,

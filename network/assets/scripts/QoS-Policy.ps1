@@ -1,3 +1,8 @@
+# (C) 2026 nohuto (Noverse)
+#
+# This PS is a part of the WinConfig documentation
+# https://noverse.dev
+
 $Host.UI.RawUI.BackgroundColor = "Black"
 cls
 do {

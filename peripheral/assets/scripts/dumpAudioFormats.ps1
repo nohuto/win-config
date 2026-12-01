@@ -1,6 +1,7 @@
-# (C) 2026 Noverse (nohuto)
-# https://github.com/nohuto
-# https://discord.noverse.dev
+# (C) 2026 nohuto (Noverse)
+#
+# This PS is a part of the WinConfig documentation
+# https://noverse.dev
 
 $base = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio'
 $values = @(

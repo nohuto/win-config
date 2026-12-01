@@ -1,10 +1,11 @@
+# This PS is a part of the WinConfig documentation
+
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public class WinAPI{[DllImport("user32.dll")]public static extern bool ShowWindow(IntPtr hWnd,int nCmdShow);}'
 if (!(Test-Path "$env:temp\Noverse.ico")) {try {iwr -uri "https://github.com/nohuto/nohuto/releases/download/Logo/Noverse.ico" -out "$env:temp\Noverse.ico"} catch {}}
 $gray = [Drawing.Color]::FromArgb(28, 28, 28)
 $white = [Drawing.Color]::White
 
-# Authored by Nohuto
 function nvreglog {
     param ([string]$title,[string]$message,[string]$type = "info")
     $form = [Windows.Forms.Form]@{

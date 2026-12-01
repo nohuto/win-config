@@ -1,6 +1,7 @@
-# (C) 2026 Noverse.
-# https://github.com/nohuto
-# https://discord.noverse.dev
+# (C) 2026 nohuto (Noverse)
+#
+# This PS is a part of the WinConfig documentation
+# https://noverse.dev
 
 param([switch]$nohideconsole)
 

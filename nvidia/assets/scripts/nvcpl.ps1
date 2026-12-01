@@ -1,4 +1,8 @@
-# https://discord.noverse.dev
+# (C) 2026 nohuto (Noverse)
+#
+# This PS is a part of the WinConfig documentation
+# https://noverse.dev
+
 $ErrorActionPreference = "silentlycontinue"
 Set-Service -Name "NVDisplay.ContainerLocalSystem" -StartupType Disabled
 spsv -Name "NVDisplay.ContainerLocalSystem" -Force

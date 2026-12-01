@@ -1,7 +1,7 @@
-# (C) 2026 Noverse.
+# (C) 2026 nohuto (Noverse)
+#
 # This PS is a part of the WinConfig documentation
-# https://github.com/nohuto
-# https://discord.noverse.dev
+# https://noverse.dev
 
 Add-Type -TypeDefinition @'
 using System;

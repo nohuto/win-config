@@ -1,7 +1,7 @@
+# (C) 2026 nohuto (Noverse)
+#
 # This PS is a part of the WinConfig documentation
-# https://noverse.dev/docs/win-config/security/windows-firewall
-# https://github.com/nohuto
-# https://discord.noverse.dev
+# https://noverse.dev
 
 [CmdletBinding(SupportsShouldProcess, PositionalBinding = $false)]
 param([switch]$a, [switch]$r, [switch]$o, [string]$g, [Parameter(ValueFromRemainingArguments = $true)][string[]]$arguments)
