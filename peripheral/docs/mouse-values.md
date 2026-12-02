@@ -4,6 +4,9 @@
 
 By default, raw mouse throttling is enabled with `RawMouseThrottleDuration = 8`, which means `~125Hz` for throttled background raw mouse listeners. It's not forced by default (`RawMouseThrottleForced = 0`), so mouse raw input listeners that register with `usUsagePage = 1`, `usUsage = 2` ([0x02, Mouse, HID_USAGE_GENERIC_MOUSE](https://learn.microsoft.com/en-us/windows-hardware/drivers/hid/hid-usages#usage-id)), and include `dwFlags = 0x8000` with `256` or `0x1000` can bypass background throttling.
 
+> [!NOTE]
+> That throttle is part of win32ks raw input (`WM_INPUT`), means it applies to every mouse, but only to background raw input listeners. E.g. the freground windows raw input, or apps that read the HID device themselves aren't throttled.
+
 ### Defaults / Ranges
 
 All four values (exist since W11 22H2) are stored as small records on [`CMouseSensor`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kbase/--0CMouseSensor@@IEAA@XZ.c) (name, current value, minimum, maximum).
@@ -254,6 +257,8 @@ It's recommended to change the pointer speed via `Bluetooth & devices > Mouse`, 
 "HKCU\\Control Panel\\Cursors";
     "CursorDeadzoneJumpingSetting" = 1; // REG_DWORD, 1 = pointer jumps over the seam of misaligned displays, 0 = stops at the edge (W11)
 ```
+
+`MouseSensitivity`, `MouseSpeed`, `MouseThreshold1`/`MouseThreshold2` and the `SmoothMouse*Curve` values are win32k's pointer ballistics ([`ApplyAccelerationToDelta`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/win32kbase/-ApplyAccelerationToDelta@CMouseProcessor@@AEAAXJJUtagPOINT@@_NPEAU_SUBPIXELS@@PEAJ3@Z.c)). They change the cursor and `WM_MOUSEMOVE` for every relative mouse, raw input keeps the device's counts: "*WM_INPUT has no ballistics applied to its data*" (Microsoft, [Taking Advantage of High-Definition Mouse Movement](https://learn.microsoft.com/en-us/windows/win32/dxtecharts/taking-advantage-of-high-dpi-mouse-movement)). Games that read raw input ignore them.
 
 `ActiveWindowTracking`, `Beep`, `ExtendedSounds` also are in `HKCU\Control Panel\Mouse` but nothing reads them.
 

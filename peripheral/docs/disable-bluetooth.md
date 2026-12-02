@@ -1,5 +1,7 @@
 # Disable Bluetooth
 
+Bluetooth mice/keyboards & controllers won't work anymore.
+
 Policy CSP - [Connectivity](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-connectivity#allowbluetooth) & [Bluetooth](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-bluetooth#allowprepairing).
 
 ### AllowBluetooth

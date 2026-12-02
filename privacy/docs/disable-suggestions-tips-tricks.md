@@ -110,7 +110,8 @@ All in `HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager`:
 | `SoftLandingEnabled` | Windows tips, CDM app (`ContentDeliveryManager.Background.dll`) reads it in `WindowsTipSubscriptionActivationHelper::IsSoftLandingSettingsEnabled` before it enables the `WindowsTip` subscription, missing = on |
 | `SystemPaneSuggestionsEnabled` | Start suggestions, `StartSuggestionsSubscriptionActivationHelper::IsStartSuggestionSettingsEnabled` reads it before it enables the `StartSuggestions` subscription, missing = on |
 | `FeatureManagementEnabled` | `FeatureManagementPlacement::IsFeatureManagementEnabled` only reads it for accounts in a `.MICROSOFT.COM` domain ([`IsAnyMicrosoftDomainAccount`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ContentDeliveryManager-Utilities/-IsAnyMicrosoftDomainAccount@Policy@CreativeFramework@@YA_NXZ.c)) |
-| `OemPreInstalledAppsEnabled`, `PreInstalledAppsEnabled`, `PreInstalledAppsEverEnabled`, `SilentInstalledAppsEnabled` | These don't seem to exist on 23H2 |
+| `PreInstalledAppsEnabled`, `PreInstalledAppsEverEnabled` | Preinstalled Start apps, `PreInstalledAppsHelpers::IsPreInstalledAppsEnabled` (`StartTileData.dll`) reads `PreInstalledAppsEnabled`, if that is 0 also `PreInstalledAppsEverEnabled`, and writes `PreInstalledAppsEverEnabled` itself |
+| `OemPreInstalledAppsEnabled` | - |
 
 ### Windows Spotlight
 

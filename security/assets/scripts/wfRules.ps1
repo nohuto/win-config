@@ -59,6 +59,17 @@ $disableExistingRulePatterns = @(
   @{ Pattern = 'Windows Feature Experience Pack'; Direction = @('Inbound', 'Outbound') }
 )
 
+$keepExistingRuleNames = @(
+  'CoreNet-DHCP-In',
+  'CoreNet-DHCPV6-In',
+  'CoreNet-ICMP4-DUFRAG-In',
+  'CoreNet-ICMP6-DU-In',
+  'CoreNet-ICMP6-NDA-In',
+  'CoreNet-ICMP6-NDS-In',
+  'CoreNet-ICMP6-PTB-In',
+  'CoreNet-ICMP6-RA-In'
+)
+
 # Parameters:
 
 # DisplayName: rule name
@@ -175,6 +186,7 @@ function test-rulepattern {
 function test-rulematchesdisablepattern {
   param([Parameter(Mandatory)][object]$rule)
 
+  if ($keepExistingRuleNames -contains $rule.Name) { return $false }
   foreach ($pattern in $disableExistingRulePatterns) {
     if (test-rulepattern -rule $rule -pattern $pattern) { return $true }
   }
