@@ -227,4 +227,4 @@ HKLM\System\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\{p
 
 E.g. package installs (Microsoft Store, UWP updates, winget MSIX packages) would fail with `0x80073D0A`, "The package could not be installed because the Windows Firewall service is not running" (`ERROR_INSTALL_FIREWALL_SERVICE_NOT_RUNNING` in `winerror.h`).
 
-Means rather turn the profiles off (additional note, turning all profiles off causes `IKEEXT` (IKE and AuthIP IPsec Keying Modules) to go from from 'Manual' to 'Automatic').
+Means rather turn the profiles off (additional note, turning all profiles off causes `IKEEXT` (IKE and AuthIP IPsec Keying Modules) to go from 'Manual' to 'Automatic').
