@@ -38,3 +38,7 @@ All other OneDrive related policies are used in `Windows_6_3only - Windows Serve
 | [Prevent the usage of OneDrive for file storage](https://noverse.dev/policies?p=SkyDrive*PreventOnedriveFileSync) | `HKLM\Software\Policies\Microsoft\Windows\OneDrive` | `DisableFileSyncNGSC` |
 | [Prevent OneDrive from generating network traffic until the user signs in to OneDrive](https://noverse.dev/policies?p=SkyDrive*PreventNetworkTrafficPreUserSignIn) | `HKLM\SOFTWARE\Microsoft\OneDrive` | `PreventNetworkTrafficPreUserSignIn` |
 
+
+Whenever `DisableFileSyncNGSC` gets set, `OneDrive.exe` deletes its navigation pane registration at its next start (sign-in), both `HKCU\Software\Classes\CLSID\{018D5C66-4533-4307-9B53-224DE2ED1FE6}` keys (also `Wow6432Node`) with every subkey and `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Desktop\NameSpace\{018D5C66-4533-4307-9B53-224DE2ED1FE6}`. 
+
+Removing it doesn't register it again.

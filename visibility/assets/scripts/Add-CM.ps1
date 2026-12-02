@@ -2,7 +2,7 @@ $ErrorActionPreference = "Stop"
 
 $nvfolder = Join-Path $env:LOCALAPPDATA "Noverse"
 $gen = Join-Path $nvfolder "hashGen.ps1"
-$repoLocal = if ($PSScriptRoot) { Join-Path $PSScriptRoot "hashGen.ps1" } else { $null }
+$repoLocal = if ($PSScriptRoot) { [IO.Path]::Combine($PSScriptRoot, "hashGen.ps1") } else { $null }
 if (!(Test-Path -LiteralPath $nvfolder)) { New-Item -ItemType Directory -Path $nvfolder -Force | Out-Null }
 
 if ($repoLocal -and (Test-Path -LiteralPath $repoLocal) -and ((Resolve-Path -LiteralPath $repoLocal).ProviderPath -ne $gen)) {
