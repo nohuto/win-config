@@ -4,8 +4,7 @@
 
 By default, raw mouse throttling is enabled with `RawMouseThrottleDuration = 8`, which means `~125Hz` for throttled background raw mouse listeners. It's not forced by default (`RawMouseThrottleForced = 0`), so mouse raw input listeners that register with `usUsagePage = 1`, `usUsage = 2` ([0x02, Mouse, HID_USAGE_GENERIC_MOUSE](https://learn.microsoft.com/en-us/windows-hardware/drivers/hid/hid-usages#usage-id)), and include `dwFlags = 0x8000` with `256` or `0x1000` can bypass background throttling.
 
-> [!NOTE]
-> That throttle is part of win32ks raw input (`WM_INPUT`), means it applies to every mouse, but only to background raw input listeners. E.g. the freground windows raw input, or apps that read the HID device themselves aren't throttled.
+Note that this throttle is part of win32ks raw input (`WM_INPUT`), means it applies to every mouse, but only to background raw input listeners, e.g. the freground windows raw input, or apps that read the HID device themselves aren't throttled.
 
 ### Defaults / Ranges
 
