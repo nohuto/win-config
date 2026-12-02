@@ -176,7 +176,7 @@ try {
     if ($removetientry) { $command += ' -removetientry' }
     if ($command.Length -gt 260) { throw 'The RunOnce command exceeds the length limit' }
 
-    $null = New-Item -Path $runonce -Force
+    if (!(Test-Path -LiteralPath $runonce)) { $null = New-Item -Path $runonce -Force }
     Set-ItemProperty -LiteralPath $runonce -Name $runoncename -Value $command
     $null = invokeChecked $bcdedit @('/bootsequence', $bootid, '/addfirst')
 

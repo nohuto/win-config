@@ -7,7 +7,7 @@ See the configured startup sessions in `Performance Monitor > Data Collector Set
 | Session | Owner |
 | --- | --- |
 | `DiagLog` | Diagnostic Policy Service (`dps.dll`, diagnosticinfrastructure-settings manifest) |
-| `Diagtrack-Listener` | Connected User Experiences and Telemetry (`diagtrack.dll`) |
+| `Diagtrack-Listener` | Connected User Experiences and Telemetry (`diagtrack.dll`), `DiagTrack` would rewrite the session (`Start` = 1 + its 226 provider entries), which is why this gets disabled in the '*General Telemetry*' option |
 | `FilterMgr-Logger` | no 23H2 manifest/binary includes it, but a January 2026 kernel debugger list of running sessions ([ThreatIntelligenceConsumer](https://github.com/preludeorg/ThreatIntelligenceConsumer) shows it |
 | `LwtNetLog` | NDIS lightweight trace, `netsh wlan show wlanreport` reads it (`wlancfg.dll`) |
 | `NetCore` | Windows Connection Manager self-host trace (wcm-selfhost manifest) with the Network Location Awareness, Network Profile Manager, NetworkConnectivityStatus and SruMon providers, no binary opens `NetCore.etl` |

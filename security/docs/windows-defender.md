@@ -18,6 +18,8 @@ So run it before `Disabled`, otherwise the `Start` writes fail.
 
 ## Privacy Preset (`Configured`)
 
+Disable *Tamper Protection first (`Windows Security > Virus & threat protection > Manage settings`), aAS Defender other denies some writes.
+
 Keeps Defender enabled and turns off the privacy sensitive parts (cloud, reporting):
 - Defender core AV enabled
 - Real-time / on-access / IOAV / behavior monitoring enabled
