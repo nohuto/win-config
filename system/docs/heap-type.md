@@ -1,6 +1,6 @@
 # Heap Type
 
-> *A heap is a memory management structure inside a process thats used for dynamic allocation. When code requests memory through APIs such as [`HeapAlloc()`](https://learn.microsoft.com/en-us/windows/win32/api/heapapi/nf-heapapi-heapalloc) / [`RtlAllocateHeap()`](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/nf-ntifs-rtlallocateheap), the heap manager finds or creates a block inside the process address space and returns a pointer to it. When the code calls [`HeapFree()`](https://learn.microsoft.com/en-us/windows/win32/api/heapapi/nf-heapapi-heapfree) / [`RtlFreeHeap()`](https://learn.microsoft.com/en-us/windows/win32/devnotes/rtlfreeheap), that block is returned to the heaps internal free space so it can be reused.*
+> "*A heap is a memory management structure inside a process thats used for dynamic allocation. When code requests memory through APIs such as [`HeapAlloc()`](https://learn.microsoft.com/en-us/windows/win32/api/heapapi/nf-heapapi-heapalloc) / [`RtlAllocateHeap()`](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/nf-ntifs-rtlallocateheap), the heap manager finds or creates a block inside the process address space and returns a pointer to it. When the code calls [`HeapFree()`](https://learn.microsoft.com/en-us/windows/win32/api/heapapi/nf-heapapi-heapfree) / [`RtlFreeHeap()`](https://learn.microsoft.com/en-us/windows/win32/devnotes/rtlfreeheap), that block is returned to the heaps internal free space so it can be reused.*"
 
 Windows has two UM (user mode) heap implementations, the older NT heap and the newer Segment Heap. UWP/modern apps and some system processes normally use Segment Heap, while traditional desktop processes keep NT heap behavior (unless opted in via values below for example).
 
@@ -49,7 +49,7 @@ if ( (RtlpLowFragHeapGlobalFlags & 0x10) == 0 ) // Enabled nonzero or bit 3 skip
 
 ## heap_dump
 
-[`heap_dump.exe`](https://github.com/nohuto/utils/releases/download/0.1.0/heap_dump.exe) queries all running processes and lists their heaps as `NT Heap`/`NT Heap (LFH)`/`Segment Heap`. You can either use the [prebuilt binary](https://github.com/nohuto/utils/releases/download/0.1.0/heap_dump.exe), or build it yourself from [source](https://github.com/nohuto/utils/tree/main/heap_dump):
+[`heap_dump.exe`](https://github.com/nohuto/utils/releases/download/V0.1.1/heap_dump.exe) queries all running processes and lists their heaps as `NT Heap`/`NT Heap (LFH)`/`Segment Heap`. You can either use the [prebuilt binary](https://github.com/nohuto/utils/releases/download/V0.1.1/heap_dump.exe), or build it yourself from [source](https://github.com/nohuto/utils/tree/main/heap_dump):
 
 ```powershell
 cmake -S . -B build
@@ -83,14 +83,9 @@ typedef struct _RTL_HEAP_PARAMETERS {
 } RTL_HEAP_PARAMETERS, *PRTL_HEAP_PARAMETERS;
 ```
 
-See '[Kernel Values](https://noverse.dev/docs/win-config/system/kernel-values/#registry-values)' for types and ranges.
-
 ```c
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager";
-    "HeapSegmentReserve" = 1048576;
-    "HeapSegmentCommit" = 8192;
-    "HeapDeCommitFreeBlockThreshold" = 4096;
-    "HeapDeCommitTotalFreeThreshold" = 65536;
+    @values system/kernel-values HeapSegmentReserve HeapSegmentCommit HeapDeCommitFreeBlockThreshold HeapDeCommitTotalFreeThreshold
 
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Segment Heap";
     "Enabled";

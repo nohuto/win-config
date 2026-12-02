@@ -26,7 +26,7 @@
 | `Disable Disk Failure Prediction Model Updates` | Stops downloads of the disk failure prediction model used by the storage service ([Allow downloading updates to the Disk Failure Prediction Model](https://noverse.dev/policies?p=StorageHealth*SH_AllowDiskHealthModelUpdates)). |
 | `Disable Update Health Tools` | Disables the Update Health Tools service (`uhssvc`), expedited quality updates and remote actions for Intune/Windows Update for Business devices stop. Windows Update itself keeps working, see [Update Health Tools](#update-health-tools). |
 
-## Update Health Tools
+### Update Health Tools
 
 On a PC without an Entra (Azure AD) or work account join it uploads nothing (would upload to `devicelistenerprod.microsoft.com`), but it checks for a join every 240min, logs "Device is not AAD joined" and waits again.
 
@@ -114,12 +114,11 @@ if ( *((_WORD *)v10 + 8) == 3 )
 | [Turn off Automatic Root Certificates Update](https://noverse.dev/policies?p=ICM*CertMgr_DisableAutoRootUpdates) | `HKLM\Software\Policies\Microsoft\SystemCertificates\AuthRoot` | `DisableRootAutoUpdate` |
 | [Turn off Windows Update device driver searching](https://noverse.dev/policies?p=ICM*DriverSearchPlaces_DontSearchWindowsUpdate) | `HKLM\Software\Policies\Microsoft\Windows\DriverSearching` | `DontSearchWindowsUpdate` |
 | [Turn off access to all Windows Update features](https://noverse.dev/policies?p=ICM*RemoveWindowsUpdate_ICM) | `HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate` | `DisableWindowsUpdateAccess` |
-| [Define file shares for downloading security intelligence updates](https://noverse.dev/policies?p=WindowsDefender*SignatureUpdate_DefinitionUpdateFileSharesSources) | `HKLM\Software\Policies\Microsoft\Windows Defender\Signature Updates` | `DefinitionUpdateFileSharesSources` |
 | [Define the order of sources for downloading security intelligence updates](https://noverse.dev/policies?p=WindowsDefender*SignatureUpdate_FallbackOrder) | `HKLM\Software\Policies\Microsoft\Windows Defender\Signature Updates` | `FallbackOrder` |
 | [Turn off Automatic Download and Install of updates](https://noverse.dev/policies?p=WindowsStore*DisableAutoInstall) | `HKLM\Software\Policies\Microsoft\WindowsStore` | `AutoDownload` |
 | [Turn off Automatic Download of updates on Win8 machines](https://noverse.dev/policies?p=WindowsStore*DisableAutoDownloadWin8) | `HKLM\Software\Policies\Microsoft\WindowsStore` | `AutoDownload` |
 | [Configure Automatic Updates](https://noverse.dev/policies?p=WindowsUpdate*AutoUpdateCfg) | `HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate\AU` | `NoAutoUpdate`<br>`AUOptions`<br>`AutomaticMaintenanceEnabled`<br>`ScheduledInstallDay`<br>`ScheduledInstallTime`<br>`AllowMUUpdateService`<br>`ScheduledInstallEveryWeek`<br>`ScheduledInstallFirstWeek`<br>`ScheduledInstallSecondWeek`<br>`ScheduledInstallThirdWeek`<br>`ScheduledInstallFourthWeek` |
-| [Specify intranet Microsoft update service location](https://noverse.dev/policies?p=WindowsUpdate*CorpWuURL) | `HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate`<br>`HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU` | `WUServer`<br>`WUStatusServer`<br>`UpdateServiceUrlAlternate`<br>`FillEmptyContentUrls`<br>`DoNotEnforceEnterpriseTLSCertPinningForUpdateDetection`<br>`SetProxyBehaviorForUpdateDetection`<br>`UseWUServer` |
+| [Specify intranet Microsoft update service location](https://noverse.dev/policies?p=WindowsUpdate*CorpWuURL) | `HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate`<br>`HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate\AU` | `WUServer`<br>`WUStatusServer`<br>`UpdateServiceUrlAlternate`<br>`FillEmptyContentUrls`<br>`DoNotEnforceEnterpriseTLSCertPinningForUpdateDetection`<br>`SetProxyBehaviorForUpdateDetection`<br>`UseWUServer` |
 | [Do not connect to any Windows Update Internet locations](https://noverse.dev/policies?p=WindowsUpdate*DoNotConnectToWindowsUpdateInternetLocations) | `HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate` | `DoNotConnectToWindowsUpdateInternetLocations` |
 | [Select the target Feature Update version](https://noverse.dev/policies?p=WindowsUpdate*TargetReleaseVersion) | `HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate` | `TargetReleaseVersion`<br>`ProductVersion`<br>`TargetReleaseVersionInfo` |
 | [Manage preview builds](https://noverse.dev/policies?p=WindowsUpdate*ManagePreviewBuilds) | `HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate` | `ManagePreviewBuildsPolicyValue`<br>`BranchReadinessLevel` |

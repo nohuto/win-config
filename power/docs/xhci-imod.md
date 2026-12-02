@@ -335,7 +335,7 @@ lkd> !usb3kd.xhci_transfertrbs 0xffff85824f8c6980 // _BULK_STAGE_DATA.TrbRange a
 
 ## xhci_imod
 
-Download and extract [xhci_imod.zip](https://github.com/nohuto/utils/releases/download/0.1.0/xhci_imod.zip), keeping `xhci_imod.exe` and the signed `inpoutx64.sys` driver in the same folder. You can also build the executable from [source](https://github.com/nohuto/utils/tree/main/xhci_imod):
+Download and extract [xhci_imod.zip](https://github.com/nohuto/utils/releases/download/V0.1.1/xhci_imod.zip), keeping `xhci_imod.exe` and the signed `inpoutx64.sys` driver in the same folder. You can also build the executable from [source](https://github.com/nohuto/utils/tree/main/xhci_imod):
 
 ```powershell
 cmake -S . -B build
@@ -357,7 +357,7 @@ The executable can also read/write physical addresses via `read8`, `read16`, `re
 | `--no-write` | Read and output without MMIO writes |
 | `--startup` | Create a highest privilege logon task |
 | `--delete` | Delete the logon task and `%LOCALAPPDATA%\Noverse\IMOD` folder |
-| `--no-exit` | Keep the console open until Ctrl+C |
+| `--no-exit` | Keep the console open until Enter |
 | `--verbose` | Show driver and controller details |
 
 Examples:

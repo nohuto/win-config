@@ -170,7 +170,7 @@ Everything listed below is based on personal findings, mistakes may exist.
     "AdjustDpcThreshold" = 20; // KiAdjustDpcThreshold, per CPU countdown value. When it reaches 1, it's reloaded and current DPC queue depth is incremented up to DpcQueueDepth ("number of clock ticks before DpcQueueDepth is incremented if DPCs are not pending")
     "AlwaysTrackIoBoosting" = 0; // PspAlwaysTrackIoBoosting enabling forces IO-boost tracking part in PsBoostThreadIoEx
     "AmdTprLowerInterruptDelayConfig" = 0; // KiAmdTprLowerInterruptDelayConfig, 24H2+
-    "BoostingPeriodMultiplier" = 3; // 1-20, boost duration in clock quantums, KiNormalPriorityBoostingPeriodMultiplier
+    "BoostingPeriodMultiplier" = 3; // range 1-20, boost duration in clock quantums, KiNormalPriorityBoostingPeriodMultiplier
     "BugCheckUnexpectedInterrupts" = 0; // KiBugCheckUnexpectedInterrupts
     "CacheAwareScheduling" = 47; // bitmask,  KiCacheAwareScheduling
     "CacheErrataOverride" = 0; // KiTLBCOverride
@@ -181,7 +181,7 @@ Everything listed below is based on personal findings, mistakes may exist.
     "DefaultHeteroCpuPolicy" = 5; // KiDefaultHeteroCpuPolicy
     "DeviceOwnerProtectionDowngradeAllowed" = 0; // SeDeviceOwnerProtectionDowngradeAllowed
     "DisableControlFlowGuardExportSuppression" = 0; // PspDisableControlFlowGuardExportSuppression
-    "DisableControlFlowGuardXfg" = ? // MmDisableControlFlowGuardXfgOverride, 23H2
+    "DisableControlFlowGuardXfg" = ?; // MmDisableControlFlowGuardXfgOverride, 23H2
     "DisableExceptionChainValidation" = 2; // PspSehValidationPolicy, copied to KUSER_SHARED_DATA.SEHValidationPolicy
     "DisableLightWeightSuspend" = 0; // KiDisableLightWeightSuspend, nonzero blocks lightweight suspend part in KiSuspendThread and uses the APC path (KiSuspendThread)
     "DisableLowQosTimerResolution" = 1; // KeDisableLowQosTimerResolution
@@ -251,12 +251,12 @@ Everything listed below is based on personal findings, mistakes may exist.
     "PerfIsoEnabled" = 0; // KiPerfIsoEnabled, cache isolation aware processor placement for threads whose scheduling group KSCB has RankBias set, range 0-64dec
     "PoCleanShutdownFlags" = 0; // PopShutdownCleanly
     "PowerOffFrozenProcessors" = 1; // KiPowerOffFrozenProcessors, seems unused (but initialized), was probably used to "power off" processors that are frozen (see windbg !frozen)
-    "ReadyTimeTicks" = 6; // 6-70, ticks a thread has to be ready before it gets boosted, KiNormalPriorityBoostReadyTimeTicks
+    "ReadyTimeTicks" = 6; // range 6-70, ticks a thread has to be ready before it gets boosted, KiNormalPriorityBoostReadyTimeTicks
     "RebalanceMinPriority" = 1; // if _KTHREAD.Priority >= KiRebalanceMinPriority (or current _KPRCB.IdleState has 0x08 set, means that processor is soft parked), its scheduling group has CPU time available & _KTHREAD.Affinity allows an idle CPU in _KSCHEDULER_SUBNODE.IdleNonParkedCpuSet, KiQueueReadyThread continues through KiEnterDeferredReadyState/KiDeferredReadyThread/KiDeferredReadySingleThread for processor selection 
                                 // otherwise KiAddThreadToReadyQueue uses the current CPU
                                 // default uses all threads (prio 1-31) excluding zero page thread
     "ReservedCpuSets" = 0; // KiReservedCpuSets
-    "ScanLatencyTicks" = 7; // 7-70, ticks between two scans, KiNormalPriorityBoostScanLatencyTicks
+    "ScanLatencyTicks" = 7; // range 7-70, ticks between two scans, KiNormalPriorityBoostScanLatencyTicks
     "SchedulerAssistThreadFlagOverride" = 0; // KiSchedulerAssistThreadFlagOverride
     "SeAllowAllApplicationAceRemoval" = 0; // SepAllowAllApplicationAceRemoval
     "SeAllowSessionImpersonationCapability" = 0; // SepAllowSessionImpersonationCap
@@ -269,7 +269,7 @@ Everything listed below is based on personal findings, mistakes may exist.
     "SeTokenSingletonAttributesConfig" = 3; // SepTokenSingletonAttributesConfig
     "SplitLargeCaches" = 0; // KiSplitLargeCaches
     "ThreadDpcEnable" = 1; // KeThreadDpcEnable
-    "ThreadReadyCount" = 1; // 1-10, threads boosted per scan, KiNormalPriorityBoostMaximumThreadReadyCount
+    "ThreadReadyCount" = 1; // range 1-10, threads boosted per scan, KiNormalPriorityBoostMaximumThreadReadyCount
     "TimerCheckFlags" = 1; // REG_DWORD, KeTimerCheckFlags
     "VerifierDpcScalingFactor" = 1; // KeVerifierDpcScalingFactor
     "VirtualHeteroHysteresis" = 4294967295; // PpmPerfQosTransitionHysteresisOverride
@@ -278,7 +278,7 @@ Everything listed below is based on personal findings, mistakes may exist.
     "XStateContextLookasidePerProcMaxDepth" = 0; // KiXStateContextLookasidePerProcMaxDepth, 24H2+
 
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Kernel\\RNG";
-    "RNGAuxiliarySeed" = ; // ExpRNGAuxiliarySeed, REG_DWORD
+    "RNGAuxiliarySeed" = ; // REG_DWORD, ExpRNGAuxiliarySeed
 
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager";
     "AlpcMessageLog" = 0; // AlpcpMessageLogEnabled
@@ -310,14 +310,14 @@ Everything listed below is based on personal findings, mistakes may exist.
                                       // 8 = read (exact values)
                                       // 0x10/0x20/0x80/0x100/0x200/0x800 = other tests (PopSaveHiberContext, PopRequestWrite, PopRestoreHiberContext, PopRequestRead, PopClearHiberFileSignature)
     "PowerPolicySimulate" = 0; // PopSimulate
-    "ProtectionMode" = 1; // ObpProtectionMode, REG_DWORD
+    "ProtectionMode" = 1; // REG_DWORD, ObpProtectionMode
     "ResourceCheckFlags" = 3; // REG_DWORD, ExResourceCheckFlags
     "ResourceEnforceOwnerTransfer" = 0; // ExpResourceEnforceOwnerTransfer
     "ResourceTimeoutCount" = 45; // ExResourceTimeoutCount
     "SkipRegistryInit" = 0; // CmNtSkipRegistryInit
 
     // smss.exe (SmpRegistryConfigurationTable)
-    "ObjectDirectories" = \Windows, \RPC Control; // ? - REG_MULTI_SZ
+    "ObjectDirectories" = \Windows, \RPC Control; // REG_MULTI_SZ, ?
     "BootExecute" = autocheck autochk *; // REG_MULTI_SZ
     "BootExecuteNoPnpSync" = ?;
     "PlatformExecute" = ?;
@@ -450,7 +450,7 @@ Everything listed below is based on personal findings, mistakes may exist.
     "WaitForPagingFiles" = ?; // 4,094
     "ExistingPageFiles" = \??\C:\pagefile.sys; // REG_MULTI_SZ
     "DisableDedicatedMemoryCaching" = ?;
-    "DedicatedMemoryPagefileSizeMB" = ?
+    "DedicatedMemoryPagefileSizeMB" = ?;
     "PagefileHybridPriority" = ?;
     "SwapfileControl" = ?;
     "SwapFile" = ?;
@@ -471,22 +471,15 @@ Everything listed below is based on personal findings, mistakes may exist.
     "TickcountRolloverDelay" = ; // ?
 
     // 25H2+
-    "WorkQueueDelayHistogramBaseResolutionMs" = 1; // ExpWorkQueueDelayHistogramBaseResolutionMs, 1-100
-    "WorkQueueDelayHistogramBucketCount" = 32; // ExpWorkQueueDelayHistogramBucketCount, 1-512
-    "WorkQueueDelayHistogramSegmentMultiplier" = 10; // ExpWorkQueueDelayHistogramSegmentMultiplier, 1-100
-    "WorkQueueDelayHistogramSegmentSize" = 10; // ExpWorkQueueDelayHistogramSegmentSize, 1-512
-    "WorkQueueHealthMonitorIntervalMs" = 5000; // ExpWorkQueueHealthMonitorIntervalMs, 1000-60000
+    "WorkQueueDelayHistogramBaseResolutionMs" = 1; // ExpWorkQueueDelayHistogramBaseResolutionMs, range 1-100
+    "WorkQueueDelayHistogramBucketCount" = 32; // ExpWorkQueueDelayHistogramBucketCount, range 1-512
+    "WorkQueueDelayHistogramSegmentMultiplier" = 10; // ExpWorkQueueDelayHistogramSegmentMultiplier, range 1-100
+    "WorkQueueDelayHistogramSegmentSize" = 10; // ExpWorkQueueDelayHistogramSegmentSize, range 1-512
+    "WorkQueueHealthMonitorIntervalMs" = 5000; // ExpWorkQueueHealthMonitorIntervalMs, range 1000-60000
 
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power";
-    // in Power Values: https://noverse.dev/docs/win-config/power/power-values/#registry-values
-    "FlushPolicy" = 0;
-    "IdleScanInterval" = 30;
-    "SkipTickOverride" = 1;
-    "SleepStudyDeviceAccountingLevel" = 4;
-    "SleepStudyDisabled" = 0;
-    "WatchdogResumeTimeout" = 120;
-    "WatchdogSleepTimeout" = 300;
-    "Win32CalloutWatchdogBugcheckEnabled" = 0;
+    @values power/power-values FlushPolicy IdleScanInterval SkipTickOverride SleepStudyDeviceAccountingLevel SleepStudyDisabled
+    @values power/power-values WatchdogResumeTimeout WatchdogSleepTimeout Win32CalloutWatchdogBugcheckEnabled
 
     // PopOpenPowerKey
     "AwayModeEnabled" = 0; // REG_DWORD (bool)
@@ -715,11 +708,11 @@ INIT:0000000140BA1A80                 dq offset KeTimerCheckFlags
 INIT:0000000140BA1A88                 align 20h
 ```
 
-`KeTimerCheckFlags` is only read by [KeCheckForTimer](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/KeCheckForTimer.c), only bit `0` is read. 
+`KeTimerCheckFlags` is only read by [`KeCheckForTimer`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/KeCheckForTimer.c), only bit `0` is read. 
 
 Note that this check is only reachable with Driver Verifier (25H2 doesnt use this value).
 
-#### [KeCheckForTimer](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KeCheckForTimer.c)
+#### [`KeCheckForTimer`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KeCheckForTimer.c)
 
 That function checks active timer tables for a timer object/DPC object/DPC routine related to the memory range being checked.
 
@@ -775,7 +768,7 @@ VOID KeBugCheckEx(
 
 ##### Callers
 
-Pool free checks (in [ExpFreePoolChecks](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/ExpFreePoolChecks.c) & [ExFreeHeapPool](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/ExFreeHeapPool.c)) call [KeCheckForTimer](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KeCheckForTimer.c) only when `ExpPoolFlags & 1` is set:
+Pool free checks (in [`ExpFreePoolChecks`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/ExpFreePoolChecks.c) & [`ExFreeHeapPool`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/ExFreeHeapPool.c)) call [`KeCheckForTimer`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KeCheckForTimer.c) only when `ExpPoolFlags & 1` is set:
 
 ```c
 // ExpFreePoolChecks (23H2)
@@ -784,7 +777,7 @@ if ( (ExpPoolFlags & 1) != 0 )
   KeCheckForTimer(BugCheckParameter3);
 ```
 
-[VfMiscKeInitializeTimerEx_Entry](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/VfMiscKeInitializeTimerEx_Entry.c) calls [KeCheckForTimer](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KeCheckForTimer.c) for the timer object range ([only until `11-23H2`](https://noverse.dev/diff?kind=pseudocode&left=11-23H2&right=11-25H2&module=ntoskrnl&name=KeCheckForTimer.c&mode=side-by-side), builds above use [ViMiscValidateSynchronizationObject](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/ViMiscValidateSynchronizationObject.c)).
+[`VfMiscKeInitializeTimerEx_Entry`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/VfMiscKeInitializeTimerEx_Entry.c) calls [`KeCheckForTimer`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KeCheckForTimer.c) for the timer object range ([only until `11-23H2`](https://noverse.dev/diff?kind=pseudocode&left=11-23H2&right=11-25H2&module=ntoskrnl&name=KeCheckForTimer.c&mode=side-by-side), builds above use [`ViMiscValidateSynchronizationObject`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/ViMiscValidateSynchronizationObject.c)).
 
 ```c
 // VfMiscKeInitializeTimerEx_Entry (23H2)
@@ -810,7 +803,7 @@ INIT:0000000140BA36D8                 dq 3 dup(0)
 
 `ResourceCheckFlags` (`ExResourceCheckFlags`) enables an extra `ERESOURCE` check when pool memory is freed. 
 
-The pool functions call [ExpCheckForResource](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/ExpCheckForResource.c) only when `ExpPoolFlags & 4`, which only *Driver Verifiers Miscellaneous Checks* (`0x800`) do, and the check itself only runs on a system with one processor.
+The pool functions call [`ExpCheckForResource`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/ExpCheckForResource.c) only when `ExpPoolFlags & 4`, which only *Driver Verifiers Miscellaneous Checks* (`0x800`) do, and the check itself only runs on a system with one processor.
 
 | Data | Meaning |
 | --- | --- |
@@ -828,7 +821,7 @@ if ( (ExpPoolFlags & 4) != 0 )
   ExpCheckForResource(BugCheckParameter3, a3); // ResourceCheckFlags (ERESOURCE check)
 ```
 
-[ExpCheckForResource](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/ExpCheckForResource.c) checks whether the freed range contains an `ERESOURCE` still linked in `ExpSystemResourcesList`, means `ExDeleteResourceLite` wasn't called before freeing its memory.
+[`ExpCheckForResource`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/ExpCheckForResource.c) checks whether the freed range contains an `ERESOURCE` still linked in `ExpSystemResourcesList`, means `ExDeleteResourceLite` wasn't called before freeing its memory.
 
 ```c
 // ExpCheckForResource (23H2)

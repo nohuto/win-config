@@ -68,8 +68,8 @@ See links below for reference.
 "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\PrecisionTouchPad";
     "AAPThreshold" = 2; // range 0-4
     "CursorSpeed" = 10; // range 1-20
-    "FeedbackIntensity" = 50; // range 0-100 (%)
-    "ClickForceSensitivity" = 50; // range 0-100 (%)
+    "FeedbackIntensity" = 50; // range 0-100 %
+    "ClickForceSensitivity" = 50; // range 0-100 %
     "LeaveOnWithMouse" = 1; // 0 = disable touchpad when mouse present, 1 = leave enabled
     "FeedbackEnabled" = 1; // 0 = no haptics, 1 = haptics on
     "TapsEnabled" = 1; // bool

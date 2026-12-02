@@ -37,7 +37,7 @@ There's also a value named `CSEnable` which I found in `srms.dat`, it doesn't se
 
 | Policy | Key Path | Value Name |
 | --- | --- | --- |
-| [Let Windows apps access location](https://noverse.dev/policies?p=AppPrivacy*LetAppsAccessLocation) | `HKLM\Software\Policies\Microsoft\Windows\AppPrivacy` | `LetAppsAccessLocation` |
+| [Let Windows apps access location](https://noverse.dev/policies?p=AppPrivacy*LetAppsAccessLocation) | `HKLM\Software\Policies\Microsoft\Windows\AppPrivacy` | `LetAppsAccessLocation`<br>`LetAppsAccessLocation_UserInControlOfTheseApps`<br>`LetAppsAccessLocation_ForceAllowTheseApps`<br>`LetAppsAccessLocation_ForceDenyTheseApps` |
 | [Turn off sensors](https://noverse.dev/policies?p=Sensors*DisableSensors_2) | `HKLM\Software\Policies\Microsoft\Windows\LocationAndSensors` | `DisableSensors` |
 | [Turn off location](https://noverse.dev/policies?p=Sensors*DisableLocation_2) | `HKLM\Software\Policies\Microsoft\Windows\LocationAndSensors` | `DisableLocation` |
 | [Turn off location scripting](https://noverse.dev/policies?p=Sensors*DisableLocationScripting_2) | `HKLM\Software\Policies\Microsoft\Windows\LocationAndSensors` | `DisableLocationScripting` |

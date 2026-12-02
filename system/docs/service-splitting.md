@@ -66,7 +66,7 @@ Get the current amount of `svchost.exe` process instances via:
 > *- Svchost Service splitting is globally enabled.*  
 > *- The service is not marked as critical. A service is marked as critical if its next recovery action specifies to reboot the machine (as discussed previously in the “Service failures” section).*  
 > *- The service host process name is Svchost.exe.*  
-> *- Service splitting is not explicitly disabled for the service through the SvcHostSplitDisable registry value in the service control key*  
+> *- Service splitting is not explicitly disabled for the service through the SvcHostSplitDisable registry value in the service control key*"
 >
 > — Windows Internals, [E7, P2: 'Svchost service splitting'](https://github.com/nohuto/windows-books/releases/download/7th-Edition/Windows-Internals-E7-P2.pdf)
 

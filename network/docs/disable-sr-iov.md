@@ -10,8 +10,8 @@ This only matters on SR-IOV capable server NICs used by a Hyper-V virtual switch
 
 ```c
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Class\\{4D36E972-E325-11CE-BFC1-08002bE10318}\\00XX";
-    "*Sriov" = 0; // bool
-    "*SriovPreferred" = 0; // bool
+    "*Sriov" = 0; // REG_SZ (bool)
+    "*SriovPreferred" = 0; // REG_SZ (bool)
 ```
 
 | SubkeyName            | Value       | EnumDesc |

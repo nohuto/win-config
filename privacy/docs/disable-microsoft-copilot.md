@@ -49,7 +49,6 @@ Miscellaneous notes:
 | Policy | Key Path | Value Name |
 | --- | --- | --- |
 | [Turn off Windows Copilot](https://noverse.dev/policies?p=WindowsCopilot*TurnOffWindowsCopilot) | `HKCU\SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot` | `TurnOffWindowsCopilot` |
-| [Set Copilot Hardware Key](https://noverse.dev/policies?p=WindowsCopilot*SetCopilotHardwareKey) | `HKCU\SOFTWARE\Policies\Microsoft\Windows\CopilotKey` | `SetCopilotHardwareKey` |
 | [Disable Image Creator](https://noverse.dev/policies?p=WindowsCopilot*DisableImageCreator) | `HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\Paint` | `DisableImageCreator` |
 | [Disable Cocreator](https://noverse.dev/policies?p=WindowsCopilot*DisableCocreator) | `HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\Paint` | `DisableCocreator` |
 | [Disable generative fill](https://noverse.dev/policies?p=WindowsCopilot*DisableGenerativeFill) | `HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\Paint` | `DisableGenerativeFill` |

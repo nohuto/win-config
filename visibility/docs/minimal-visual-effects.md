@@ -33,7 +33,7 @@ Anything written as "- *text*" behind the linked name equals the source where th
 | 36 | `0x00000010` in high dword | ClearType (SPI_GETCLEARTYPE) |
 | 37 | `0x00000020` in high dword | SPI_GETSPEECHRECOGNITION |
 | 38 | `0x00000040` in high dword | Caret browsing (SPI_GETCARETBROWSING) |
-| 39 | `0x00000080` in high dword | [SPI_GETTHREADLOCALINPUTSETTINGS](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kfull/EditionKeyboardInputDelegationChanged.c) |
+| 39 | `0x00000080` in high dword | [`SPI_GETTHREADLOCALINPUTSETTINGS`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kfull/EditionKeyboardInputDelegationChanged.c) |
 | 40 | `0x00000100` in high dword | SPI_GETSYSTEMLANGUAGEBAR |
 | 41 | `0x00000200` in high dword | [Pen button yield / pen quick-launch hotkey (untested)](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kfull/-NotifyISMPenButtonYieldSettingChange@@YAXXZ.c) |
 

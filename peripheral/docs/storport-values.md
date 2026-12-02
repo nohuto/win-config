@@ -54,10 +54,10 @@ This currently includes the values [`storport.sys`](https://github.com/nohuto/de
     "KsrPowerDownOptimizationEnabled" = 1; // REG_DWORD (bool)
 
     // W11 24H2+, StorpUpdateDynamicRegistrySettings
-    "DlrmScaleDownThresholdFactorPercent" = 40; // REG_DWORD, 5-100
-    "DlrmScaleDownTimeWindow100ns" = 5000000; // REG_QWORD, 100ns units, 2000000-50000000
-    "DlrmScaleUpThresholdFactorPercent" = 10; // REG_DWORD, 5-100
-    "DlrmScaleUpTimeWindow100ns" = 200000; // REG_QWORD, 100ns units, 100000-1000000
+    "DlrmScaleDownThresholdFactorPercent" = 40; // REG_DWORD, range 5-100
+    "DlrmScaleDownTimeWindow100ns" = 5000000; // REG_QWORD, 100ns units, range 2000000-50000000
+    "DlrmScaleUpThresholdFactorPercent" = 10; // REG_DWORD, range 5-100
+    "DlrmScaleUpTimeWindow100ns" = 200000; // REG_QWORD, 100ns units, range 100000-1000000
     "FirmwareActivateTimeout" = 60; // REG_DWORD
     "NvmeKeepAliveTimeoutDefault" = 120; // REG_DWORD, below 60 = 60, above 600 = 600 (sec)
     "StorLivedumpCodesEnabled" = 4294967295; // REG_DWORD
@@ -72,7 +72,7 @@ This currently includes the values [`storport.sys`](https://github.com/nohuto/de
 // miscellaneous values from storport driver
 
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Storage"; // https://noverse.dev/docs/win-config/power/power-values/#storaged3inmodernstandby
-    "StorageD3InModernStandby" = 4294967295;
+    @values power/power-values StorageD3InModernStandby
 
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Storage\\StorageTelemetry"; // storport, ataport
     "DeviceDumpLevel" = 1; // REG_DWORD

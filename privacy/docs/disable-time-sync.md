@@ -12,5 +12,5 @@ Stops Windows from correcting the system clock through network time sources (the
 
 | Policy | Key Path | Value Name |
 | --- | --- | --- |
-| [Enable Windows NTP Client](https://noverse.dev/policies?p=W32Time*W32TIME_POLICY_ENABLE_NTPCLIENT) | `HKLM\Software\Policies\Microsoft\W32Time\TimeProviders\NtpClient` | `Enabled` |
+| [Enable Windows NTP Client](https://noverse.dev/policies?p=W32Time*W32TIME_POLICY_ENABLE_NTPCLIENT) | `HKLM\Software\Policies\Microsoft\W32time\TimeProviders\NtpClient` | `Enabled` |
 

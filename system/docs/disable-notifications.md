@@ -35,7 +35,7 @@ The '*System Template*' won't disable all notifications, so e.g. critical Defend
 
 All `NOC_GLOBAL_SETTING_*` I found in `NotificationController.dll`:
 ```c
-"HKLM\\SOFTWARE\\Microsoft\\WINDOWS\\CurrentVersion\\Notifications\\Settings"
+"HKLM\\SOFTWARE\\Microsoft\\WINDOWS\\CurrentVersion\\Notifications\\Settings";
   'NOC_GLOBAL_SETTING_SUPRESS_TOASTS_WHILE_DUPLICATING'; // Hide notifications when I'm duplicating my screen
   'NOC_GLOBAL_SETTING_ALLOW_TOASTS_ABOVE_LOCK'; // Show notifications on the lock screen
   'NOC_GLOBAL_SETTING_ALLOW_CRITICAL_TOASTS_ABOVE_LOCK'; // Show reminders and incoming VoIP calls on the lock screen
@@ -54,28 +54,28 @@ The options I've commented on are included in the options under `System > Notifi
 Since `BackupReminderToastCount` isn't a well known value, I've done quick research where it exists and if it does exist. While doing so I found different values:
 ```c
 "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy";
-    "StoragePoliciesNotified" = 0; // REG_DWORD, default 0 if missing, range: 0-1
-    "StoragePoliciesChanged" = 0; // REG_DWORD, default 0 if missing, range: 0-1
-    "OptinToastFired" = 0; // REG_DWORD, default 0 if missing, range: 0-1
-    "FirstLaunchToastFired" = 0; // REG_DWORD, default 0 if missing, range: 0-1
-    "CloudfilePolicyConsent" = 0; // REG_DWORD, default 0 if missing, range: 0-1
-    "CloudConsentToastCount" = 0; // REG_DWORD, default 0 if missing, range: 0-3
-    "OptOutButtonClicked" = 0; // REG_DWORD, default 0 if missing, range: 0-1
+    "StoragePoliciesNotified" = 0; // REG_DWORD, default 0 if missing, range 0-1
+    "StoragePoliciesChanged" = 0; // REG_DWORD, default 0 if missing, range 0-1
+    "OptinToastFired" = 0; // REG_DWORD, default 0 if missing, range 0-1
+    "FirstLaunchToastFired" = 0; // REG_DWORD, default 0 if missing, range 0-1
+    "CloudfilePolicyConsent" = 0; // REG_DWORD, default 0 if missing, range 0-1
+    "CloudConsentToastCount" = 0; // REG_DWORD, default 0 if missing, range 0-3
+    "OptOutButtonClicked" = 0; // REG_DWORD, default 0 if missing, range 0-1
 
 "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\DiskSpaceChecking";
-    "LastInstallTimeLowStorageNotify" = 0; // REG_QWORD FILETIME, range: FILETIME, ComparedTo: OneDay
-    "NumWinOldLowStorageNotify" = 0; // REG_DWORD, default 0 if missing, range: 0-3
+    "LastInstallTimeLowStorageNotify" = 0; // REG_QWORD FILETIME, range FILETIME, ComparedTo: OneDay
+    "NumWinOldLowStorageNotify" = 0; // REG_DWORD, default 0 if missing, range 0-3
 
 "HKLM\\Software\\Microsoft\\Windows NT\\CurrentVersion";
-    "InstallTime" = 0; // REG_QWORD FILETIME, range: FILETIME, ComparedTo: TwoHours
+    "InstallTime" = 0; // REG_QWORD FILETIME, range FILETIME, ComparedTo: TwoHours
 
 "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\BackupReminder";
-    "TestBackupReminderToast" = 0; // REG_DWORD, default 0 if missing, range: 0-2?
+    "TestBackupReminderToast" = 0; // REG_DWORD, default 0 if missing, range 0-2?
 
 "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\BackupReminder";
-    "FirstProfileSeenTime" = 0; // REG_QWORD FILETIME, default set to current system time if missing, range: FILETIME, ComparedTo: FourMinutes
-    "BackupReminderToastCount" = 0; // REG_DWORD, default 0 if missing, range: 0-3
-    "LastTimeBackupReminderNotify" = 0; // REG_QWORD FILETIME, range: FILETIME, ComparedTo: TwoMinutes
+    "FirstProfileSeenTime" = 0; // REG_QWORD FILETIME, default set to current system time if missing, range FILETIME, ComparedTo: FourMinutes
+    "BackupReminderToastCount" = 0; // REG_DWORD, default 0 if missing, range 0-3
+    "LastTimeBackupReminderNotify" = 0; // REG_QWORD FILETIME, range FILETIME, ComparedTo: TwoMinutes
 
 // FILETIME THRESHOLDS
 "OneDay" = 0xC92A69C000; // Seconds: 86400, 1 day, LastInstallTimeLowStorageNotify
@@ -89,9 +89,9 @@ See [`CLowDiskSpaceUI::_CanShowStorageSenseToast`](https://github.com/nohuto/dec
 ```c
 "HKCU\\Control Panel\\Accessibility";
   // Dismiss notifications after this amount of time
-  "MessageDuration" = 5; // REG_DWORD, range 5-300(s) - According to pseudocode, it has a range from `0` to `0xFFFFFFFF`. Fallback of `5`, SystemSettings supports ranges from `5` (5 seconds) to `300` (5 minutes). Anything above/below will likely be limited (haven't tested it yet).
+  "MessageDuration" = 5; // REG_DWORD, range 5-300 s - According to pseudocode, it has a range from `0` to `0xFFFFFFFF`. Fallback of `5`, SystemSettings supports ranges from `5` (5 seconds) to `300` (5 minutes). Anything above/below will likely be limited (haven't tested it yet).
 
-"HKCU\\Software\\Microsoft\\Windows\\MiracastDiscovery"
+"HKCU\\Software\\Microsoft\\Windows\\MiracastDiscovery";
   "DisableNotification" = 0; // read on boot - "HKCU\Software\Microsoft\Windows\MiracastDiscovery\DisableNotification","Type: REG_DWORD, Length: 4, Data: 0"
   "NotificationCount" = 0; // read on boot - "HKCU\Software\Microsoft\Windows\MiracastDiscovery\NotificationCount","Type: REG_DWORD, Length: 4, Data: 0"
 
@@ -160,14 +160,14 @@ HKCU\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.Sy
 | [Hide all notifications](https://noverse.dev/policies?p=WindowsDefenderSecurityCenter*Notifications_DisableNotifications) | `HKLM\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Notifications` | `DisableNotifications` |
 | [Hide non-critical notifications](https://noverse.dev/policies?p=WindowsDefenderSecurityCenter*Notifications_DisableEnhancedNotifications) | `HKLM\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Notifications` | `DisableEnhancedNotifications` |
 | [Turn off tile notifications](https://noverse.dev/policies?p=WPN*NoTileNotification) | `HKCU\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\PushNotifications` | `NoTileApplicationNotification` |
-| [Turn on multiple expanded toast notifications in action center](https://noverse.dev/policies?p=WPN*ExpandedToastNotifications) | `HKCU\Software\Policies\Microsoft\Windows\CurrentVersion\PushNotifications` | `EnableExpandedToastNotifications` |
+| [Turn on multiple expanded toast notifications in action center](https://noverse.dev/policies?p=WPN*ExpandedToastNotifications) | `HKCU\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\PushNotifications` | `EnableExpandedToastNotifications` |
 | [Turn off toast notifications](https://noverse.dev/policies?p=WPN*NoToastNotification) | `HKLM\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\PushNotifications`<br>`HKCU\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\PushNotifications` | `NoToastApplicationNotification` |
 | [Turn off toast notifications on the lock screen](https://noverse.dev/policies?p=WPN*NoLockScreenToastNotification) | `HKCU\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\PushNotifications` | `NoToastApplicationNotificationOnLockScreen` |
 | [Turn off notifications network usage](https://noverse.dev/policies?p=WPN*NoCloudNotification) | `HKLM\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\PushNotifications` | `NoCloudApplicationNotification` |
 | [Turn off notification mirroring](https://noverse.dev/policies?p=WPN*NoNotificationMirroring) | `HKCU\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\PushNotifications` | `DisallowNotificationMirroring` |
 | [Show notification bell icon](https://noverse.dev/policies?p=Taskbar*AlwaysShowNotificationIcon) | `HKCU\Software\Policies\Microsoft\Windows\Explorer` | `AlwaysShowNotificationIcon` |
 | [Disable showing balloon notifications as toasts.](https://noverse.dev/policies?p=Taskbar*EnableLegacyBalloonNotifications) | `HKCU\Software\Policies\Microsoft\Windows\Explorer` | `EnableLegacyBalloonNotifications` |
-| [Turn off notification area cleanup](https://noverse.dev/policies?p=StartMenu*NoAutoTrayNotify) | `HKCU\Software\Policies\Microsoft\Windows\Explorer` | `NoAutoTrayNotify` |
+| [Turn off notification area cleanup](https://noverse.dev/policies?p=StartMenu*NoAutoTrayNotify) | `HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer` | `NoAutoTrayNotify` |
 | [Turn off all balloon notifications](https://noverse.dev/policies?p=Taskbar*TaskbarNoNotification) | `HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer` | `TaskbarNoNotification` |
 | [Turn off feature advertisement balloon notifications](https://noverse.dev/policies?p=Taskbar*NoBalloonFeatureAdvertisements) | `HKCU\Software\Policies\Microsoft\Windows\Explorer` | `NoBalloonFeatureAdvertisements` |
 

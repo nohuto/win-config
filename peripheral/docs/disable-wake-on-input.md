@@ -5,24 +5,17 @@ Currently disables wake on input via win32k list of input types that may wake th
 - [`powercfg /devicequery wake_programmable`](https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options#availablesleepstates-or-a) -> devices that are user configurable to wake the system from a sleep state
 - [`powercfg /devicequery wake_armed`](https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options#availablesleepstates-or-a) -> currently configured to wake the system from any sleep state
 
-```batch
+```bat
 powercfg /devicequery wake_programmable
 powercfg /devicequery wake_armed
 ```
 
 ## Registry Values
 
-See '[PnP Device Values](https://noverse.dev/docs/win-config/power/pnp-device-values/#registry-values)' for comments on these values.
-
 ```c
 "HKLM\\SYSTEM\\CurrentControlSet\\Enum\\<enumerator>\\<deviceID>\\<instanceID>\\Device Parameters";
-    "WakeSystemOnConnect" = 0;
-    "SystemWakeEnabled" = 0;
-    "WaitWakeEnabled" = ?;
-    "RemoteWakeEnabled" = ?;
-    "SuppressInputInCS" = 0;
-    "WakeScreenOnInputSupport" = 0;
-    "WakeScreenOnInputTimeout" = 1000;
+    @values power/pnp-device-values WakeSystemOnConnect SystemWakeEnabled WaitWakeEnabled RemoteWakeEnabled SuppressInputInCS
+    @values power/pnp-device-values WakeScreenOnInputSupport WakeScreenOnInputTimeout
 ```
 
 ### WakeOnInputDeviceTypes

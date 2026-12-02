@@ -1,6 +1,6 @@
 # Disable Windows Search
 
-Windows search provides content indexing, property caching, and search results for files, e-mail, and other content. Instead of using the explorer/windows start menu to search for a file/folder/app, use [`Everything`](https://www.voidtools.com/downloads/) for searching for files/folders and [SAB](https://www.startallback.com/) ([manual activation](https://noverse.dev/docs/win-config/misc/startallback-config/#sab-activation)) as start menu. Note that enabling this option breaks the start menu, and apps like e.g. CmdPal (PowerToys) do need the `WSearch` service for the `File Search` extension to work.
+Windows search provides content indexing, property caching, and search results for files, e-mail, and other content. Instead of using the explorer/windows start menu to search for a file/folder/app, use [`Everything`](https://www.voidtools.com/downloads/) for searching for files/folders and [SAB](https://www.startallback.com/) ([manual activation](https://noverse.dev/docs/win-config/visibility/startallback-config/#manual-activation)) as start menu. Note that enabling this option breaks the start menu, and apps like e.g. CmdPal (PowerToys) do need the `WSearch` service for the `File Search` extension to work.
 
 ### Search Indexing
 
@@ -28,7 +28,7 @@ Windows search provides content indexing, property caching, and search results f
 | [Prevent Querying Index Remotely](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-search#preventremotequeries) | If enabled, clients will be unable to query this computer's index remotely. Thus, when they're browsing network shares that are stored on this computer, they won't search them using the index. If disabled, client search requests will use this computer's index. |
 | [Disable Web Results in Search](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-search#donotusewebresults) | This policy setting allows you to control whether or not Search can perform queries on the web, and if the web results are displayed in Search. |
 | Disable Search Highlights | If enabled: "See content suggestions in the search boxi and in search home". |
-| Disable Web Search | If disabled: "removes the option of searching the Web from Windows Desktop Search". Read by the 24H2+ search client (`OSClient.API.dll`), Windows 10 and 23H2 don't read it. |
+| Disable Web Search | If disabled: "removes the option of searching the Web from Windows Desktop Search". Read by the 24H2+ search client (`OSClient.API.dll`), W10 and 23H2 don't read it. |
 | [Disallow Search to Use Location](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-search#allowsearchtouselocation) | Search can't use the device location. |
 | Hide Most Used Apps | ![](https://github.com/nohuto/win-config/blob/main/system/images/mostused.jpg?raw=true) |
 | Hide Recently Added Apps | |
@@ -39,25 +39,6 @@ Windows search provides content indexing, property caching, and search results f
 ### Disable Start Menu & Search Hosts
 
 Renames `StartMenuExperienceHost.exe`, `SearchHost.exe`, `RuntimeBroker.exe`, while theese are renamed, the *Start menu* and *taskbar search* don't open (Win & Win+S do nothing), use a replacement such as [SAB](https://www.startallback.com/).
-
-## Miscellaneous Notes
-
-Exists in [Search Policies](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-search), but isn't present anymore on 24H2 and probably versions above.
-
-```c
-// Disabling this setting turns off search highlights in the start menu search box and in search home. Enabling or not configuring this setting turns on search highlights in the start menu search box and in search home.
-"Disable Search Highlights": {
-  "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search": {
-    "EnableDynamicContentInWSB": { "Type": "REG_DWORD", "Data": 0 }
-  }
-}
-```
-
-It probably got replaced by:
-```c
-// Privacy & security > Search - Show search highlights
-HKCU\Software\Microsoft\Windows\CurrentVersion\SearchSettings\IsDynamicSearchBoxEnabled	Type: REG_DWORD, Length: 4, Data: 0
-```
 
 ## [Windows Policies](https://noverse.dev/policies)
 
@@ -78,4 +59,4 @@ HKCU\Software\Microsoft\Windows\CurrentVersion\SearchSettings\IsDynamicSearchBox
 | [Turn off user tracking](https://noverse.dev/policies?p=StartMenu*NoInstrumentation) | `HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer` | `NoInstrumentation` |
 | [Remove "Recently added" list from Start Menu](https://noverse.dev/policies?p=StartMenu*HideRecentlyAddedApps) | `HKLM\Software\Policies\Microsoft\Windows\Explorer`<br>`HKCU\Software\Policies\Microsoft\Windows\Explorer` | `HideRecentlyAddedApps` |
 | [Do not show the 'new application installed' notification](https://noverse.dev/policies?p=WindowsExplorer*NoNewAppAlert) | `HKLM\Software\Policies\Microsoft\Windows\Explorer` | `NoNewAppAlert` |
-
+| [Turn off storage and display of search history](https://noverse.dev/policies?p=Search*DisableSearchHistory) | `HKCU\SOFTWARE\Policies\Microsoft\Windows\Explorer` | `DisableSearchHistory` |

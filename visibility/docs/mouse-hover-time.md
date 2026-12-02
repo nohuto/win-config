@@ -17,7 +17,7 @@ win32k reads both at sign-in ([`xxxUpdatePerUserSystemParameters`](https://githu
 
 Small app to test how much time it took to open a popup menu, works by moving the pointer onto a submenu item, then measuring from the menus `WM_MOUSEMOVE` in `WH_MSGFILTER` to the submenus `WM_INITMENUPOPUP`, via `QueryPerformanceCounter`.
 
-You can either download the prebuild [binary](https://github.com/nohuto/utils/releases/download/0.1.0/msd_test.exe), or build it yourself from [source](https://github.com/nohuto/utils/tree/main/msd_test) whenever you want to test it on your own.
+You can either download the prebuild [binary](https://github.com/nohuto/utils/releases/download/V0.1.1/msd_test.exe), or build it yourself from [source](https://github.com/nohuto/utils/tree/main/msd_test) whenever you want to test it on your own.
 
 ```powershell
 cmake -S . -B build

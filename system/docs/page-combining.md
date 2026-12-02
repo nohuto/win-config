@@ -39,11 +39,9 @@ Error: C00000BB # STATUS_NOT_SUPPORTED
 >
 > — Windows Internals, [E7, P1: 'Memory combining'](https://github.com/nohuto/Windows-Books/releases/download/7th-Edition/Windows-Internals-E7-P1.pdf)
 
-See '[Kernel Values](https://noverse.dev/docs/win-config/system/kernel-values/#registry-values)' for types and ranges.
-
 ```c
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management";
-    "DisablePageCombining" = 0;
+    @values system/kernel-values DisablePageCombining
 
 "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Superfetch";
     "CombineOptions" = 0; // REG_DWORD, read by sysmain (PfsCombineContextStart), bit 0 = no user presence wait (otherwise PfsCombineProcess doesnt combine while GUID_GLOBAL_USER_PRESENCE shows user as present)
@@ -87,7 +85,7 @@ if ( (*(_BYTE *)a1 & 4) != 0 ) // PageCombining
 ```
 
 ```c
-"HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Superfetch"
+"HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Superfetch";
     AdminEnable & 0x100 // PageCombining requested enabled
     AdminDisable & 0x100 // PageCombining requested disabled
     StartedComponents & 0x100 // PageCombining started by SysMain

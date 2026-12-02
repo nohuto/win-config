@@ -4,7 +4,7 @@
 
 Note that Recall only exists on Copilot+ PCs with 24H2+, on every other PC the option changes nothing.
 
-## Suboption
+## Suboptions
 
 ### Disable ClickToDo
 

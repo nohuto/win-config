@@ -56,7 +56,7 @@ VBS starts when any `Scenarios\<name>\Enabled` is non zero (`KernelShadowStacks`
   *a2 = 0;
 ```
 
-## UEFI lock
+## UEFI Lock
 
 If VBS/Credential Guard was turned on with UEFI lock, this option won't turn them off. `winload.efi` keeps the VBS policy in the UEFI variable `VbsPolicy` and Credential Guard in `Kernel_Lsa_Cfg_Flags`, which have priority over the registy value (`BlVsmSetSystemPolicy`, `OslpGetLsaIsoConfiguration`):
 

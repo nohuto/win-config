@@ -8,5 +8,6 @@ The suboption turns off Settings > Bluetooth & devices > USB > Connection notifi
 
 | Policy | Key Path | Value Name |
 | --- | --- | --- |
-| [Removable Disks: Deny write access](https://noverse.dev/policies?p=RemovableStorage*RemovableDisks_DenyWrite_Access_1) | `HKLM\Software\Policies\Microsoft\Windows\RemovableStorageDevices\{53f5630d-b6bf-11d0-94f2-00a0c91efb8b}`<br>`HKCU\Software\Policies\Microsoft\Windows\RemovableStorageDevices\{53f5630d-b6bf-11d0-94f2-00a0c91efb8b}` | `Deny_Write` |
+| [Removable Disks: Deny write access](https://noverse.dev/policies?p=RemovableStorage*RemovableDisks_DenyWrite_Access_1) | `HKCU\Software\Policies\Microsoft\Windows\RemovableStorageDevices\{53f5630d-b6bf-11d0-94f2-00a0c91efb8b}` | `Deny_Write` |
+| [Removable Disks: Deny write access](https://noverse.dev/policies?p=RemovableStorage*RemovableDisks_DenyWrite_Access_2) | `HKLM\Software\Policies\Microsoft\Windows\RemovableStorageDevices\{53f5630d-b6bf-11d0-94f2-00a0c91efb8b}` | `Deny_Write` |
 

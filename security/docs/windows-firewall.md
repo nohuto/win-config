@@ -197,7 +197,7 @@ HKLM\System\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\{p
 // Display a notification - 0 = On (default), 1 = Off
 HKLM\System\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\{profile}\DisableNotifications	Type: REG_DWORD
 
-// Allow unicast response - 0 = On (default, value not present), 1 = Off
+// Allow unicast response - 0 = On (default, value missing), 1 = Off
 HKLM\System\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\{profile}\DisableUnicastResponsesToMulticastBroadcast	Type: REG_DWORD
 
 // --- Logging ---

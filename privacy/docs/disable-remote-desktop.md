@@ -20,8 +20,8 @@ Disables incoming Remote Desktop connections, Remote Assistance & device redirec
 
 | Policy | Key Path | Value Name |
 | --- | --- | --- |
-| [Configure Solicited Remote Assistance](https://noverse.dev/policies?p=RemoteAssistance*RA_Solicit) | `HKLM\Software\policies\Microsoft\Windows NT\Terminal Services` | `fAllowToGetHelp`<br>`fAllowFullControl` |
-| [Configure Offer Remote Assistance](https://noverse.dev/policies?p=RemoteAssistance*RA_Unsolicit) | `HKLM\Software\policies\Microsoft\Windows NT\Terminal Services` | `fAllowUnsolicited`<br>`fAllowUnsolicitedFullControl` |
+| [Configure Solicited Remote Assistance](https://noverse.dev/policies?p=RemoteAssistance*RA_Solicit) | `HKLM\Software\policies\Microsoft\Windows NT\Terminal Services` | `fAllowToGetHelp`<br>`fAllowFullControl`<br>`MaxTicketExpiry`<br>`MaxTicketExpiryUnits`<br>`fUseMailto` |
+| [Configure Offer Remote Assistance](https://noverse.dev/policies?p=RemoteAssistance*RA_Unsolicit) | `HKLM\Software\policies\Microsoft\Windows NT\Terminal Services`<br>`HKLM\Software\policies\Microsoft\Windows NT\Terminal Services\RAUnsolicit` | `fAllowUnsolicited`<br>`fAllowUnsolicitedFullControl` |
 | [Turn on session logging](https://noverse.dev/policies?p=RemoteAssistance*RA_Logging) | `HKLM\Software\policies\Microsoft\Windows NT\Terminal Services` | `LoggingEnabled` |
 | [Allow only Windows Vista or later connections](https://noverse.dev/policies?p=RemoteAssistance*RA_EncryptedTicketOnly) | `HKLM\Software\policies\Microsoft\Windows NT\Terminal Services` | `CreateEncryptedOnlyTickets` |
 | [Restrict Unauthenticated RPC clients](https://noverse.dev/policies?p=RPC*RpcRestrictRemoteClients) | `HKLM\Software\Policies\Microsoft\Windows NT\Rpc` | `RestrictRemoteClients` |

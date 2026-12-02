@@ -4,8 +4,8 @@
 
 `Opt-In` marks matching existing entries as compatible with DMA remapping. `Opt-Out` marks them as incompatible, which can reduce DMA remapping coverage and can cause external devices to be blocked until sign in or unlock.
 
-`per-device` - recommended and preferred mechanism for Windows 24H2 and later (`RemappingSupported`)
-`per-driver` - legacy mechanism for Windows versions up to Windows 11 23H2 (`DmaRemappingCompatible`)
+`per-device` - recommended and preferred mechanism for 24H2+ (`RemappingSupported`)
+`per-driver` - legacy mechanism for Windows versions up to W11 23H2 (`DmaRemappingCompatible`)
 
 If both are present, the per-device setting takes precedence and `DmaRemappingCompatible` is ignored. The PCI driver documentation still warns that DMA remapping is not supported through this path for graphics drivers. Display drivers use the separate [WDDM IOMMU DMA remapping](https://learn.microsoft.com/en-us/windows-hardware/drivers/display/iommu-dma-remapping) path.
 

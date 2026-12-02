@@ -12,18 +12,9 @@ Turning detection off (`TdrLevel = 0`) removes the recovery, means a hung GPU th
 
 ### [Registry Values](https://learn.microsoft.com/en-us/windows-hardware/drivers/display/tdr-registry-keys)
 
-See '[DXG Kernel Values](https://noverse.dev/docs/win-config/system/dxg-kernel-values/#registry-values)' for types and ranges.
-
 ```c
-"HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers"
-    "TdrLevel" = 3;
-    "TdrDelay" = 2;
-    "TdrDdiDelay" = 5;
-    "TdrDebugMode" = 2;
-    "TdrLimitTime" = 60;
-    "TdrLimitCount" = 5;
-    "TdrTestMode" = 0;
-    "TdrDodPresentDelay" = 2;
-    "TdrDodVSyncDelay" = 2;
+"HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers";
+    @values system/dxg-kernel-values TdrLevel TdrDelay TdrDdiDelay TdrDebugMode TdrLimitTime TdrLimitCount TdrTestMode TdrDodPresentDelay
+    @values system/dxg-kernel-values TdrDodVSyncDelay
 ```
 

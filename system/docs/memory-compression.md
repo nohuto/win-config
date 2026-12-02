@@ -51,7 +51,7 @@ LABEL_88:
 ```
 
 ```c
-"HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Superfetch"
+"HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Superfetch";
     AdminEnable & 0x200 // MemoryCompression requested enabled
     AdminDisable & 0x200 // MemoryCompression requested disabled
     StartedComponents & 0x200 // MemoryCompression started by SysMain

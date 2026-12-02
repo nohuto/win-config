@@ -23,22 +23,13 @@ Hibernation is Windows S4 power state, it writes the resume state to `Hiberfil.s
 
 ## Registry Values
 
-See '[Power Values](https://noverse.dev/docs/win-config/power/power-values/#registry-values)' for types and readers.
-
 ```c
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Power";
-    "AllowHibernate" = 4294967295;
-    "EnableMinimalHiberFile" = 0;
-    "ForceMinimalHiberFile" = 0;
-    "HibernateChecksummingEnabled" = 1;
-    "HibernateEnabled" = 4294967295;
-    "HibernateEnabledDefault" = 1;
-    "PromoteHibernateToShutdown" = 0;
-    "SkipHibernateMemoryMapValidation" = 4294967295;
+    @values power/power-values AllowHibernate EnableMinimalHiberFile ForceMinimalHiberFile HibernateChecksummingEnabled
+    @values power/power-values HibernateEnabled HibernateEnabledDefault PromoteHibernateToShutdown SkipHibernateMemoryMapValidation
 
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Power\\ForceHibernateDisabled";
-    "GuardedHost" = 0;
-    "Policy" = 0;
+    @values power/power-values GuardedHost Policy
 ```
 
 `PopQueryHiberPersistedRegValue` reads these values from one table, each entry is value name, global & default (high dword of the third qword):
@@ -102,9 +93,9 @@ Fast Startup (also called *hiberboot*/*hybrid shutdown*) is a shutdown mechamism
 
 Boot Manager uses the `resume`, `resumeobject`, `hiberboot`, `filepath`, `filedevice` BCD elements ([bcd-edits/#valuedata-list](https://noverse.dev/docs/win-config/system/bcd-edits/#valuedata-list)) to locate the Windows Resume application and hibernation file on the next boot.
 
-> *Fast startup is a type of shutdown that uses a hibernation file to speed up the subsequent boot. During this type of shutdown, the user is logged off before the hibernation file is created. Fast startup allows for a smaller hibernation file, more appropriate for systems with less storage capabilities.*
+> "*Fast startup is a type of shutdown that uses a hibernation file to speed up the subsequent boot. During this type of shutdown, the user is logged off before the hibernation file is created. Fast startup allows for a smaller hibernation file, more appropriate for systems with less storage capabilities.*
 > *When using fast startup, the system appears to the user as though a full shutdown (S5) has occurred, even though the system has actually gone through S4. This includes how the system responds to device wake alarms.*
-> *Fast startup logs off user sessions, but the contents of kernel (session 0) are written to hard disk. This enables faster boot.*
+> *Fast startup logs off user sessions, but the contents of kernel (session 0) are written to hard disk. This enables faster boot.*"
 >
 > — Microsoft, [System power states, Fast startup: reduced hibernation file](https://learn.microsoft.com/en-us/windows/win32/power/system-power-states#fast-startup-reduced-hibernation-file)
 
@@ -112,19 +103,14 @@ Boot Manager uses the `resume`, `resumeobject`, `hiberboot`, `filepath`, `filede
 
 All three values exist as shown below. [`PopReadHiberbootPolicy`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/PopReadHiberbootPolicy.c) checks [`PopReadHiberbootGroupPolicy`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/PopReadHiberbootGroupPolicy.c) (`\\Registry\\Machine\\Software\\Policies\\Microsoft\\Windows\\System`) before the setting under `Control\\Session Manager\\Power`, but only a nonzero policy value would be preferred.
 
-See '[Power Values](https://noverse.dev/docs/win-config/power/power-values/#registry-values)' and '[Kernel Values](https://noverse.dev/docs/win-config/system/kernel-values/#registry-values)' for types and readers.
-
 ```c
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Power";
-    "DisableIdleStatesAtBoot" = 0;
-    "HibernateBootOptimizationEnabled" = 0;
+    @values power/power-values DisableIdleStatesAtBoot HibernateBootOptimizationEnabled
 
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power";
-    "HiberbootEnabled" = 1;
+    @values system/kernel-values HiberbootEnabled
 
-    "HybridBootAnimationTime" = 1601;
-    "HiberIoCpuTime" = 0;
-    "ResumeCompleteTimestamp" = 0;
+    @values system/kernel-values HybridBootAnimationTime HiberIoCpuTime ResumeCompleteTimestamp
 ```
 
 ```c
@@ -175,29 +161,14 @@ Hibernation files are used for hybrid sleep, fast startup, and [standard hiberna
 
 ### Registry Values
 
-See '[Power Values](https://noverse.dev/docs/win-config/power/power-values/#registry-values)' for types and readers.
-
 ```c
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Power";
-    "HiberFileSizePercent" = 0;
-    "HiberFileType" = 4294967295;
-    "HiberFileTypeDefault" = 4294967295;
+    @values power/power-values HiberFileSizePercent HiberFileType HiberFileTypeDefault
 
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Power\\HiberFileBucket";
-    "Percent16GBFull" = 40;
-    "Percent16GBReduced" = 20;
-    "Percent1GBFull" = 40;
-    "Percent1GBReduced" = 20;
-    "Percent2GBFull" = 40;
-    "Percent2GBReduced" = 20;
-    "Percent32GBFull" = 40;
-    "Percent32GBReduced" = 20;
-    "Percent4GBFull" = 40;
-    "Percent4GBReduced" = 20;
-    "Percent8GBFull" = 40;
-    "Percent8GBReduced" = 20;
-    "PercentUnlimitedFull" = 40;
-    "PercentUnlimitedReduced" = 20;
+    @values power/power-values Percent16GBFull Percent16GBReduced Percent1GBFull Percent1GBReduced Percent2GBFull Percent2GBReduced
+    @values power/power-values Percent32GBFull Percent32GBReduced Percent4GBFull Percent4GBReduced Percent8GBFull Percent8GBReduced
+    @values power/power-values PercentUnlimitedFull PercentUnlimitedReduced
 ```
 
 ### PowerCFG Captures

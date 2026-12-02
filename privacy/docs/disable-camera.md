@@ -8,7 +8,7 @@ Disallows the use of a camera on your system, by denying access via `LetAppsAcce
 | `FrameServerMonitor` | Monitors the health and state for the Windows Camera Frame Server service. | Win32 Own Process (16) | rpcss | C:\Windows\System32\svchost.exe -k CameraMonitor |
 | `StiSvc` | Provides image acquisition services for scanners and cameras | Win32 Own Process (16) | RpcSs | C:\Windows\system32\svchost.exe -k imgsvc |
 
-## Suboption
+## Suboptions
 
 ### Disable Lock Screen Camera
 
@@ -18,7 +18,7 @@ Disallows the use of a camera on your system, by denying access via `LetAppsAcce
 
 | Policy | Key Path | Value Name |
 | --- | --- | --- |
-| [Let Windows apps access the camera](https://noverse.dev/policies?p=AppPrivacy*LetAppsAccessCamera) | `HKLM\Software\Policies\Microsoft\Windows\AppPrivacy` | `LetAppsAccessCamera` |
+| [Let Windows apps access the camera](https://noverse.dev/policies?p=AppPrivacy*LetAppsAccessCamera) | `HKLM\Software\Policies\Microsoft\Windows\AppPrivacy` | `LetAppsAccessCamera`<br>`LetAppsAccessCamera_UserInControlOfTheseApps`<br>`LetAppsAccessCamera_ForceAllowTheseApps`<br>`LetAppsAccessCamera_ForceDenyTheseApps` |
 | [Allow Use of Camera](https://noverse.dev/policies?p=Camera*L_AllowCamera) | `HKLM\software\Policies\Microsoft\Camera` | `AllowCamera` |
 | [Prevent enabling lock screen camera](https://noverse.dev/policies?p=ControlPanelDisplay*CPL_Personalization_NoLockScreenCamera) | `HKLM\Software\Policies\Microsoft\Windows\Personalization` | `NoLockScreenCamera` |
 

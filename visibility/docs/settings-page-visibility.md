@@ -32,4 +32,4 @@ hide:home;recovery;troubleshoot;activation;network-dialup;deviceusage;maps;email
 
 | Policy | Key Path | Value Name |
 | --- | --- | --- |
-| [Settings Page Visibility](https://noverse.dev/policies?p=ControlPanel*SettingsPageVisibility) | `HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer` <br> `HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer` | `SettingsPageVisibility` |
+| [Settings Page Visibility](https://noverse.dev/policies?p=ControlPanel*SettingsPageVisibility) | `HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer`<br>`HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer` | `SettingsPageVisibility` |

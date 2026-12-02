@@ -2,13 +2,13 @@
 
 Turns off the System log entries an Intel NIC writes when its link goes up/down, nothing more.
 
-> *This setting is used to enable/disable the logging of link state changes. If enabled, a link-up change event or a link-down change event generates a message that is displayed in the system event logger. This message contains the link’s speed and duplex. Administrators view the event message from the system event log.*
+> "*This setting is used to enable/disable the logging of link state changes. If enabled, a link-up change event or a link-down change event generates a message that is displayed in the system event logger. This message contains the link’s speed and duplex. Administrators view the event message from the system event log.*
 >
 > *The following events are logged:*
 > - *The link is up.*
 > - *The link is down.*
 > - *Mismatch in duplex.*
-> - *Spanning Tree Protocol detected.*
+> - *Spanning Tree Protocol detected.*"
 >
 > — Intel, [Log Link State Event](https://edc.intel.com/content/www/us/en/design/products/ethernet/adapters-and-devices-user-guide/log-link-state-event/)
 

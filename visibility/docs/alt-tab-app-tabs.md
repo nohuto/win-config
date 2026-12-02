@@ -18,7 +18,7 @@ Select the amount of recent tabs from apps in the alt+tab menu.
 
 ![](https://github.com/nohuto/win-config/blob/main/visibility/images/20tabs.png?raw=true)
 
-## Registry Value
+## Registry Values
 
 ```c
 "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced";
@@ -42,13 +42,6 @@ Select the amount of recent tabs from apps in the alt+tab menu.
   }
 ```
 
-## [Windows Policies](https://noverse.dev/policies)
-
-| Policy | Key Path | Value Name |
-| --- | --- | --- |
-| [Configure the inclusion of app tabs into Alt-Tab](https://noverse.dev/policies?p=Multitasking*BrowserAltTabBlowout) | `HKCU\Software\Policies\Microsoft\Windows\Explorer` | `MultiTaskingAltTabFilter` |
-
-
 ## Classic Task Switcher
 
 ```c
@@ -67,4 +60,3 @@ Select the amount of recent tabs from apps in the alt+tab menu.
 ### Classic
 
 ![](https://github.com/nohuto/win-config/blob/main/visibility/images/taskswitchold.png?raw=true)
-

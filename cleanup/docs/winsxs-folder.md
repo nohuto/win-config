@@ -2,7 +2,7 @@
 
 Get the [current size](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/determine-the-actual-size-of-the-winsxs-folder?view=windows-11&source=recommendations#analyze-the-component-store) of the WinSxS folder:
 
-```cmd
+```bat
 Dism.exe /Online /Cleanup-Image /AnalyzeComponentStore
 ```
 
@@ -31,7 +31,7 @@ Component Store Cleanup Recommended : No
 
 Clean your folder with:
 
-```cmd
+```bat
 Dism.exe /online /Cleanup-Image /StartComponentCleanup
 Dism.exe /online /Cleanup-Image /StartComponentCleanup /ResetBase
 ```

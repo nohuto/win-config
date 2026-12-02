@@ -47,7 +47,10 @@ The maximum processor number of the RSS interface. If `*RssMaxProcNumber` is spe
 |||6 (Default on heterogeneous CPU systems)|**NdisRssProfileBalanced**: RSS processor selection is based on traffic workload. Only available in [NetAdapterCx](https://learn.microsoft.com/en-us/windows-hardware/drivers/netcx/netadaptercx-receive-side-scaling-rss-), starting in WDK preview version 25197.|
 
 `RssV2`:  
-Enables the RSS v2 feature which improves the Receive Side Scaling by offering dynamic, per-VPort spreading of queues. It reduces the time to update the indirection table. Note: RSSv2 is only supported by NDIS 6.80 and later versions.
+Enables the RSS v2 feature which improves the Receive Side Scaling by offering dynamic, per-VPort spreading of queues. It reduces the time to update the indirection table.
+
+> [!NOTE]
+> RSSv2 is only supported by NDIS 6.80 and later versions.
 
 `ValidateRssV2`:  
 Enables strict argument validation for upper layer testing, only `mlx5.sys` reads it (range 0-1, default `0`), it's a test switch.

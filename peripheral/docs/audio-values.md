@@ -40,7 +40,7 @@ The titles below tell what binary I've the values from.
 
 "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Audio\\Parameters";
   // CAudioPump::Initialize
-  "AudioDGCPUPercentMax" = 40; // REG_DWORD, range 10-90 (percent), allowed pump processing time per audio period
+  "AudioDGCPUPercentMax" = 40; // REG_DWORD, range 10-90 %, allowed pump processing time per audio period
   "DeadlineDurationThreshold" = 1000; // REG_DWORD, range 0-4294967295 ms (seems unused)
 
 "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Audio\\Policy";
@@ -119,11 +119,11 @@ The titles below tell what binary I've the values from.
   "EnableProtectedAudioDG" = 0; // REG_DWORD (bool), nonzero uses protected process AudioDG first (fallback to unprotected)
 
   // CAudioDGProcess::StartADGTerminationTimer
-  "AudioDGInactiveTimeout" = 300; // REG_DWORD, 0-4294967295 sec, inactivity delay before AudioDG termination, 0 schedules instantly
+  "AudioDGInactiveTimeout" = 300; // REG_DWORD, range 0-4294967295 sec, inactivity delay before AudioDG termination, 0 schedules instantly
 
   // CAudioSrv::VAD_AudiosrvServiceStart
-  "AudioHealthMonitorLimit" = 5; // REG_DWORD, 0-4294967295 (hangs), 0 disables monitor, if hang amount is positive it terminates AudioSrv
-  "AudioSrvWatchDogTimerInMs" = 40000; // REG_DWORD, 0-4294967295 ms
+  "AudioHealthMonitorLimit" = 5; // REG_DWORD, range 0-4294967295 (hangs), 0 disables monitor, if hang amount is positive it terminates AudioSrv
+  "AudioSrvWatchDogTimerInMs" = 40000; // REG_DWORD, range 0-4294967295 ms
   "RenderStreamVolumeTaperPower" = ""; // REG_SZ, decimal number (-96-0 dB)
   "UnrestrictedPerProcessLoopback" = 0; // REG_DWORD (bool)
 

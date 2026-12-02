@@ -55,3 +55,9 @@ LABEL_12:
     -2147023636,
     "hr = HRESULT_FROM_WIN32(ERROR_ACCESS_DISABLED_BY_POLICY)");
 ```
+
+## [Windows Policies](https://noverse.dev/policies)
+
+| Policy | Key Path | Value Name |
+| --- | --- | --- |
+| [Block all consumer Microsoft account user authentication](https://noverse.dev/policies?p=MSAPolicy*MicrosoftAccount_DisableUserAuth) | `HKLM\Software\Policies\Microsoft\MicrosoftAccount` | `DisableUserAuth` |

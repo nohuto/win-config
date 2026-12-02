@@ -61,8 +61,8 @@ Example data:
 | 40 | `targetColorTemperature` | int16 | The target color temperature (in Kelvin) for blue light reduction. | `4910` Kelvin |
 | 50 | `sunsetTime` | ScheduleTime | The scheduled sunset time for blue light reduction. | empty |
 | 60 | `sunriseTime` | ScheduleTime | The scheduled sunrise time for blue light reduction. | empty |
-| 70 | `previewColorTemperatureChanges` | bool | Specifies whether blue light reduction color temperature changes should be previewed. | not present |
-| 80 | `darkMode` | bool | Specifies whether app mode should change when blue light reduction is turned on or off. | not present |
+| 70 | `previewColorTemperatureChanges` | bool | Specifies whether blue light reduction color temperature changes should be previewed. | missing |
+| 80 | `darkMode` | bool | Specifies whether app mode should change when blue light reduction is turned on or off. | missing |
 
 `ScheduleTime` has type int8, field `0` is `hour` and field `1` is `minute` (often leaves `minute` out when it is `0`).
 
@@ -77,9 +77,9 @@ Example data:
 | Field | Name | Type | Description | Value |
 | --- | --- | --- | --- | --- |
 | 0 | `state` | ActiveState | The current state of blue light reduction. | `0` = `BlueLightReductionOn`, `1` = `BlueLightReductionOff` |
-| 10 | `source` | ChangeSource |  Where the change came from, user change or scheduled change. | not present (`0` = `Schedule`, `1` = `User`) |
+| 10 | `source` | ChangeSource |  Where the change came from, user change or scheduled change. | missing (`0` = `Schedule`, `1` = `User`) |
 | 20 | `timestampUTC` | uint64 | The time the change in active state was applied. | `2026-06-13T20:53:08.666224Z` (decodes as [`FILETIME`](https://learn.microsoft.com/windows/win32/sysinfo/file-times)) |
-| 30 | `isSupported` | bool | Whether or not current configuration supports blue light reduction. | not present |
+| 30 | `isSupported` | bool | Whether or not current configuration supports blue light reduction. | missing |
 
 ## SystemSettings Captures
 

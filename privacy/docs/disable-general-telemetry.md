@@ -136,6 +136,16 @@ if ( (int)result < 0 )
 11:06:49.2293638 PM svchost.exe:2968 RegSetValue HKCU\Software\Microsoft\Windows\CurrentVersion\CPSS\Store\TailoredExperiencesWithDiagnosticDataEnabled\Value SUCCESS Type: REG_DWORD, Length: 4, Data: 0
 ```
 
+## Useless Values
+
+Some additional notes on values that don't seem to be read anywhere on W10/11:
+
+- `DiagTrack\TestHooks`: `BlackBoxErrorEventsCapacity`, `BlackBoxTraceEventsCapacity`, `BlackBoxTriggerEventsCapacity`, `DisableAsimovUpload`, `EscalationsDisabled` (even field only `LifetimeManager_EscalationsDisabled`), `PercentageOfAlwaysOnTraceRunning`, `SkipSoftLandingScenarios`
+- `DiagTrack\TriggerListener`: `UseMsFlushTimer`
+- `SQMClient`: `UploadDisableFlag`
+- `AppCompat`: `AITEnable` (W7), `HandwritingErrorReports`: `PreventHandwritingErrorReports`
+- `SQM`: `DisableCustomerImprovementProgram`
+
 ## Suboptions
 
 ### Website Access to Language List
@@ -176,7 +186,7 @@ Set-WinAcceptLanguageFromLanguageListOptOut -OptOut $True
 | [Configure the Commercial ID](https://noverse.dev/policies?p=DataCollection*CommercialIdPolicy) | `HKLM\Software\Policies\Microsoft\Windows\DataCollection` | `CommercialId` |
 | [Turn off the advertising ID](https://noverse.dev/policies?p=UserProfiles*DisableAdvertisingId) | `HKLM\Software\Policies\Microsoft\Windows\AdvertisingInfo` | `DisabledByGroupPolicy` |
 | [Improve inking and typing recognition](https://noverse.dev/policies?p=TextInput*AllowLinguisticDataCollection) | `HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\TextInput` | `AllowLinguisticDataCollection` |
-| [Restrict Internet communication](https://noverse.dev/policies?p=ICM*InternetManagement_RestrictCommunication_2) | `HKLM\Software\Policies\Microsoft\Windows\TabletPC` | `PreventHandwritingDataSharing` |
+| [Turn off handwriting personalization data sharing](https://noverse.dev/policies?p=shapecollector*PreventHandwritingDataSharing) | `HKLM\Software\Policies\Microsoft\Windows\TabletPC`<br>`HKCU\Software\Policies\Microsoft\Windows\TabletPC` | `PreventHandwritingDataSharing` |
 | [Allow Windows Ink Workspace](https://noverse.dev/policies?p=WindowsInkWorkspace*AllowWindowsInkWorkspace) | `HKLM\Software\Policies\Microsoft\WindowsInkWorkspace` | `AllowWindowsInkWorkspace` |
 | [Allow suggested apps in Windows Ink Workspace](https://noverse.dev/policies?p=WindowsInkWorkspace*AllowSuggestedAppsInWindowsInkWorkspace) | `HKLM\Software\Policies\Microsoft\WindowsInkWorkspace` | `AllowSuggestedAppsInWindowsInkWorkspace` |
 | [Allow users to enable online speech recognition services](https://noverse.dev/policies?p=Globalization*AllowInputPersonalization) | `HKLM\Software\Policies\Microsoft\InputPersonalization` | `AllowInputPersonalization` |
@@ -186,13 +196,5 @@ Set-WinAcceptLanguageFromLanguageListOptOut -OptOut $True
 | [Turn off Windows Customer Experience Improvement Program](https://noverse.dev/policies?p=ICM*CEIPEnable) | `HKLM\Software\Policies\Microsoft\SQMClient\Windows` | `CEIPEnable` |
 | [Turn off Resultant Set of Policy logging](https://noverse.dev/policies?p=GroupPolicy*RSoPLogging) | `HKLM\Software\Policies\Microsoft\Windows\System` | `RSoPLogging` |
 | [Turn off KMS Client Online AVS Validation](https://noverse.dev/policies?p=AVSValidationGP*NoAcquireGT) | `HKLM\Software\Policies\Microsoft\Windows NT\CurrentVersion\Software Protection Platform` | `NoGenTicket` |
-
-## Useless Values
-
-Some additional notes on values that don't seem to be read anywhere on W10/11:
-
-- `DiagTrack\TestHooks`: `BlackBoxErrorEventsCapacity`, `BlackBoxTraceEventsCapacity`, `BlackBoxTriggerEventsCapacity`, `DisableAsimovUpload`, `EscalationsDisabled` (even field only `LifetimeManager_EscalationsDisabled`), `PercentageOfAlwaysOnTraceRunning`, `SkipSoftLandingScenarios`
-- `DiagTrack\TriggerListener`: `UseMsFlushTimer`
-- `SQMClient`: `UploadDisableFlag`
-- `AppCompat`: `AITEnable` (W7), `HandwritingErrorReports`: `PreventHandwritingErrorReports`
-- `SQM`: `DisableCustomerImprovementProgram`
+| [Turn on cloud candidate](https://noverse.dev/policies?p=EAIME*L_TurnOnCloudCandidate) | `HKCU\Software\Policies\Microsoft\InputMethod\Settings\Shared` | `Enable Cloud Candidate` |
+| [Microsoft Customer Experience Improvement Program (CEIP)](https://noverse.dev/policies?p=appv*CEIP_Enable) | `HKLM\SOFTWARE\Policies\Microsoft\AppV\CEIP` | `CEIPEnable` |

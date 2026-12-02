@@ -23,12 +23,12 @@ Everything listed below is based on personal findings, mistakes may exist.
     "AllowHibernate" = 4294967295; // REG_DWORD, PopAllowHibernateReg (https://noverse.dev/docs/win-config/power/disable-hibernation/#registry-values), only 0 = hibernation not allowed
     "AllowSystemRequiredPowerRequests" = 1; // REG_DWORD, PopPowerRequestConvertSystemToExecution
     "AlwaysComputeQosHints" = 0; // REG_DWORD, PpmPerfAlwaysComputeQosEnabled, can be used to cause a condition in PopInitializeHeteroProcessors to be true, see PowerThrottlingOff section
-    "BatteryChargeTrajectoryThresholdPercent" = 1; // REG_DWORD, PopBatteryInitPhaseTwo, 1-10
+    "BatteryChargeTrajectoryThresholdPercent" = 1; // REG_DWORD, PopBatteryInitPhaseTwo, range 1-10
     "BatteryInstantaneousPeakPowerThresholdInMW" = 500; // REG_DWORD, PopBatteryInstantaneousPeakPowerThresholdInMW, 25H2
     "BatteryPresentRateThreshold" = 0; // REG_DWORD, PopBatteryPresentRateThreshold, 25H2
     "BatterySustainablePeakPowerThresholdInMW" = 500; // REG_DWORD, PopBatterySustainablePeakPowerThresholdInMW, 25H2
     "BootHeteroPolicyOverride" = 1; // REG_DWORD, PpmPerfBootHeteroPolicyOverrideEnabled, PpmPerfClearBootOverrides clears it after boot
-    "ChargerWeakDetectionThresholdPercent" = 1; // REG_DWORD, PopBatteryInitPhaseTwo, 1-10
+    "ChargerWeakDetectionThresholdPercent" = 1; // REG_DWORD, PopBatteryInitPhaseTwo, range 1-10
     "CheckpointSystemSleep" = 0; // REG_DWORD, PopCheckpointSystemSleepEnabledReg
     "CheckpointSystemSleepSimulateFlags" = 0; // REG_DWORD, PopCheckpointSystemSleepSimulateFlags
     "CheckPowerSourceAfterRtcWakeTime" = 30; // REG_DWORD, PopCheckPowerSourceAfterRtcWakeTime
@@ -378,7 +378,7 @@ fffff806`62023538  00000006 00000004 00000003
 > *- [MinPerformance1](https://github.com/nohuto/win-config/blob/main/power/assets/reference/power-settings/options-for-perf-state-engine-minperformance.md)*  
 > *- [PerfEnergyPreference1](https://github.com/nohuto/win-config/blob/main/power/assets/reference/power-settings/options-for-perf-state-engine-perfenergypreference.md)*  
 > *- [PerfLatencyHint1](https://github.com/nohuto/win-config/blob/main/power/assets/reference/power-settings/options-for-perf-state-engine-perflatencyhint.md)*  
-> *- [LatencyHintEpp1](https://github.com/nohuto/win-config/blob/main/power/assets/reference/power-settings/options-for-perf-state-engine-latencyhintepp.md)*  
+> *- [LatencyHintEpp1](https://github.com/nohuto/win-config/blob/main/power/assets/reference/power-settings/options-for-perf-state-engine-latencyhintepp.md)*"
 >
 > — Microsoft, [Processor power management options](https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/configure-processor-power-management-options#quality-of-service)
 

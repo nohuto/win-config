@@ -12,7 +12,7 @@ Everything listed below is based on personal findings, mistakes may exist.
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Class\\{4D36E972-E325-11CE-BFC1-08002bE10318}\\00XX";
     // ndis.sys & standardized keywords
     "PnPCapabilities" = ?; // REG_DWORD, 0x8 = no power management, 0x10 = no wake
-    "*DeviceSleepOnDisconnect" = 0; // bool
+    "*DeviceSleepOnDisconnect" = 0; // REG_SZ (bool)
     "*EEE" = ?;
     "*IdleRestriction" = 0;
     "*ModernStandbyWoLMagicPacket" = ?;
@@ -20,7 +20,7 @@ Everything listed below is based on personal findings, mistakes may exist.
     "*SelectiveSuspend" = ?;
     "*SSIdleTimeout" = ?; // seconds (no effect while *SelectiveSuspend is 0)
     "*SSIdleTimeoutScreenOff" = ?; // seconds (no effect while *SelectiveSuspend is 0)
-    "*EnableDynamicPowerGating" = 1; // bool
+    "*EnableDynamicPowerGating" = 1; // REG_SZ (bool)
 
     // e1i68x64.sys, e2f68.sys
     "AutoPowerSaveModeEnabled" = 0;
@@ -28,27 +28,27 @@ Everything listed below is based on personal findings, mistakes may exist.
     "EnableAdvancedDynamicITR" = ?;
     "EnableD0PHYFlexibleSpeed" = ?;
     "EnableD3ColdInS0" = ?;
-    "EnableDisconnectedStandby" = 0; // bool
-    "EnableModernStandby" = 0; // bool
+    "EnableDisconnectedStandby" = 0; // REG_SZ (bool)
+    "EnableModernStandby" = 0; // REG_SZ (bool)
     "EnablePHYFlexibleSpeed" = ?;
     "EnablePHYWakeUp" = ?;
-    "EnablePME" = 0; // bool
-    "EnablePowerManagement" = 1; // bool
+    "EnablePME" = 0; // REG_SZ (bool)
+    "EnablePowerManagement" = 1; // REG_SZ (bool)
     "EnableSavePowerNow" = ?;
-    "ForceHostExitUlp" = 0; // bool (1 = "Allow host driver to force exit ULP on ME systems")
-    "I218DisablePLLShut" = 0; // bool
-    "I218DisablePLLShutGiga" = 0; // bool
+    "ForceHostExitUlp" = 0; // REG_SZ (bool) (1 = "Allow host driver to force exit ULP on ME systems")
+    "I218DisablePLLShut" = 0; // REG_SZ (bool)
+    "I218DisablePLLShutGiga" = 0; // REG_SZ (bool)
     "OBFFEnabled" = ?;
     "ReduceSpeedOnPowerDown" = 1;
     "SipsEnabled" = ?;
     "SleepWhileWaiting" = ?;
-    "ULPMode" = 1; // bool
+    "ULPMode" = 1; // REG_SZ (bool)
 
     // Intel values
-    "DisableIntelRST" = 1; // bool
+    "DisableIntelRST" = 1; // REG_SZ (bool)
     "DMACoalescing" = 0; // bool0240
     "ForceLtrValue" = 65535; // range 0-65535
-    "I219DisableK1Off" = 0; // bool
+    "I219DisableK1Off" = 0; // REG_SZ (bool)
 
     // Realtek
     "AdvancedEEE" = ?;

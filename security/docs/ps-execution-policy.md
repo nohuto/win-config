@@ -52,7 +52,7 @@ Get-ExecutionPolicy -List
 | Policy | Key Path | Value Name |
 | --- | --- | --- |
 | [Turn on Script Execution](https://noverse.dev/policies?p=PowerShellExecutionPolicy*EnableScripts) | `HKLM\Software\Policies\Microsoft\Windows\PowerShell`<br>`HKCU\Software\Policies\Microsoft\Windows\PowerShell` | `EnableScripts`<br>`ExecutionPolicy` |
-| [Turn on Module Logging](https://noverse.dev/policies?p=PowerShellExecutionPolicy*EnableModuleLogging) | `HKLM\Software\Policies\Microsoft\Windows\PowerShell\ModuleLogging`<br>`HKCU\Software\Policies\Microsoft\Windows\PowerShell\ModuleLogging` | `EnableModuleLogging` |
+| [Turn on Module Logging](https://noverse.dev/policies?p=PowerShellExecutionPolicy*EnableModuleLogging) | `HKLM\Software\Policies\Microsoft\Windows\PowerShell\ModuleLogging`<br>`HKCU\Software\Policies\Microsoft\Windows\PowerShell\ModuleLogging`<br>`HKLM\Software\Policies\Microsoft\Windows\PowerShell\ModuleLogging\ModuleNames`<br>`HKCU\Software\Policies\Microsoft\Windows\PowerShell\ModuleLogging\ModuleNames` | `EnableModuleLogging` |
 | [Turn on PowerShell Transcription](https://noverse.dev/policies?p=PowerShellExecutionPolicy*EnableTranscripting) | `HKLM\Software\Policies\Microsoft\Windows\PowerShell\Transcription`<br>`HKCU\Software\Policies\Microsoft\Windows\PowerShell\Transcription` | `EnableTranscripting`<br>`OutputDirectory`<br>`EnableInvocationHeader` |
 | [Turn on PowerShell Script Block Logging](https://noverse.dev/policies?p=PowerShellExecutionPolicy*EnableScriptBlockLogging) | `HKLM\Software\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging`<br>`HKCU\Software\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging` | `EnableScriptBlockLogging`<br>`EnableScriptBlockInvocationLogging` |
 

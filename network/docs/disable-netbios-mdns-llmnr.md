@@ -35,13 +35,3 @@ These defaults are from the `RegPropertyTable` entry in `dnsapi.dll`:
 0x1800BB560 b'EnableMulticast' default=1 policy=1 tcpip=0 dnscache=1 // 0 = no LLMNR queries
 0x1800BB2C0 b'DisableSmartNameResolution' default=0 policy=1 tcpip=0 dnscache=1 // 1 = no parallel DNS, LLMNR, NetBT queries
 ```
-
-## [Windows Policies](https://noverse.dev/policies)
-
-| Policy | Key Path | Value Name |
-| --- | --- | --- |
-| [Configure multicast DNS (mDNS) protocol](https://noverse.dev/policies?p=DnsClient*DNS_MDNS) | `HKLM\Software\Policies\Microsoft\Windows NT\DNSClient` | `EnableMDNS` |
-| [Turn off smart multi-homed name resolution](https://noverse.dev/policies?p=DnsClient*DNS_SmartMultiHomedNameResolution) | `HKLM\Software\Policies\Microsoft\Windows NT\DNSClient` | `DisableSmartNameResolution` |
-| [Configure NetBIOS settings](https://noverse.dev/policies?p=DnsClient*DNS_Netbios) | `HKLM\Software\Policies\Microsoft\Windows NT\DNSClient` | `EnableNetbios` |
-| [Turn off multicast name resolution](https://noverse.dev/policies?p=DnsClient*Turn_Off_Multicast) | `HKLM\Software\Policies\Microsoft\Windows NT\DNSClient` | `EnableMulticast` |
-

@@ -707,7 +707,7 @@ You can also get MMCSS thread counts from processes via WinDbg but thats not as 
 
 ## Tasks
 
-> *MMCSS uses information stored in the registry to identify supported tasks and determine the relative priority of threads performing these tasks. Each thread that is performing work related to a particular task calls the [AvSetMmMaxThreadCharacteristics](https://learn.microsoft.com/en-us/windows/win32/api/avrt/nf-avrt-avsetmmmaxthreadcharacteristicsa) or [AvSetMmThreadCharacteristics](https://learn.microsoft.com/en-us/windows/win32/api/avrt/nf-avrt-avsetmmthreadcharacteristicsa) function to inform MMCSS that it is working on that task.*"
+> "*MMCSS uses information stored in the registry to identify supported tasks and determine the relative priority of threads performing these tasks. Each thread that is performing work related to a particular task calls the [AvSetMmMaxThreadCharacteristics](https://learn.microsoft.com/en-us/windows/win32/api/avrt/nf-avrt-avsetmmmaxthreadcharacteristicsa) or [AvSetMmThreadCharacteristics](https://learn.microsoft.com/en-us/windows/win32/api/avrt/nf-avrt-avsetmmthreadcharacteristicsa) function to inform MMCSS that it is working on that task.*"
 >
 > — Microsoft, [Multimedia Class Scheduler Service](https://learn.microsoft.com/en-us/windows/win32/procthread/multimedia-class-scheduler-service)
 
@@ -744,13 +744,13 @@ You can see in `Thread_SetChars` (or `Thread_Join`) which task a thread register
 ```c
 "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\\Tasks\\<task>";
     "Scheduling Category" = "Low"; // REG_SZ, Low/Medium/High
-    "Priority" = 1; // REG_DWORD, 1-8, stored as Priority - 1
+    "Priority" = 1; // REG_DWORD, range 1-8, stored as Priority - 1
     "Affinity" = 0xFFFFFFFF; // REG_DWORD, ANDed with active processor mask, 0 = all processors
-    "Clock Rate" = 10000; // REG_DWORD, 5000-10000, only logged
+    "Clock Rate" = 10000; // REG_DWORD, range 5000-10000, only logged
     "Background Only" = "FALSE"; // REG_SZ, TRUE/FALSE, only logged
-    "BackgroundPriority" = 0; // REG_DWORD, 1-8, only used by the Low category, missing = relative priority
+    "BackgroundPriority" = 0; // REG_DWORD, range 1-8, only used by the Low category, missing = relative priority
     "Latency Sensitive" = "FALSE"; // REG_SZ, TRUE/FALSE, only logged
-    "Priority When Yielded" = 16; // REG_DWORD, 1-19, stored as value - 1, upper limit while a task index yields
+    "Priority When Yielded" = 16; // REG_DWORD, range 1-19, stored as value - 1, upper limit while a task index yields
 ```
 
 `CiConfigTaskValues` of 25H2 `mmcss.sys`:
@@ -849,7 +849,7 @@ MMCSS sets the priority of client threads depending on their scheduling category
 
 > "*The main mechanism behind MMCSS boosts the priority of threads inside a registered process to the priority level matching their scheduling category and relative priority within this category for a guaranteed period. It then lowers those threads to the exhausted category so that other, non-multimedia threads on the system can also get a chance to execute.*"
 >
-> *As discussed, changing the relative thread priorities within a process does not usually make sense, and no tool allows this because only developers understand the importance of the various threads in their programs. On the other hand, because applications must manually register with MMCSS and provide it with information about what kind of thread this is, MMCSS does have the necessary data to change these relative thread priorities, and developers are well aware that this will happen.*
+> *As discussed, changing the relative thread priorities within a process does not usually make sense, and no tool allows this because only developers understand the importance of the various threads in their programs. On the other hand, because applications must manually register with MMCSS and provide it with information about what kind of thread this is, MMCSS does have the necessary data to change these relative thread priorities, and developers are well aware that this will happen.*"
 >
 > — Windows Internals, [E7, P1: 'Priority boosts for multimedia applications and games'](https://github.com/nohuto/Windows-Books/releases/download/7th-Edition/Windows-Internals-E7-P1.pdf)
 
@@ -859,7 +859,7 @@ This follows the `EXPERIMENT: MMCSS priority boosting` guide of [Windows Interna
 
 Perfmon has a minimum sample rate of 1 second which isn't optimal for looking at priority switches, as the default MMCSS scheduler period is `10 ms` (`SchedulerPeriod = 100000`, means one PerfMon point can cover ~100 MMCSS cycles), which is why I used WPA & MXA to show examples. You can still use it but don't use the graph as "accurate priority changes".
 
-1. Download [mmcss_task](https://github.com/nohuto/utils/releases/download/0.1.0/mmcss_task.exe), or build it yourself from [source](https://github.com/nohuto/utils/tree/main/mmcss_task):
+1. Download [mmcss_task](https://github.com/nohuto/utils/releases/download/V0.1.1/mmcss_task.exe), or build it yourself from [source](https://github.com/nohuto/utils/tree/main/mmcss_task):
 
 ```powershell
 cmake -S . -B build

@@ -40,11 +40,11 @@ Values below are based on `RegGetValueW`/`SHRegGetDWORD`/`SHRegGetUSDWORDW` xref
   "ColorPrevalence" = 0; // REG_DWORD, nonzero = accent color on Start and taskbar (Taskbar.dll GetSystemThemeStyle, also in light mode)
 
 "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes";
-  "UWPAppsUseLightTheme" = ?; // REG_DWORD or REG_SZ "0"/"1" (bool), not present by default (reads as 1), fallback for AppsUseLightTheme, theme of new accounts
-  "SystemUsesLightTheme" = ?; // REG_DWORD or REG_SZ "0"/"1" (bool), not present by default, fallback for HKCU SystemUsesLightTheme, theme of new accounts
+  "UWPAppsUseLightTheme" = ?; // REG_DWORD or REG_SZ "0"/"1" (bool), missing by default (reads as 1), fallback for AppsUseLightTheme, theme of new accounts
+  "SystemUsesLightTheme" = ?; // REG_DWORD or REG_SZ "0"/"1" (bool), missing by default, fallback for HKCU SystemUsesLightTheme, theme of new accounts
 
 "HKCU\\Software\\Microsoft\\Accessibility";
-  "TextScaleFactor" = 100; // REG_DWORD, range 0-4294967295 (percent)
+  "TextScaleFactor" = 100; // REG_DWORD, range 0-4294967295 %
 ```
 
 ### Light Theme

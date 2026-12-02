@@ -5,7 +5,7 @@
 Based on pseudocode of [`dxgkrnl.sys`](https://github.com/nohuto/decompiled-pseudocode/tree/main/11-23H2/dxgkrnl)/[`dxgmms2.sys`](https://github.com/nohuto/decompiled-pseudocode/tree/main/11-23H2/dxgmms2) of 23H2/25H2 as they differ at some point, see [records/Graphics-Drivers.txt](https://github.com/nohuto/regkit/blob/main/assets/records/Graphics-Drivers.txt) for values that get read on boot ([boot capture guide](https://noverse.dev/docs/regkit/guides/wpr-wpa/)). Unless written otherwise, `REG_DWORD` ones accept the full range (`0-4294967295`), same for `REG_QWORD` (`0-18446744073709551615`).
 
 ```c
-"HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers"
+"HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers";
     // GetCabcOptionFromRegistry
     "CABCOption" = 2; // REG_DWORD, if missing + if DisableCABC == 1 its 0, otherwise 2
     "DisableCABC" = 0; // REG_DWORD (bool), fallback for missing CABCOption
@@ -504,7 +504,7 @@ Based on pseudocode of [`dxgkrnl.sys`](https://github.com/nohuto/decompiled-pseu
     "ReportVirtualMachine" = 0; // REG_DWORD, ^
     "Level" = 0; // REG_DWORD, max 2
 
-"HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers\\MonitorDataStore\\MONITOR-ID"
+"HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers\\MonitorDataStore\\MONITOR-ID";
     // DXGMONITOR::_RetrieveMonitorConfigurationFromMonitorStore
     "DockedOrientation" = 0; // REG_DWORD, range 0-3
     "EnableBoostRefreshRateByDefault" = 0; // REG_DWORD (bool)

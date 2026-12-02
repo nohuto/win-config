@@ -10,13 +10,11 @@
 >
 > — Microsoft, [Default Ducking Experience](https://learn.microsoft.com/en-us/windows/win32/coreaudio/stream-attenuation)
 
-## Registry Value
-
-See '[Audio Values](https://noverse.dev/docs/win-config/peripheral/audio-values/#registry-values)' for what the value does and other related values.
+## Registry Values
 
 ```c
 "HKCU\\Software\\Microsoft\\Multimedia\\Audio";
-  "UserDuckingPreference" = 1;
+  @values peripheral/audio-values UserDuckingPreference
 ```
 
 ```c
@@ -39,8 +37,8 @@ float __fastcall CDuckingManager::GetdBFromUserPreference(int a1)
 
 Fun fact: the `Reduce the volume of other sounds by 80%` audio ducking option isn't accurate at all (it's ~87%).
 
-- [LoadUserSettings](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/AudioSrvPolicyManager/-LoadUserSettings@@YAXPEAVTSSession@@PEAUHKEY__@@@Z.c)
-- [CDuckingManager::GetdBFromUserPreference](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/AudioSrvPolicyManager/-GetdBFromUserPreference@CDuckingManager@@CAMW4__MIDL___MIDL_itf_audiopolicyp_0000_0000_0001@@@Z.c)
+- [`LoadUserSettings`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/AudioSrvPolicyManager/-LoadUserSettings@@YAXPEAVTSSession@@PEAUHKEY__@@@Z.c)
+- [`CDuckingManager::GetdBFromUserPreference`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/AudioSrvPolicyManager/-GetdBFromUserPreference@CDuckingManager@@CAMW4__MIDL___MIDL_itf_audiopolicyp_0000_0000_0001@@@Z.c)
 
 ### MMSYS Capture
 

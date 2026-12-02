@@ -10,29 +10,25 @@
 
 ### Registry Values
 
-See '[Audio Values](https://noverse.dev/docs/win-config/peripheral/audio-values/#registry-values)' for what the values do and other related values.
-
 ```c
 "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Audio";
-  "DisableSpatialAudioGlobal" = 0;
-  "DisableSpatialAudioPerEndpoint" = 1;
-  "DisableSpatialAudioVssFeature" = 0;
-  "SpatialAudioHrtfOnByDefault" = 0;
-  "DisableSpatialOnComboEndpoints" = 0;
+  @values peripheral/audio-values DisableSpatialAudioGlobal DisableSpatialAudioPerEndpoint DisableSpatialAudioVssFeature
+  @values peripheral/audio-values SpatialAudioHrtfOnByDefault
+  @values peripheral/audio-values DisableSpatialOnComboEndpoints
 
 "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Audio\\Policy\\Spatial";
-  "SpatialAudioLicenseCheckStartDelay" = 5;
-  "SpatialAudioLicenseCheckRequiresUserContext" = 0;
+  @values peripheral/audio-values SpatialAudioLicenseCheckStartDelay
+  @values peripheral/audio-values SpatialAudioLicenseCheckRequiresUserContext
 ```
 
 Disabling spatial sound via these values would gray out the option in the device properties, but Windows itself doesn't disable/enable it via them.
 
 ![](https://github.com/nohuto/win-config/blob/main/peripheral/images/spatialsystemsettings.png?raw=true)
 
-- [BlockSpatialAudioRegistryGates](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/audiosrv/BlockSpatialAudioRegistryGates.c)
-- [IsSpatialComboEndpointDeterminationDisabled](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/audiosrv/IsSpatialComboEndpointDeterminationDisabled.c)
-- [GetSpatialAudioLicenseGracePeriodInMs](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/audiosrv/-GetSpatialAudioLicenseGracePeriodInMs@AtmosCheck@@CAHXZ.c)
-- [IsMultiUserSKU](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/audiosrv/-IsMultiUserSKU@@YA_NXZ.c)
+- [`BlockSpatialAudioRegistryGates`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/audiosrv/BlockSpatialAudioRegistryGates.c)
+- [`IsSpatialComboEndpointDeterminationDisabled`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/audiosrv/IsSpatialComboEndpointDeterminationDisabled.c)
+- [`GetSpatialAudioLicenseGracePeriodInMs`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/audiosrv/-GetSpatialAudioLicenseGracePeriodInMs@AtmosCheck@@CAHXZ.c)
+- [`IsMultiUserSKU`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/audiosrv/-IsMultiUserSKU@@YA_NXZ.c)
 
 ## Mono/Stereo Audio
 

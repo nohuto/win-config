@@ -91,7 +91,7 @@ Each line shows the value the reader uses when the entry is missing (`?` where I
     "UserSetDeviceIdleEnabled" = 0; // REG_DWORD (bool), shows the power saving box in Device Manager
     "UseStrictBiosHandoff" = ?; // REG_DWORD (bool)
     "VendorRevision" = ?; // REG_DWORD
-    "VhfMode" = 0; // REG_DWORD, 0-2
+    "VhfMode" = 0; // REG_DWORD, range 0-2
     "WaitWakeEnabled" = ?; // REG_DWORD (bool), written by "Allow this device to wake the computer"
     "WakeScreenOnInputSupport" = 0; // REG_DWORD (bool)
     "WakeScreenOnInputTimeout" = 1000; // REG_DWORD, read only when WakeScreenOnInputSupport is nonzero
@@ -123,13 +123,13 @@ Each line shows the value the reader uses when the entry is missing (`?` where I
     "ASPMOptOut" = 0; // REG_DWORD (bool), PCIe 1.1+
     "AtomicsOptIn" = 0; // REG_DWORD (bool)
     "BridgeUseNativeWakeInfo" = 0; // REG_DWORD (bool)
-    "BusDataLinkSettleTime" = 0; // REG_DWORD, 0-150
+    "BusDataLinkSettleTime" = 0; // REG_DWORD, range 0-150
     "BusDelayTimeAfterDpc" = 0; // REG_DWORD, 100+, 25H2
     "BusDpcRpBusyTime" = 0; // REG_DWORD, 25H2
     "D3ColdSupported" = ?; // REG_DWORD (bool)
-    "DeviceD0DelayTime" = 0; // REG_DWORD, ms, 0-100
+    "DeviceD0DelayTime" = 0; // REG_DWORD, ms, range 0-100
     "DeviceDpcCleanUpActionOverride" = 0; // REG_DWORD (bool), 25H2
-    "DeviceDpcResetActionOverride" = 0; // REG_DWORD, 0-4, 25H2
+    "DeviceDpcResetActionOverride" = 0; // REG_DWORD, range 0-4, 25H2
     "DevicePowerResetDelayTime" = 0; // REG_DWORD, 25H2
     "DoNotUseAcs" = 0; // REG_DWORD (bool)
     "EnableAllBridgeInterrupts" = 0; // REG_DWORD (bool)
@@ -161,7 +161,7 @@ Each line shows the value the reader uses when the entry is missing (`?` where I
     "PLDRTimeout" = 10; // REG_DWORD, 0 is ignored
     "PowerCycleCount" = 0; // REG_DWORD
     "PowerCycleCountOverride" = ?; // REG_DWORD
-    "PowerSrbTimeout" = ?; // REG_DWORD, 1-110
+    "PowerSrbTimeout" = ?; // REG_DWORD, range 1-110
     "StorageD3InModernStandby" = ?; // REG_DWORD (bool), 25H2
     "TotalSenseDataBytes" = 256; // REG_DWORD
     "UseDMAv3" = 0; // REG_DWORD (bool)
@@ -176,7 +176,7 @@ Each line shows the value the reader uses when the entry is missing (`?` where I
     "DisableIdlePowerManagement" = 0; // REG_DWORD (bool)
     "EnableLogoETW" = 0; // REG_DWORD (bool)
     "MinimumIdleTimeoutInMS" = 4294967295; // REG_DWORD, ms
-    "QueueFullWaitIoPercentage" = 25; // REG_DWORD, 0-100
+    "QueueFullWaitIoPercentage" = 25; // REG_DWORD, range 0-100
 
 // Interrupt Management
 "HKLM\\SYSTEM\\CurrentControlSet\\Enum\\<enumerator>\\<deviceID>\\<instanceID>\\Device Parameters\\Interrupt Management\\MessageSignaledInterruptProperties";

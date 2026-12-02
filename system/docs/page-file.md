@@ -6,7 +6,7 @@ May be extended sometime.
 
 Sets `AutomaticManagedPagefile` (`Win32_ComputerSystem`) to false and gives the first paging file (`Win32_PageFileUsage`) its own initial & maximum size (`Win32_PageFileSetting`).
 
-## Suboption
+## Suboptions
 
 ### Clear Page File on Shutdown
 

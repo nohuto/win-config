@@ -97,7 +97,7 @@ HKR, "Parameters\Device", "IoStripeAlignment", %REG_MULTI_SZ_APPEND%, "VEN_8086&
     "BusyRetryCount" = ?; // REG_DWORD
     "DmaRemappingCompatible" = 2; // REG_DWORD, https://noverse.dev/docs/win-config/security/dma-remapping/
     "IoLatencyCap" = ?; // REG_DWORD
-    "IoTimeoutValue" = 10; // REG_DWORD, 1-65535 (sec)
+    "IoTimeoutValue" = 10; // REG_DWORD, range 1-65535 sec
     "PnpAsyncNewDevices" = ?; // REG_DWORD
     "StorageSupportedFeatures" = 1; // REG_DWORD, "Support ByPass IO"
                                     // "BypassIO is an optimized I/O path for reading from files. The goal of this path is to reduce the CPU overhead of doing reads, which helps to meet the I/O demands of loading and running next-generation games on Windows. BypassIO is a part of the infrastructure to support DirectStorage on Windows, and is available starting in Windows 11."

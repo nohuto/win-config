@@ -7,12 +7,6 @@
 >
 > — Microsoft, [Find and lock a lost Windows device](https://support.microsoft.com/en-us/accounts-billing/security/find-and-lock-a-lost-windows-device)
 
-## [Windows Policies](https://noverse.dev/policies)
-
-| Policy | Key Path | Value Name |
-| --- | --- | --- |
-| [Turn On/Off Find My Device](https://noverse.dev/policies?p=FindMy*FindMy_AllowFindMyDeviceConfig) | `HKLM\SOFTWARE\Policies\Microsoft\FindMyDevice` | `AllowFindMyDevice` |
-
 ## Pen Location
 
 `InputService.dll` starts it for every user and, while a pen is used, writes the device location to `HKCU\Software\Microsoft\Windows NT\CurrentVersion\Windows\Pen\PLOC` `LOC` (every 3min unless `TrackInterval` got changed). It only checks `TrackingEnabled`, which is missing by default (tracking on), only the '*Find my device*' Settings page writes it.
@@ -44,3 +38,8 @@ if ( v5 )
   return 0LL; // TrackingEnabled = 0, no RecordPenLocation
 ```
 
+## [Windows Policies](https://noverse.dev/policies)
+
+| Policy | Key Path | Value Name |
+| --- | --- | --- |
+| [Turn On/Off Find My Device](https://noverse.dev/policies?p=FindMy*FindMy_AllowFindMyDeviceConfig) | `HKLM\SOFTWARE\Policies\Microsoft\FindMyDevice` | `AllowFindMyDevice` |

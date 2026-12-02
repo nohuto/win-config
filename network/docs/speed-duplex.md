@@ -17,7 +17,7 @@ Once these capabilities are shared, they agree on the highest common speed and p
 
 Keep `Auto Negotiation` unless the link doesn't come up.
 
-> *Note: The settings at the switch must always match the adapter settings. Adapter performance may suffer, or your adapter might not operate correctly if you configure the adapter differently from your switch. The default setting is for auto-negotiation to be enabled. Only change this setting to match your link partner’s speed and duplex setting if you are having trouble connecting.*
+> "*Note: The settings at the switch must always match the adapter settings. Adapter performance may suffer, or your adapter might not operate correctly if you configure the adapter differently from your switch. The default setting is for auto-negotiation to be enabled. Only change this setting to match your link partner’s speed and duplex setting if you are having trouble connecting.*"
 >
 > — Intel, [Setting Speed and Duplex](https://edc.intel.com/content/www/us/en/design/products/ethernet/adapters-and-devices-user-guide/setting-speed-and-duplex/)
 
@@ -49,14 +49,14 @@ Theres also a hidden `LinkNegotiationProcess` value (Intel, shown as "Legacy Swi
 
 This is for Intel only.
 
-> *This setting determines whether the driver waits for auto-negotiation to be successful before reporting the link state. If this feature is off, the driver does not wait for auto-negotiation. If the feature is on, the driver does wait for auto-negotiation.*
+> "*This setting determines whether the driver waits for auto-negotiation to be successful before reporting the link state. If this feature is off, the driver does not wait for auto-negotiation. If the feature is on, the driver does wait for auto-negotiation.*
 >
 > *If this feature is on and the speed is not set to auto-negotiation, the driver will wait for a short time for link to be established before reporting the link state.*
 >
 > *If the feature is set to Auto Detect, this feature is automatically set to On or Off depending on speed and adapter type when the driver is installed. The setting is:*
 > - *Off for copper Intel gigabit adapters with a speed of “Auto”*
 > - *On for copper Intel gigabit adapters with a forced speed and duplex*
-> - *On for fiber Intel gigabit adapters with a speed of “Auto”*
+> - *On for fiber Intel gigabit adapters with a speed of “Auto”*"
 >
 > — Intel, [Wait for Link](https://edc.intel.com/content/www/us/en/design/products/ethernet/adapters-and-devices-user-guide/wait-for-link/)
 

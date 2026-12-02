@@ -158,7 +158,7 @@ See [task offload registry values](https://learn.microsoft.com/en-us/windows-har
 
 Intel drivers read the offload keywords in `OffLdReadRegistryParameters` (`e1i68x64.sys`), RSC ones in `ReceiveSideCoalescing::ReadRegistryParameters` (`e2f68.sys`).
 
-NDIS reads these keywords itself when the adapter starts ([`ndisReadOffloadRegistry`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ndis/-ndisReadOffloadRegistry@@YAHPEAU_NDIS_MINIPORT_BLOCK@@@Z.c)), `*UdpRsc` only on 24H2 and later.
+NDIS reads these keywords itself when the adapter starts ([`ndisReadOffloadRegistry`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ndis/-ndisReadOffloadRegistry@@YAHPEAU_NDIS_MINIPORT_BLOCK@@@Z.c)), `*UdpRsc` only on 24H2+.
 
 ```c
 "HKLM\\System\\CurrentControlSet\\Services\\TCPIP\\Parameters";
@@ -206,8 +206,8 @@ NDIS reads these keywords itself when the adapter starts ([`ndisReadOffloadRegis
   // vendor values, not written by this option, Mellanox/NVIDIA mlx5.sys, mlx4eth63.sys, ipoib6x.sys
   "LSOSize" = 64000; // range 1024-64000 - "The maximum number of bytes that the TCP/IP stack can pass to an adapter in a single packet."
   "LSOMinSegment" = 2; // range 2-32 - "The minimum number of segments that a large TCP packet must be divisible by, before the transport can offload it to a NIC for segmentation."
-  "LSOTcpOptions" = 1; // bool - "Enables that the miniport driver to segment a large TCP packet whose TCP header contains TCP options."
-  "LSOIpOptions" = 1; // bool - "Enables its NIC to segment a large TCP packet whose IP header contains IP options."
+  "LSOTcpOptions" = 1; // REG_SZ (bool) - "Enables that the miniport driver to segment a large TCP packet whose TCP header contains TCP options."
+  "LSOIpOptions" = 1; // REG_SZ (bool) - "Enables its NIC to segment a large TCP packet whose IP header contains IP options."
 
   // no driver reads it, only a CIM property name in NetAdapterCim.dll
   "SaOffloadCapacityEnabled" = 0; // REG_SZ (bool)

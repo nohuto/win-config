@@ -6,7 +6,7 @@
 > *- The Windows Error Reporting Service (WerSvc.dll) is the main service that manages the creation and sending of reports when a user-mode process, protected process, or trustlet crashes.*  
 > *- The Windows Fault Reporting and Secure Fault Reporting (WerFault.exe and WerFaultSecure.exe) are mainly used to acquire a snapshot of the crashing application and start the generation and sending of a report to the Microsoft Online Crash Analysis site (or, if configured, to an internal error reporting server).*  
 > *- The actual generation and transmission of the report is performed by the Windows Error Reporting Dll (Wer.dll). The library includes all the functions used internally by the WER engine and also some exported API that the applications can use to interact with Windows Error Reporting (documented at https://docs.microsoft.com/en-us/windows/win32/api/_wer/ ). Note that some WER APIs are also implemented in Kernelbase.dll and Faultrep.dll.*  
-> *- The Windows User Mode Crash Reporting DLL (Faultrep.dll) contains common WER stub code that is used by system modules (Kernel32.dll, WER service, and so on) when a user-mode application crashes or hangs. It includes services for creating a crash signature and reports a hang to the WER service, managing the correct security context for the report creation and transmission (which includes the creation of the WerFault executable under the correct security token).*
+> *- The Windows User Mode Crash Reporting DLL (Faultrep.dll) contains common WER stub code that is used by system modules (Kernel32.dll, WER service, and so on) when a user-mode application crashes or hangs. It includes services for creating a crash signature and reports a hang to the WER service, managing the correct security context for the report creation and transmission (which includes the creation of the WerFault executable under the correct security token).*"
 >
 > — Windows Internals, [E7, P2: 'Windows Error Reporting (WER)'](https://github.com/nohuto/Windows-Books/releases/download/7th-Edition/Windows-Internals-E7-P2.pdf)
 
@@ -45,6 +45,114 @@
 | --- | --- | --- | --- | --- |
 | `WerSvc` | Allows errors to be reported when programs stop working or responding and allows existing solutions to be delivered. Also allows logs to be generated for diagnostic and repair services. If this service is stopped, error reporting might not work correctly and results of diagnostic services and repairs might not be displayed. | Win32 Own Process (16) | - | C:\Windows\System32\svchost.exe -k WerSvcGroup |
 | `wercplsupport` | This service provides support for viewing, sending and deletion of system-level problem reports for the Problem Reports control panel. | Win32 Share Process (32) | - | C:\Windows\System32\svchost.exe -k netsvcs -p |
+
+## Miscellaneous Notes
+
+### EnableWerUserReporting
+
+Note that `Dbgk` prefix = *Debugging Framework for user mode*.
+
+> "*Prefix is the internal component that exports the routine, Operation tells what is being done to the object or resource, and Object identifies what is being operated on. For example, ExAllocatePoolWithTag is the executive support routine to allocate from a paged or non-paged pool. KeInitializeThread is the routine that allocates and sets up a kernel thread object.*"
+>
+> — Windows Internals, [E7, P1: 'Peering into undocumented interfaces'](https://github.com/nohuto/Windows-Books/releases/download/7th-Edition/Windows-Internals-E7-P1.pdf)
+
+```c
+"HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Kernel";
+  @values system/kernel-values EnableWerUserReporting
+```
+
+Used in [`DbgkQueueUserExceptionReport`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/DbgkQueueUserExceptionReport.c):
+
+```c
+if ( !DbgkEnableWerUserReporting ) // 0 would block the part below (DbgkUserReportWorkRoutine etc)
+  return 3221226326LL; // STATUS_AUDITING_DISABLED, "The specified event is currently not being audited."
+```
+
+The queued work routine is basically a thing for initiating UM (user mode) WER reporting work, some direct callers that I found are:
+- [`SepLogLpacAccessFailure`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/SepLogLpacAccessFailure.c) calls it for LPAC access failures, after ETW tracing and its own `SeLpacEnableWatsonReporting`
+- [`MiForceCrashForInvalidAccess`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/MiForceCrashForInvalidAccess.c) can call it for invalid executable memory write handling
+
+### SeLpacEnableWatsonReporting
+
+Note that this is dependent on `EnableWerUserReporting`, means if the value above is `0` this has no effect.
+
+| Prefix | Component |
+| --- | --- |
+| `Se` | Security Reference Monitor |
+
+```c
+"HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Kernel";
+  @values system/kernel-values SeLpacEnableWatsonReporting
+```
+
+Used in [`SepLogLpacAccessFailure`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/SepLogLpacAccessFailure.c):
+
+```c
+EtwTraceLpacAccessFailure(v4); // always happenes
+
+if ( !SeLpacEnableWatsonReporting )
+  return 3221226326LL; // stop before report - STATUS_AUDITING_DISABLED, "The specified event is currently not being audited."
+
+return DbgkQueueUserExceptionReport();
+```
+
+WER replaced Dr. Watson (`drwtsn32.exe`, Windows XP), which Windows doesn't include anymore, (see WER flow [above](https://noverse.dev/docs/win-config/privacy/disable-wer/)) "*4. WER sends the report to Microsoft (Watson Server) if the user consented.*".
+
+### AerMultiErrorDisabled
+
+Related to [PCIe advanced error reporting](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ns-wdm-_pci_express_rootport_aer_capability)? Haven't informed myself about it yet, therefore ignore it:
+```
+\Registry\Machine\SYSTEM\ControlSet001\Control\PnP\pci : AerMultiErrorDisabled
+```
+Default is `0`, non zero would enable the behaviour? The value is missing by default.
+
+- [decompiled-pseudocode | PciGetSystemWideHackFlagsFromRegistry](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/pci/PciGetSystemWideHackFlagsFromRegistry.c)
+
+```
+\Registry\Machine\SYSTEM\ControlSet001\Control\StorPort : TelemetryErrorDataEnabled
+\Registry\Machine\SYSTEM\ControlSet001\Control\Session Manager\Memory Management : PeriodicTelemetryReportFrequency
+```
+
+### [WER Endpoints](https://github.com/MicrosoftDocs/SupportArticles-docs/blob/main/support/windows-client/system-management-components/windows-error-reporting-diagnostics-enablement-guidance.md#configure-network-endpoints-to-be-allowed)
+
+See [privacy/disable-general-telemetry](https://noverse.dev/docs/win-config/privacy/disable-general-telemetry/) note on the blocklist (which includes these domains).
+
+- Port used: `443`
+- Protocol used: HTTPS with SSL/TLS using certificate pinning
+
+| Windows versions | Endpoint |
+| --- | --- |
+| All Windows versions | `watson.microsoft.com` |
+| Windows 10, version 1803 or later | `watson.telemetry.microsoft.com` |
+| Windows 10, version 1809 or later | `umwatsonc.events.data.microsoft.com` |
+| Windows 10, version 1809 or later | `ceuswatcab01.blob.core.windows.net` |
+| Windows 10, version 1809 or later | `ceuswatcab02.blob.core.windows.net` |
+| Windows 10, version 1809 or later | `eaus2watcab01.blob.core.windows.net` |
+| Windows 10, version 1809 or later | `eaus2watcab02.blob.core.windows.net` |
+| Windows 10, version 1809 or later | `weus2watcab01.blob.core.windows.net` |
+| Windows 10, version 1809 or later | `weus2watcab02.blob.core.windows.net` |
+
+### [DefaultConsent](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/microsoft-windows-errorreportingcore-defaultconsent)
+
+`DefaultConsent` specifies in what circumstances the user is asked whether to send an error report.
+
+#### Values
+
+| `0` or `1` | Always ask the user whether to send an error report. Unattend default, Windows installs `DefaultConsent=4`. |
+| --- | --- |
+| `2` | Ask the user for everything except for basic parameters such as application name, version, and module name that are sent automatically. |
+| `3` | Ask the user for everything except for basic parameters that are likely to be safe, such as application name, version, and module name, and data. Send these items automatically. |
+| `4` | Do not ask the user; send all error reports automatically. |
+
+### [DisableWER](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/microsoft-windows-errorreportingcore-disablewer)
+
+Disables Windows Error Reporting.
+
+#### Values
+
+| `0` | Enables Windows Error Reporting |
+| --- | --- |
+| `1` | Disables Windows Error Reporting |
 
 ## Suboptions
 
@@ -102,118 +210,6 @@ CRegSetting::Save((CRegSetting *)v20, v8, &v34, 4u, v14); // 1 or 2
 - `ReadRegistrySettings` in `crashdmp.sys`
 - [decompiled-pseudocode | SecureDump_PrepareForInit.c](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/SecureDump_PrepareForInit.c)
 
-## Miscellaneous Notes
-
-### EnableWerUserReporting
-
-Note that `Dbgk` prefix = *Debugging Framework for user mode*.
-
-> *Prefix is the internal component that exports the routine, Operation tells what is being done to the object or resource, and Object identifies what is being operated on. For example, ExAllocatePoolWithTag is the executive support routine to allocate from a paged or non-paged pool. KeInitializeThread is the routine that allocates and sets up a kernel thread object.*
->
-> — Windows Internals, [E7, P1: 'Peering into undocumented interfaces'](https://github.com/nohuto/Windows-Books/releases/download/7th-Edition/Windows-Internals-E7-P1.pdf)
-
-See '[Kernel Values](https://noverse.dev/docs/win-config/system/kernel-values/#registry-values)' for type and range.
-
-```c
-"HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Kernel";
-  "EnableWerUserReporting" = 1;
-```
-
-Used in [DbgkQueueUserExceptionReport](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/DbgkQueueUserExceptionReport.c):
-
-```c
-if ( !DbgkEnableWerUserReporting ) // 0 would block the part below (DbgkUserReportWorkRoutine etc)
-  return 3221226326LL; // STATUS_AUDITING_DISABLED, "The specified event is currently not being audited."
-```
-
-The queued work routine is basically a thing for initiating UM (user mode) WER reporting work, some direct callers that I found are:
-- [`SepLogLpacAccessFailure`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/SepLogLpacAccessFailure.c) calls it for LPAC access failures, after ETW tracing and its own `SeLpacEnableWatsonReporting`
-- [`MiForceCrashForInvalidAccess`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/MiForceCrashForInvalidAccess.c) can call it for invalid executable memory write handling
-
-### SeLpacEnableWatsonReporting
-
-Note that this is dependent on `EnableWerUserReporting`, means if the value above is `0` this has no effect.
-
-| Prefix | Component |
-| --- | --- |
-| `Se` | Security Reference Monitor |
-
-See '[Kernel Values](https://noverse.dev/docs/win-config/system/kernel-values/#registry-values)' for type and range.
-
-```c
-"HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Kernel";
-  "SeLpacEnableWatsonReporting" = 0;
-```
-
-Used in [SepLogLpacAccessFailure](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/SepLogLpacAccessFailure.c):
-
-```c
-EtwTraceLpacAccessFailure(v4); // always happenes
-
-if ( !SeLpacEnableWatsonReporting )
-  return 3221226326LL; // stop before report - STATUS_AUDITING_DISABLED, "The specified event is currently not being audited."
-
-return DbgkQueueUserExceptionReport();
-```
-
-WER replaced Dr. Watson (`drwtsn32.exe`, Windows XP), which Windows doesn't include anymore, (see WER flow [above](https://noverse.dev/docs/win-config/privacy/disable-wer/)) "*4. WER sends the report to Microsoft (Watson Server) if the user consented.*".
-
-### AerMultiErrorDisabled
-
-Related to [PCIe advanced error reporting](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ns-wdm-_pci_express_rootport_aer_capability)? Haven't informed myself about it yet, therefore ignore it:
-```
-\Registry\Machine\SYSTEM\ControlSet001\Control\PnP\pci : AerMultiErrorDisabled
-```
-Default is `0`, non zero would enable the behaviour? The value doesn't exist by default.
-
-- [decompiled-pseudocode | PciGetSystemWideHackFlagsFromRegistry](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/pci/PciGetSystemWideHackFlagsFromRegistry.c)
-
-```
-\Registry\Machine\SYSTEM\ControlSet001\Control\StorPort : TelemetryErrorDataEnabled
-\Registry\Machine\SYSTEM\ControlSet001\Control\Session Manager\Memory Management : PeriodicTelemetryReportFrequency
-```
-
-### [WER Endpoints](https://github.com/MicrosoftDocs/SupportArticles-docs/blob/main/support/windows-client/system-management-components/windows-error-reporting-diagnostics-enablement-guidance.md#configure-network-endpoints-to-be-allowed)
-
-See [privacy/disable-general-telemetry](https://noverse.dev/docs/win-config/privacy/disable-general-telemetry/) note on the blocklist (which includes these domains).
-
-- Port used: `443`
-- Protocol used: HTTPS with SSL/TLS using certificate pinning
-
-| Windows versions | Endpoint |
-| --- | --- |
-| All Windows versions | `watson.microsoft.com` |
-| Windows 10, version 1803 or later | `watson.telemetry.microsoft.com` |
-| Windows 10, version 1809 or later | `umwatsonc.events.data.microsoft.com` |
-| Windows 10, version 1809 or later | `ceuswatcab01.blob.core.windows.net` |
-| Windows 10, version 1809 or later | `ceuswatcab02.blob.core.windows.net` |
-| Windows 10, version 1809 or later | `eaus2watcab01.blob.core.windows.net` |
-| Windows 10, version 1809 or later | `eaus2watcab02.blob.core.windows.net` |
-| Windows 10, version 1809 or later | `weus2watcab01.blob.core.windows.net` |
-| Windows 10, version 1809 or later | `weus2watcab02.blob.core.windows.net` |
-
-### [DefaultConsent](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/microsoft-windows-errorreportingcore-defaultconsent)
-
-`DefaultConsent` specifies in what circumstances the user is asked whether to send an error report.
-
-#### Values
-
-| `0` or `1` | Always ask the user whether to send an error report. Unattend default, Windows installs `DefaultConsent=4`. |
-| --- | --- |
-| `2` | Ask the user for everything except for basic parameters such as application name, version, and module name that are sent automatically. |
-| `3` | Ask the user for everything except for basic parameters that are likely to be safe, such as application name, version, and module name, and data. Send these items automatically. |
-| `4` | Do not ask the user; send all error reports automatically. |
-
-### [DisableWER](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/microsoft-windows-errorreportingcore-disablewer)
-
-Disables Windows Error Reporting.
-
-#### Values
-
-| `0` | Enables Windows Error Reporting |
-| --- | --- |
-| `1` | Disables Windows Error Reporting |
-
 ## [Windows Policies](https://noverse.dev/policies)
 
 | Policy | Key Path | Value Name |
@@ -224,3 +220,14 @@ Disables Windows Error Reporting.
 | [Automatically send memory dumps for OS-generated error reports](https://noverse.dev/policies?p=ErrorReporting*WerAutoApproveOSDumps_2) | `HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting` | `AutoApproveOSDumps` |
 | [Enable Device Health Attestation Monitoring and Reporting](https://noverse.dev/policies?p=TPM*OptIntoDSHA_Name) | `HKLM\Software\Policies\Microsoft\DeviceHealthAttestationService` | `EnableDeviceHealthAttestationService` |
 | [Enable Persistent Time Stamp](https://noverse.dev/policies?p=Reliability*EE_EnablePersistentTimeStamp) | `HKLM\Software\Policies\Microsoft\Windows NT\Reliability` | `TimeStampEnabled`<br>`TimeStampInterval` |
+| [Disable Windows Error Reporting](https://noverse.dev/policies?p=ErrorReporting*WerDisable_1) | `HKCU\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting` | `Disabled` |
+| [Prevent display of the user interface for critical errors](https://noverse.dev/policies?p=ErrorReporting*WerDoNotShowUI) | `HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting` | `DontShowUI` |
+| [Disable logging](https://noverse.dev/policies?p=ErrorReporting*WerNoLogging_2) | `HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting` | `LoggingDisabled` |
+| [Do not send additional data](https://noverse.dev/policies?p=ErrorReporting*WerNoSecondLevelData_2) | `HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting` | `DontSendAdditionalData` |
+| [Do not send additional data](https://noverse.dev/policies?p=ErrorReporting*WerNoSecondLevelData_1) | `HKCU\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting` | `DontSendAdditionalData` |
+| [Configure Report Archive](https://noverse.dev/policies?p=ErrorReporting*WerArchive_2) | `HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting` | `DisableArchive`<br>`ConfigureArchive`<br>`MaxArchiveCount` |
+| [Configure Report Archive](https://noverse.dev/policies?p=ErrorReporting*WerArchive_1) | `HKCU\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting` | `DisableArchive`<br>`ConfigureArchive`<br>`MaxArchiveCount` |
+| [Configure Report Queue](https://noverse.dev/policies?p=ErrorReporting*WerQueue_2) | `HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting` | `DisableQueue`<br>`ForceQueue`<br>`MaxQueueCount`<br>`MaxQueueSize`<br>`MinFreeDiskSpace`<br>`QueuePesterInterval` |
+| [Configure Report Queue](https://noverse.dev/policies?p=ErrorReporting*WerQueue_1) | `HKCU\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting` | `DisableQueue`<br>`ForceQueue`<br>`MaxQueueCount`<br>`MaxQueueSize`<br>`QueuePesterInterval` |
+| [Ignore custom consent settings](https://noverse.dev/policies?p=ErrorReporting*WerConsentOverride_2) | `HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting\Consent` | `DefaultOverrideBehavior` |
+| [Ignore custom consent settings](https://noverse.dev/policies?p=ErrorReporting*WerConsentOverride_1) | `HKCU\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting\Consent` | `DefaultOverrideBehavior` |
