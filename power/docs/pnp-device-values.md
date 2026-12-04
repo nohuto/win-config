@@ -236,7 +236,7 @@ wmiprvse.exe	RegSetValue	HKLM\System\CurrentControlSet\Control\Class\{4d36e972-e
 
 ## Enable Write Caching
 
-Same as the "Enable write caching on the device" box (disk properties, `Policies`), storport writes `UserWriteCacheSetting` = 1 itself whenever the value is missing ([`sub_1C00633B0`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/storport/sub_1C00633B0.c), 23H2), so this only changes disks where write caching was turned off, see the `Disk` block below.
+Same as the "Enable write caching on the device" box (disk properties, `Policies`), `disk.sys` reads it at every start ([`DiskStartFdo`](https://github.com/microsoft/Windows-driver-samples/blob/main/storage/class/disk/src/pnp.c#L984-L1035)), missing uses the drives own setting, except on hot pluggable devices, media that can't be locked and drives with known firmware problems, where `disk.sys` turns write caching off.
 
 ## Turn Off Write-Cache Buffer Flushing
 
