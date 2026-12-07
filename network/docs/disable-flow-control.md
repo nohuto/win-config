@@ -7,7 +7,7 @@
 >
 > — Intel, [Flow Control](https://edc.intel.com/content/www/us/en/design/products/ethernet/adapters-and-devices-user-guide/flow-control/)
 
-While KD is enabled, NDIS already returns `0` for `*FlowControl` ([`NdisReadConfiguration`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ndis/NdisReadConfiguration.c), [`ndisReadRegistry`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ndis/-ndisReadRegistry@@YAXXZ.c)).
+While KD is enabled, NDIS already returns `0` for `*FlowControl` ([`NdisReadConfiguration`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ndis.sys/NdisReadConfiguration.c), [`ndisReadRegistry`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ndis.sys/ndisReadRegistry.c)).
 
 | Value | Default | Meaning |
 | --- | --- | --- |

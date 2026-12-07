@@ -13,7 +13,7 @@ Disabling UAC stops the prompts for administrative permissions, allowing program
 
 All of them are under `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System`.
 
-The kernel reads `EnableLUA`, `EnableVirtualization` and `EnableInstallerDetection` once at the end of boot ([`PsBootPhaseComplete`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/PsBootPhaseComplete.c)) into `KUSER_SHARED_DATA`, missing value = enabled. The prompt values (`ConsentPromptBehaviorAdmin`, `ConsentPromptBehaviorUser`, `PromptOnSecureDesktop`) are read by `appinfo.dll` (`AipGetElevationPromptType`, `AiLaunchConsentUI`) on every elevation.
+The kernel reads `EnableLUA`, `EnableVirtualization` and `EnableInstallerDetection` once at the end of boot ([`PsBootPhaseComplete`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/PsBootPhaseComplete.c)) into `KUSER_SHARED_DATA`, missing value = enabled. The prompt values (`ConsentPromptBehaviorAdmin`, `ConsentPromptBehaviorUser`, `PromptOnSecureDesktop`) are read by `appinfo.dll` (`AipGetElevationPromptType`, `AiLaunchConsentUI`) on every elevation.
 
 ```c
 // PsBootPhaseComplete (23H2)

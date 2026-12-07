@@ -1,6 +1,6 @@
 # MMCSS Values
 
-Everything below is based on the 11-23H2 (25H2 works kind of the same, just some parts got moved) mmcss driver pseudocode (see [diff](https://noverse.dev/diff?kind=pseudocode&left=11-23H2&right=11-25H2&module=mmcss&name=CiConfigInitialize.c&mode=side-by-side) if you want to see changes on newer builds)/ WPR ([`Microsoft-Windows-MMCSS` provider](https://noverse.dev/docs/win-config/system/mmcss-values/#microsoft-windows-mmcss)).
+Everything below is based on the 11-23H2 (25H2 works kind of the same, just some parts got moved) mmcss driver pseudocode (see [diff](https://noverse.dev/diff?kind=pseudocode&left=11-23H2&right=11-25H2&module=mmcss.sys&name=CiConfigInitialize.c&mode=side-by-side) if you want to see changes on newer builds)/ WPR ([`Microsoft-Windows-MMCSS` provider](https://noverse.dev/docs/win-config/system/mmcss-values/#microsoft-windows-mmcss)).
 
 See [mmcss-functions.txt](https://github.com/nohuto/win-config/blob/main/system/assets/reference/mmcss-functions.txt) for a list of all named functions within the MMCSS driver. I guess `Cs` = 'Class Scheduler'? The `i` at the end in such prefixes stands for 'Internal'.
 
@@ -46,7 +46,7 @@ Priority 27  BasePriority 27  Priority Floor 27  IoPriority 2  PagePriority 5
 
 ## Registry Values
 
-All values below are read via [`CiConfigReadDWORD`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiConfigReadDWORD.c), means the accepted type is `REG_DWORD`. The data below is the fallback used when a value is missing/not a `REG_DWORD`, out of range data uses the same fallback except for `SystemResponsiveness` (`20`) & `NetworkThrottlingIndex` (clamped). 
+All values below are read via [`CiConfigReadDWORD`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiConfigReadDWORD.c), means the accepted type is `REG_DWORD`. The data below is the fallback used when a value is missing/not a `REG_DWORD`, out of range data uses the same fallback except for `SystemResponsiveness` (`20`) & `NetworkThrottlingIndex` (clamped). 
 
 New installations only have `SystemResponsiveness` = `20`, `NetworkThrottlingIndex` = `10`.
 
@@ -135,7 +135,7 @@ lkd> dd 0xfffff801`890e82F8 L1
 
 ![](https://github.com/nohuto/windbg-notes/blob/main/images/irql-levels.png?raw=true)
 
-Miniport drivers use [`NdisMIndicateReceiveNetBufferLists`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ndis/NdisMIndicateReceiveNetBufferLists.c) to indicate received network data, its [`NetBufferList` argument](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ndis/nf-ndis-ndismindicatereceivenetbufferlists) points to a linked list of NBLs, and `NumberOfNetBufferLists` gives the number of NBLs in that list. Each [NBL contains a linked list of `NET_BUFFER` structures](https://learn.microsoft.com/en-us/windows-hardware/drivers/network/net-buffer-list-structure) & each [`NET_BUFFER`](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/nbl/ns-nbl-net_buffer) represents one network packet, with its data stored in buffers.
+Miniport drivers use [`NdisMIndicateReceiveNetBufferLists`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ndis.sys/NdisMIndicateReceiveNetBufferLists.c) to indicate received network data, its [`NetBufferList` argument](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ndis/nf-ndis-ndismindicatereceivenetbufferlists) points to a linked list of NBLs, and `NumberOfNetBufferLists` gives the number of NBLs in that list. Each [NBL contains a linked list of `NET_BUFFER` structures](https://learn.microsoft.com/en-us/windows-hardware/drivers/network/net-buffer-list-structure) & each [`NET_BUFFER`](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/nbl/ns-nbl-net_buffer) represents one network packet, with its data stored in buffers.
 
 ```c
 union _SLIST_HEADER// Size=0x10 (Id=223)
@@ -193,7 +193,7 @@ struct _NET_BUFFER_LIST// Size=0x180 (Id=164)
 };
 ```
 
-See [diff](https://noverse.dev/diff?kind=type&left=11-23H2&right=11-24H2&module=ndis&name=_NET_BUFFER_LIST&mode=side-by-side) whenever you want to compare the type layout with different NDIS build versions, or to look at other layouts.
+See [diff](https://noverse.dev/diff?kind=type&left=11-23H2&right=11-24H2&module=ndis.sys&name=_NET_BUFFER_LIST&mode=side-by-side) whenever you want to compare the type layout with different NDIS build versions, or to look at other layouts.
 
 ### CiConfigInitialize
 
@@ -217,13 +217,13 @@ else
 }
 ```
 
-[`CsInitialize`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CsInitialize.c) allocates the NDIS work item and opens `\Device\Ndis` only when the value isn't `4294967295` and `SystemResponsiveness != 100`.
+[`CsInitialize`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CsInitialize.c) allocates the NDIS work item and opens `\Device\Ndis` only when the value isn't `4294967295` and `SystemResponsiveness != 100`.
 
 ### Throttle State
 
-Only scheduled threads whose task use a `Scheduling Category` of `Medium` or `High` are included in `CiScheduledThreadCount`. [`CiThreadIncrementScheduledCount`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiThreadIncrementScheduledCount.c) and [`CiThreadDecrementScheduledCount`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiThreadDecrementScheduledCount.c) update this count and call [`CiNdisUpdateThrottleState`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiNdisUpdateThrottleState.c) when it changes from `0` to `1`/from `1` to `0`. When the work item runs, [`CiNdisThrottle`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiNdisThrottle.c) sends `NetworkThrottlingIndex` when the count is nonzero, or `4294967295` when the count is zero.
+Only scheduled threads whose task use a `Scheduling Category` of `Medium` or `High` are included in `CiScheduledThreadCount`. [`CiThreadIncrementScheduledCount`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiThreadIncrementScheduledCount.c) and [`CiThreadDecrementScheduledCount`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiThreadDecrementScheduledCount.c) update this count and call [`CiNdisUpdateThrottleState`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiNdisUpdateThrottleState.c) when it changes from `0` to `1`/from `1` to `0`. When the work item runs, [`CiNdisThrottle`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiNdisThrottle.c) sends `NetworkThrottlingIndex` when the count is nonzero, or `4294967295` when the count is zero.
 
-[`CiNdisThrottle`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiNdisThrottle.c) sends the request to the previously opened `\Device\Ndis` handle using [`ZwDeviceIoControlFile`](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntddk/nf-ntddk-zwdeviceiocontrolfile).
+[`CiNdisThrottle`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiNdisThrottle.c) sends the request to the previously opened `\Device\Ndis` handle using [`ZwDeviceIoControlFile`](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntddk/nf-ntddk-zwdeviceiocontrolfile).
 
 ```c
 // CiNdisThrottle
@@ -266,7 +266,7 @@ When the [IOCTL](https://learn.microsoft.com/en-us/windows-hardware/drivers/kern
 
 ### NDIS Request
 
-[`ndisHandlePnPRequest`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ndis/-ndisHandlePnPRequest@@_Y2PAGENPNP@@AJPEAU_IRP@@@Z.c) receives [IOCTL](https://learn.microsoft.com/en-us/windows-hardware/drivers/kernel/introduction-to-i-o-control-codes) `0x170040`, which requires 16 input bytes, `Type = 1`, `Size = 16`, and a nonzero `MaxNblsToIndicate` (`Period` must also be nonzero unless `MaxNblsToIndicate = 0xFFFFFFFF`). That input is then passed to [`ndisConfigurePeriodicReceives`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ndis/-ndisConfigurePeriodicReceives@@YAXPEAU_NDIS_SET_RECEIVE_RATE@@@Z.c).
+[`ndisHandlePnPRequest`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ndis.sys/ndisHandlePnPRequest.c) receives [IOCTL](https://learn.microsoft.com/en-us/windows-hardware/drivers/kernel/introduction-to-i-o-control-codes) `0x170040`, which requires 16 input bytes, `Type = 1`, `Size = 16`, and a nonzero `MaxNblsToIndicate` (`Period` must also be nonzero unless `MaxNblsToIndicate = 0xFFFFFFFF`). That input is then passed to [`ndisConfigurePeriodicReceives`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ndis.sys/ndisConfigurePeriodicReceives.c).
 
 > "*`MaxNblsToIndicate`*
 >
@@ -276,7 +276,7 @@ When the [IOCTL](https://learn.microsoft.com/en-us/windows-hardware/drivers/kern
 
 When MMCSS sends `1-70`, NDIS stores it as the MMCSS maximum and saves `Period = -1` (NDIS headers define `4294967295` as `NDIS_INDICATE_ALL_NBLS`, means when using it, MMCSS maximum is set to `4294967295` and `Period` gets cleared).
 
-The NDIS maximum starts at 64 NBLs as [`ndisMInitializeAdapter`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ndis/-ndisMInitializeAdapter@@YAHPEAU_NDIS_M_DRIVER_BLOCK@@PEAU_NDIS_MINIPORT_BLOCK@@PEAU_NDIS_WRAPPE.c) basically hard codes every per processor table index to `6` (`64`), which can also be read:
+The NDIS maximum starts at 64 NBLs as [`ndisMInitializeAdapter`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ndis.sys/ndisMInitializeAdapter.c) basically hard codes every per processor table index to `6` (`64`), which can also be read:
 
 ```c
 lkd> dq ffffb605cc5fa030+ce0 L1 // _NDIS_MINIPORT_BLOCK PeriodicReceivesNblCountIndex
@@ -295,7 +295,7 @@ for ( i = 0; i < v20; *(_DWORD *)((char *)a2->PeriodicReceivesNblCountIndex + v2
   v22 = i++ << 12;
 ```
 
-[`ndisPeriodicReceivesLearning`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ndis/-ndisPeriodicReceivesLearning@@YAXPEAU_NDIS_MINIPORT_BLOCK@@KPEAT_LARGE_INTEGER@@@Z.c) can change the current processors RST index using for example the number of received NBLs, the RST values are stored in `ndis!ndisPeriodicReceivesNblCounts`:
+[`ndisPeriodicReceivesLearning`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ndis.sys/ndisPeriodicReceivesLearning.c) can change the current processors RST index using for example the number of received NBLs, the RST values are stored in `ndis!ndisPeriodicReceivesNblCounts`:
 
 ```c
 lkd> dd ndis!ndisPeriodicReceivesNblCounts Lb
@@ -304,14 +304,14 @@ fffff801`78dbb6e0  00000010 00000020 00000040 00000080 // 16, 32, 64, 128
 fffff801`78dbb6f0  00000100 00000200 00000400 // 256, 512, 1024
 ```
 
-[`ndisMiniportDpc`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ndis/ndisMiniportDpc.c) passes the result to a miniport as `MaxNblsToIndicate` in [`NDIS_RECEIVE_THROTTLE_PARAMETERS`](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ndis/ns-ndis-_ndis_receive_throttle_parameters), an MMCSS maximum of `10` would limit the values (`4294967295` obviously doesn't):
+[`ndisMiniportDpc`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ndis.sys/ndisMiniportDpc.c) passes the result to a miniport as `MaxNblsToIndicate` in [`NDIS_RECEIVE_THROTTLE_PARAMETERS`](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ndis/ns-ndis-_ndis_receive_throttle_parameters), an MMCSS maximum of `10` would limit the values (`4294967295` obviously doesn't):
 
 ```c
 RST values: 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024
 With max: 1, 2, 4, 8, 10, 10, 10, 10, 10, 10, 10
 ```
 
-Note that this only works whenever your miniport supports NDIS [RST (receive side throttle)](https://learn.microsoft.com/en-us/windows-hardware/drivers/network/receive-side-throttle-in-ndis-6-20), if not, NDIS can't pass that structure to it (fallback uses [`ndisMIndicateReceiveNblsWithThrottling`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ndis/-ndisMIndicateReceiveNblsWithThrottling@@YAXPEAXPEAU_NET_BUFFER_LIST@@KKK@Z.c), haven't looked into that yet).
+Note that this only works whenever your miniport supports NDIS [RST (receive side throttle)](https://learn.microsoft.com/en-us/windows-hardware/drivers/network/receive-side-throttle-in-ndis-6-20), if not, NDIS can't pass that structure to it (fallback uses [`ndisMIndicateReceiveNblsWithThrottling`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ndis.sys/ndisMIndicateReceiveNblsWithThrottling.c), haven't looked into that yet).
 
 > "*NDIS 6.20 introduces receive-side throttle (RST) enhancements to reduce the possibility of disruptions during media playback in multimedia applications. RST support is mandatory for NDIS 6.20 and later drivers.*
 >
@@ -319,7 +319,7 @@ Note that this only works whenever your miniport supports NDIS [RST (receive sid
 >
 > — Microsoft, [Receive Side Throttle in NDIS 6.20](https://learn.microsoft.com/en-us/windows-hardware/drivers/network/receive-side-throttle-in-ndis-6-20)
 
-This also explains why `ndis.sys` DPC execution times can be higher with `4294967295`, as with a maximum of `10` (and RST being supported), [`ndisInterruptDpc`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ndis/ndisInterruptDpc.c) adds the miniport callback to a per processor NDIS receive worker queue and returns. [`ndisReceiveWorkerThread`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ndis/ndisReceiveWorkerThread.c) would then later run the callback at `DISPATCH_LEVEL` with `MaxNblsToIndicate = 10`. Using `4294967295`, would cause NDIS to remove the MMCSS maximum and may run the callback before the current `ndisInterruptDpc` returns, means the callback work is included in that DPCs measured execution time.
+This also explains why `ndis.sys` DPC execution times can be higher with `4294967295`, as with a maximum of `10` (and RST being supported), [`ndisInterruptDpc`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ndis.sys/ndisInterruptDpc.c) adds the miniport callback to a per processor NDIS receive worker queue and returns. [`ndisReceiveWorkerThread`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ndis.sys/ndisReceiveWorkerThread.c) would then later run the callback at `DISPATCH_LEVEL` with `MaxNblsToIndicate = 10`. Using `4294967295`, would cause NDIS to remove the MMCSS maximum and may run the callback before the current `ndisInterruptDpc` returns, means the callback work is included in that DPCs measured execution time.
 
 ### WinDbg
 
@@ -390,16 +390,16 @@ fffff803`855c5228  00000000`00000000 // Period = 0
 
 Used to split each scheduler period (`SchedulerPeriod`) between MMCSS & ordinary system work.
 
-For other values than 100, [`CiSchedulerInitialize`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiSchedulerInitialize.c) splits `SchedulerPeriod` with `CiSystemResponsiveness`, see [`SchedulerPeriod`](https://noverse.dev/docs/win-config/system/mmcss-values/#schedulerperiod) section for more details on that. If `SystemResponsiveness == 100`, [`CiConfigInitialize`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiConfigInitialize.c) returns before the rest of the values and the `Tasks` key are read, it also prevents scheduler initialization later in [`CsInitialize`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CsInitialize.c), means it disables MMCSS.
+For other values than 100, [`CiSchedulerInitialize`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiSchedulerInitialize.c) splits `SchedulerPeriod` with `CiSystemResponsiveness`, see [`SchedulerPeriod`](https://noverse.dev/docs/win-config/system/mmcss-values/#schedulerperiod) section for more details on that. If `SystemResponsiveness == 100`, [`CiConfigInitialize`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiConfigInitialize.c) returns before the rest of the values and the `Tasks` key are read, it also prevents scheduler initialization later in [`CsInitialize`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CsInitialize.c), means it disables MMCSS.
 
 ```c
 exhausted = SchedulerPeriod * CiSystemResponsiveness / 100
 boosted = SchedulerPeriod - (SchedulerPeriod * CiSystemResponsiveness / 100)
 ```
 
-During the boosted duration, scheduled MMCSS threads run at their task priority & during the exhausted duration, [`CiSchedulerSetPriority`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiSchedulerSetPriority.c) lowers them to their exhausted priority (`1-7`), which gives lower priority work a chance to run.
+During the boosted duration, scheduled MMCSS threads run at their task priority & during the exhausted duration, [`CiSchedulerSetPriority`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiSchedulerSetPriority.c) lowers them to their exhausted priority (`1-7`), which gives lower priority work a chance to run.
 
-`CiSystemResponsiveness` is also used later by [`CiSchedulerWait`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiSchedulerWait.c) when checking idle/starvation state, so the value affects more than just the initial boosted/exhausted split.
+`CiSystemResponsiveness` is also used later by [`CiSchedulerWait`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiSchedulerWait.c) when checking idle/starvation state, so the value affects more than just the initial boosted/exhausted split.
 
 ![](https://github.com/nohuto/win-config/blob/main/system/images/mmcss-10-100.png?raw=true)
 
@@ -424,7 +424,7 @@ else
 
 ### audiodg.exe
 
-`audiodg.exe` reads the value back via `AvQuerySystemResponsiveness` after registering its engine thread with the `Audio` task ([`SetEngineThreadPriority`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/audiodg/-SetEngineThreadPriority@@YAJW4AudioThreadPriorityLevel@@KPEAPEAX@Z.c)). 
+`audiodg.exe` reads the value back via `AvQuerySystemResponsiveness` after registering its engine thread with the `Audio` task ([`SetEngineThreadPriority`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/audiodg.exe/SetEngineThreadPriority.c)). 
 
 If the value is larger than `50` it leaves MMCSS again and uses `THREAD_PRIORITY_TIME_CRITICAL` (`15`), otherwise it sets `AVRT_PRIORITY_HIGH`, means `60`-`90` remove the audio engine thread from MMCSS.
 
@@ -476,7 +476,7 @@ if ( (unsigned int)(v9 - 50000) > 0xE7EF0 )
   *(&WPP_MAIN_CB.ActiveThreadCount + 1) = 100000; // range 50000-1000000
 ```
 
-Used by [`CiSchedulerInitialize`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiSchedulerInitialize.c), where `SystemResponsiveness` splits the period into two durations:
+Used by [`CiSchedulerInitialize`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiSchedulerInitialize.c), where `SystemResponsiveness` splits the period into two durations:
 
 ```c
 // CiSchedulerInitialize
@@ -529,11 +529,11 @@ boosted = 1000000 - 200000 = 800000 // 80ms
 
 ## NoLazyMode
 
-Controls whether [`CiSchedulerWait`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiSchedulerWait.c) does CPU idle/starvation detection and updates `CiProcessorIdleHistoryBits`, any nonzero registry value sets `CiSchedulerDisallowLazyMode` to `1`.
+Controls whether [`CiSchedulerWait`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiSchedulerWait.c) does CPU idle/starvation detection and updates `CiProcessorIdleHistoryBits`, any nonzero registry value sets `CiSchedulerDisallowLazyMode` to `1`.
 
 - `NoLazyMode = 0` = MMCSS samples processor idle state and total cycle counters after its boosted sleep, when no (potentially) starved processor is found, it updates the idle history as `(history << 1 | 1) & CiSchedulerIdleCycleBitMask`. A nonzero history below the mask causes an `IdleDetection` sleep for `SchedulerPeriod`, reaching the mask sets `CiSchedulerInLazyMode` and creates `IdleDetectionLazy` sleeps for `LazyModeTimeout`
 - `NoLazyMode = 1` = sampling/history update is skipped, so the idle history never fills and `IdleDetection`/`IdleDetectionLazy` don't happen. Active MMCSS threads use `Realtime` boosted sleep & `SleepResponsiveness` exhausted sleep (doesn't disable `DeepSleep`)
-  - The scheduler still sets `CiSchedulerInLazyMode` before each `DeepSleep` ([`CiSchedulerThreadFunction`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiSchedulerThreadFunction.c)), so the first boosted sleep after a deep sleep is still one `SleepRealtimeLazy` of `LazyModeTimeout`
+  - The scheduler still sets `CiSchedulerInLazyMode` before each `DeepSleep` ([`CiSchedulerThreadFunction`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiSchedulerThreadFunction.c)), so the first boosted sleep after a deep sleep is still one `SleepRealtimeLazy` of `LazyModeTimeout`
 
 You can see that in the picture of the [SchedulerPeriod](https://noverse.dev/docs/win-config/system/mmcss-values/#schedulerperiod) section.
 
@@ -562,9 +562,9 @@ if ( !CiSchedulerDisallowLazyMode )
 | `SleepRealtimeLazy` | when `CiSchedulerInLazyMode` was already set before the normal boosted sleep | `LazyModeTimeout` |
 | `IdleDetection` | idle history exists but hasn't reached `CiSchedulerIdleCycleBitMask` | `SchedulerPeriod` |
 | `IdleDetectionLazy` | idle history reached `CiSchedulerIdleCycleBitMask` | `LazyModeTimeout` |
-| `DeepSleep` | [`CiSchedulerDeepSleep`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiSchedulerDeepSleep.c) | ETW shows `0xFFFFFFFF`, means the wait is indefinite (`Timeout = NULL`) |
+| `DeepSleep` | [`CiSchedulerDeepSleep`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiSchedulerDeepSleep.c) | ETW shows `0xFFFFFFFF`, means the wait is indefinite (`Timeout = NULL`) |
 
-For `DeepSleep`, `0xFFFFFFFF` is a kind of placeholder written into the `Scheduler_Sleep.Duration` field, [`CiSchedulerDeepSleep`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiSchedulerDeepSleep.c) calls `KeWaitForSingleObject` with a null timeout and continues to sleep until a scheduler wakeup happens.
+For `DeepSleep`, `0xFFFFFFFF` is a kind of placeholder written into the `Scheduler_Sleep.Duration` field, [`CiSchedulerDeepSleep`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiSchedulerDeepSleep.c) calls `KeWaitForSingleObject` with a null timeout and continues to sleep until a scheduler wakeup happens.
 
 #### Microsoft-Windows-MMCSS
 
@@ -590,7 +590,7 @@ Some additional notes on the provider, I might extend that section soon.
 
 ## IdleDetectionCycles
 
-[`CiSchedulerWait`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiSchedulerWait.c) compares `CiProcessorIdleHistoryBits` against `CiSchedulerIdleCycleBitMask`, so larger values need more idle detection passes before lazy mode can be entered. While the history is nonzero but still below the mask, it logs `IdleDetection` and sleeps for `SchedulerPeriod`. Once the history reaches the mask, it logs `IdleDetectionLazy` and sleeps for `LazyModeTimeout`.
+[`CiSchedulerWait`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiSchedulerWait.c) compares `CiProcessorIdleHistoryBits` against `CiSchedulerIdleCycleBitMask`, so larger values need more idle detection passes before lazy mode can be entered. While the history is nonzero but still below the mask, it logs `IdleDetection` and sleeps for `SchedulerPeriod`. Once the history reaches the mask, it logs `IdleDetectionLazy` and sleeps for `LazyModeTimeout`.
 
 This can be seen in `Scheduler_Sleep` (usually `IdleDetectionCycles - 1`, as `IdleDetectionLazy` is only logged on the pass where `CiProcessorIdleHistoryBits` first reaches the full mask):
 
@@ -624,7 +624,7 @@ if ( !HIDWORD(WPP_MAIN_CB.Dpc.DpcData) )
 }
 ```
 
-[`CiSchedulerWait`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiSchedulerWait.c) passes this value to [`CiSchedulerSleep`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiSchedulerSleep.c) when `CiSchedulerInLazyMode` is true.
+[`CiSchedulerWait`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiSchedulerWait.c) passes this value to [`CiSchedulerSleep`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiSchedulerSleep.c) when `CiSchedulerInLazyMode` is true.
 
 ```c
 // CiSchedulerWait
@@ -641,7 +641,7 @@ CiSchedulerSleep(v4, DpcData_high, v2);
 
 Clamps the requested yield/deadline times so they aren't shorter than this value (unrelated to system timer resolution). With `SchedulerTimerResolution = 10000` (`1 ms`), a request like `0.5 ms` is raised to `1 ms`, so the deadline/yield part won't schedule the thread back to its higher priority sooner than `1 ms` after the yield request.
 
-This is used by [`CiSchedulerTaskIndexYield`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiSchedulerTaskIndexYield.c), the requested `Duration` and `PreDuration` are raised to `SchedulerTimerResolution` if they're smaller (changed values are logged by `TaskIndex_Yield`).
+This is used by [`CiSchedulerTaskIndexYield`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiSchedulerTaskIndexYield.c), the requested `Duration` and `PreDuration` are raised to `SchedulerTimerResolution` if they're smaller (changed values are logged by `TaskIndex_Yield`).
 
 While doing several captures I didn't see any request below `1 ms` so from my current state I would say that this has no actual use.
 
@@ -687,7 +687,7 @@ if ( (unsigned int)(v11 - 64) > 0xFFBF )
   CiMaxThreadsTotal = 256; // range 64-65535
 ```
 
-[`CiTryIncrementTotalThreadCount`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiTryIncrementTotalThreadCount.c) would return an error (`STATUS_TOO_MANY_THREADS`) whenever the count is at or above the maximum.
+[`CiTryIncrementTotalThreadCount`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiTryIncrementTotalThreadCount.c) would return an error (`STATUS_TOO_MANY_THREADS`) whenever the count is at or above the maximum.
 
 ```c
 // CiThreadCreate
@@ -811,7 +811,7 @@ You can see in `Thread_SetChars` (or `Thread_Join`) which task a thread register
 
 This part `For tasks with a Scheduling Category of High, this value is always treated as 2.` doesn't refer to the exhausted priority, only to the boosted priority. `Priority` gets stored as `prio - 1`, means 2 = 1, 3 = 2 etc., value 1 (which would be 0) gets clamped to 1 when calculating the exhausted priority. This doesn't mean that 1 and 2 are the same (they've the same exhausted priority), but boosted priority still differs.
 
-The boosted priority gets calculated using the `Scheduling Category` and the `Priority` value (after subtraction), so if using category `Medium` + priority of `6` the boosted priority would be `16 + 5 = 21`. If using category `High` and `Priority = 6`, the exhausted priority would be `5`, but the boosted base is forced to `24` (by [`CiConfigTaskPolicy`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/mmcss/CiConfigTaskPolicy.c)). Relative priority can then move that boosted value within `23-26` (see [relative-priorities](https://noverse.dev/docs/win-config/system/mmcss-values/#relative-priorities)), means:
+The boosted priority gets calculated using the `Scheduling Category` and the `Priority` value (after subtraction), so if using category `Medium` + priority of `6` the boosted priority would be `16 + 5 = 21`. If using category `High` and `Priority = 6`, the exhausted priority would be `5`, but the boosted base is forced to `24` (by [`CiConfigTaskPolicy`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiConfigTaskPolicy.c)). Relative priority can then move that boosted value within `23-26` (see [relative-priorities](https://noverse.dev/docs/win-config/system/mmcss-values/#relative-priorities)), means:
 
 ```c
 // Low

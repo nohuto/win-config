@@ -2,7 +2,7 @@
 
 ## InitTimerCoalescing
 
-`TimerCoalescing` (queried by [`InitTimerCoalescing`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kfull/InitTimerCoalescing.c)) is a binary value (`v18 == 3`) with a size of 80 bytes (`v19 == 80`), interpreted as 20 DWORDs. The value is used to load two four entry timer coalescing tolerance blocks.
+`TimerCoalescing` (queried by [`InitTimerCoalescing`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/InitTimerCoalescing.c)) is a binary value (`v18 == 3`) with a size of 80 bytes (`v19 == 80`), interpreted as 20 DWORDs. The value is used to load two four entry timer coalescing tolerance blocks.
 
 ```c
 // InitTimerCoalescing
@@ -61,7 +61,7 @@ for ( i = &v19; !*(_DWORD *)i; i += 4 ) // DWORDs 1-3 must be zero
 | `12-15` | each `<= 0x7FFFFFF5` | Four accepted tolerance values, copied to `gTimerCoalescingSpec` |
 | `16-19` | all `0` | Reserved |
 
-Note that this only shows the data range etc., there's more information in relation to [`SetTimerCoalescingTolerance`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kfull/SetTimerCoalescingTolerance.c) (mode selection), `gCurrentTimerCoalescingTolerance`, [`InternalSetTimer`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kfull/InternalSetTimer.c), coalescable timers (affected ones) etc. I might or might not add more details whenever I've time.
+Note that this only shows the data range etc., there's more information in relation to [`SetTimerCoalescingTolerance`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/SetTimerCoalescingTolerance.c) (mode selection), `gCurrentTimerCoalescingTolerance`, [`InternalSetTimer`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/InternalSetTimer.c), coalescable timers (affected ones) etc. I might or might not add more details whenever I've time.
 
 ## InitTimerPowerSaving
 
@@ -81,13 +81,13 @@ void InitTimerPowerSaving(void)
 }
 ```
 
-Looks like a typo from MS (`demon` = `daemon`), which got probably fixed within the first W11 builds, see  [diff 2004 & 21H2](https://noverse.dev/diff?kind=pseudocode&left=2004&right=11-21H2&module=win32kfull&name=-InitTimerPowerSaving%40%40YAXXZ.c&mode=side-by-side) comparision (the value name didn't change).
+Looks like a typo from MS (`demon` = `daemon`), which got probably fixed within the first W11 builds (the value name didn't change).
 
 ### When TimerPowerSaving Applies
 
 `RITdemonTimerPowerSaveElapse` is the base timer interval. `RITdemonTimerPowerSaveCoalescing` is passed as the timer coalescing value into the timer setup path.
 
-At [`RawInputThread`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kfull/RawInputThread.c) start it does call `InitTimerPowerSaving();` but also directly calls `ConfigureRITDelayableTimers(0);` which isn't the "TimerPowerSave" mode. So [`ConfigureRITDelayableTimers`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kfull/-ConfigureRITDelayableTimers@@YAXW4RitTimerRate@@@Z.c) uses these values as we can see here:
+At [`RawInputThread`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/RawInputThread.c) start it does call `InitTimerPowerSaving();` but also directly calls `ConfigureRITDelayableTimers(0);` which isn't the "TimerPowerSave" mode. So [`ConfigureRITDelayableTimers`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/ConfigureRITDelayableTimers.c) uses these values as we can see here:
 
 ```c
 // ConfigureRITDelayableTimers (23H2)
@@ -154,9 +154,9 @@ LABEL_11:
 }
 ```
 
-Note that only applies to non service sessions (`if ( v3 != gServiceSessionId )`, [`SetTimerCoalescingTolerance`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kfull/SetTimerCoalescingTolerance.c)).
+Note that only applies to non service sessions (`if ( v3 != gServiceSessionId )`, [`SetTimerCoalescingTolerance`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/SetTimerCoalescingTolerance.c)).
 
-So this TimerPowerSave part only applies when [`SetTimerCoalescingTolerance`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kfull/SetTimerCoalescingTolerance.c) returns `ConfigureRITDelayableTimers(2)` which happens through lock/screensaver (`giScreenSaveTimeOutMs`)/session state transitions. This means that these values only apply while the console is locked or the screen saver runs, otherwise the RIT daemon timer runs every 1000ms. 
+So this TimerPowerSave part only applies when [`SetTimerCoalescingTolerance`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/SetTimerCoalescingTolerance.c) returns `ConfigureRITDelayableTimers(2)` which happens through lock/screensaver (`giScreenSaveTimeOutMs`)/session state transitions. This means that these values only apply while the console is locked or the screen saver runs, otherwise the RIT daemon timer runs every 1000ms. 
 
 ### Default Data
 

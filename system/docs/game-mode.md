@@ -13,7 +13,7 @@ See '[Effects](https://noverse.dev/docs/win-config/system/game-mode/#effects)' f
 
 Everything below is based on 23H2 pseudocode (see [diff](https://noverse.dev/diff?kind=pseudocode)), 25H2 differences are shown where they exist. Mistakes may exist, feel free to correct me.
 
-The global state is `WNF_RM_GAME_MODE_ACTIVE` (`RM` prefix = '*Game Mode Resource Manager*'), [`RmpSystemPublishGlobalGameModeState`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/PsmServiceExtHost/-RmpSystemPublishGlobalGameModeState@@YAXK@Z.c) writes the PID of the active *Game Mode* process into it, the public [`HasExpandedResources`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/gamemode/HasExpandedResources.c) API reads the same state and returns true only when the value equals the current PID.
+The global state is `WNF_RM_GAME_MODE_ACTIVE` (`RM` prefix = '*Game Mode Resource Manager*'), [`RmpSystemPublishGlobalGameModeState`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/PsmServiceExtHost.dll/RmpSystemPublishGlobalGameModeState.c) writes the PID of the active *Game Mode* process into it, the public [`HasExpandedResources`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/gamemode.dll/HasExpandedResources.c) API reads the same state and returns true only when the value equals the current PID.
 
 ```c
 // RmpSystemPublishGlobalGameModeState (23H2)
@@ -79,9 +79,9 @@ if ( a2 != 3 ) // a2 = Game Mode reason
 
 ## Which Processes Register
 
-`EvaluateAppForGameMode` runs whenever the active application/application view changes and when game mode gets enabled for the active window. After the two values above, it checks whether the active view has the `expandedResources` capability via [`BroadcastDVRComponent::IsExpandedResources`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/twinui-pcshell/-IsExpandedResources@BroadcastDVRComponent@@AEAAJPEAUIApplicationView@@PEA_N@Z.c) (separate from the public [`HasExpandedResources`](https://learn.microsoft.com/en-us/windows/win32/api/expandedresources/nf-expandedresources-hasexpandedresources) API in `gamemode.dll`), which is game mode reason `5`. 
+`EvaluateAppForGameMode` runs whenever the active application/application view changes and when game mode gets enabled for the active window. After the two values above, it checks whether the active view has the `expandedResources` capability via [`BroadcastDVRComponent::IsExpandedResources`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/twinui.pcshell.dll/BroadcastDVRComponent.IsExpandedResources.c) (separate from the public [`HasExpandedResources`](https://learn.microsoft.com/en-us/windows/win32/api/expandedresources/nf-expandedresources-hasexpandedresources) API in `gamemode.dll`), which is game mode reason `5`. 
 
-Without it, [`IsGameModeGame`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/twinui-pcshell/-IsGameModeGame@BroadcastDVRComponent@@AEAA_NPEAUGameConfigInfo@@PEAW4GameModeReason@@@Z.c) gets it from the GCS (game config store) data filled by [`EvaluateIfViewIsGame`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/twinui-pcshell/-EvaluateIfViewIsGame@BroadcastDVRComponent@@AEAAXPEAUIApplicationView@@PEAUGameConfigInfo@@PEA_.c), if that returns false, the process doesn't register.
+Without it, [`IsGameModeGame`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/twinui.pcshell.dll/BroadcastDVRComponent.IsGameModeGame.c) gets it from the GCS (game config store) data filled by [`EvaluateIfViewIsGame`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/twinui.pcshell.dll/BroadcastDVRComponent.EvaluateIfViewIsGame.c), if that returns false, the process doesn't register.
 
 ```c
 // BroadcastDVRComponent::EvaluateAppForGameMode (23H2)
@@ -106,7 +106,7 @@ if ( !v27 ) // fallback to GCS
 | `4` | Any other GCS game, except state `1`, which doesn't register |
 | `5` | Active view has the `expandedResources` capability |
 
-The mentioned *game mode property state* is from GCS property `17` in [`GetAutoGameModeFromGameConfigStore`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/twinui-pcshell/-GetAutoGameModeFromGameConfigStore@IsGameManager@@AEAAJU_GUID@@PEAUGameConfigInfo@@@Z.c), `2` if the property is nonzero, plus `1` if a second GCS query for the same property returns nonzero (probably whether it was set explicitly), so state `1` is a property of `0` with that flag set.
+The mentioned *game mode property state* is from GCS property `17` in [`GetAutoGameModeFromGameConfigStore`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/twinui.pcshell.dll/IsGameManager.GetAutoGameModeFromGameConfigStore.c), `2` if the property is nonzero, plus `1` if a second GCS query for the same property returns nonzero (probably whether it was set explicitly), so state `1` is a property of `0` with that flag set.
 
 ```c
 // IsGameManager::GetAutoGameModeFromGameConfigStore (23H2)
@@ -147,7 +147,7 @@ if ( *(_BYTE *)a2 && *((_DWORD *)a2 + 2) != 1 ) // state 1 doesnt register
 }
 ```
 
-After that registration, [`ApplyGameRelatedForGameModeProcess`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/twinui-pcshell/-ApplyGameRelatedForGameModeProcess@BroadcastDVRComponent@@AEAAXKAEBV-$vector@U-$pair@KVString@I.c) compares the image names of the running processes against the related process list returned by the GCS/game manager. Matches would get registered as *related processes* via [`ApplyGameRelatedForRelatedProcess`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/twinui-pcshell/-ApplyGameRelatedForRelatedProcess@BroadcastDVRComponent@@AEAAXKGK@Z.c) and *paired* with the game (`RmGameModeRegisterPairedAuxiliaryProcess`).
+After that registration, [`ApplyGameRelatedForGameModeProcess`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/twinui.pcshell.dll/BroadcastDVRComponent.ApplyGameRelatedForGameModeProcess.c) compares the image names of the running processes against the related process list returned by the GCS/game manager. Matches would get registered as *related processes* via [`ApplyGameRelatedForRelatedProcess`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/twinui.pcshell.dll/BroadcastDVRComponent.ApplyGameRelatedForRelatedProcess.c) and *paired* with the game (`RmGameModeRegisterPairedAuxiliaryProcess`).
 
 ### Unregistration
 
@@ -156,11 +156,11 @@ The values are only read when a process registers, means that you don't have to 
 Registered game exits game mode when:
 
 - Game Mode gets disabled for the active window (`RmGameModeDisableForRegisteredProcess`)
-- the process exits, the service waits on its process handle and removes it together with its paired processes ([`RmpGameModeRecipientProcessTerminationCallback`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/PsmServiceExtHost/-RmpGameModeRecipientProcessTerminationCallback@@YAXPEAU_TP_CALLBACK_INSTANCE@@PEAXPEAU_TP_WAIT@.c))
+- the process exits, the service waits on its process handle and removes it together with its paired processes ([`RmpGameModeRecipientProcessTerminationCallback`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/PsmServiceExtHost.dll/RmpGameModeRecipientProcessTerminationCallback.c))
 
 ## Effects
 
-[`RmpGameModeAcquireAndApplyRecipientResources`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/PsmServiceExtHost/-RmpGameModeAcquireAndApplyRecipientResources@@YAXPEAU_RM_GAME_MODE_CONTEXT@@PEAU_RM_GAME_MODE_R.c) goes through a constant table (`.rdata`) of five resource policies:
+[`RmpGameModeAcquireAndApplyRecipientResources`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/PsmServiceExtHost.dll/RmpGameModeAcquireAndApplyRecipientResources.c) goes through a constant table (`.rdata`) of five resource policies:
 
 ```c
 // PsmServiceExtHost.dll
@@ -214,7 +214,7 @@ Game mode can temporarily change a registered process priority class if the requ
 
 The accepted classes stay in the dynamic priority range, they obviously don't enter the RT (real time) range. For the primary game process, `GetGameModeRequest` sets priority byte `2`, so the primary game process is set to normal process priority class.
 
-The current class is saved before a new one is written ([`RmpGameModeUnapplyPriorityClass`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/PsmServiceExtHost/-RmpGameModeUnapplyPriorityClass@@YAXPEAU_RM_GAME_MODE_CONTEXT@@PEAU_RM_GAME_MODE_RECIPIENT_PROC.c) restores it):
+The current class is saved before a new one is written ([`RmpGameModeUnapplyPriorityClass`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/PsmServiceExtHost.dll/RmpGameModeUnapplyPriorityClass.c) restores it):
 
 ```c
 // RmpGameModeTryApplyPriorityClass (23H2)
@@ -278,7 +278,7 @@ Get-CimInstance Win32_PerfRawData_PerfProc_Thread | Where-Object { $_.IDThread -
 >
 > — Microsoft, [Windows Internals E7, P1: Chapter 4, Threads](https://github.com/nohuto/windows-books/releases/download/7th-Edition/Windows-Internals-E7-P1.pdf)
 
-`RmpGameModeTryApplyPriorityClass` writes the class back with the `Foreground` byte it queried (see above), but [`NtQueryInformationProcess`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/NtQueryInformationProcess.c) never fills that byte, so the write always passes `Foreground = 0`:
+`RmpGameModeTryApplyPriorityClass` writes the class back with the `Foreground` byte it queried (see above), but [`NtQueryInformationProcess`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/NtQueryInformationProcess.c) never fills that byte, so the write always passes `Foreground = 0`:
 
 ```c
 // NtQueryInformationProcess (ntoskrnl, 23H2)
@@ -406,7 +406,7 @@ WNF = Windows Notification Facility
 >
 > — Microsoft, [Windows Internals E7, P2: Chapter 8, System mechanisms](https://github.com/nohuto/windows-books/releases/download/7th-Edition/Windows-Internals-E7-P2.pdf)
 
-That is why the game mode power part uses WNF, it writes `WNF_SEB_GAME_MODE` (updates through [`RmpSystemEnableDisableGameModePowerProfile`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/PsmServiceExtHost/-RmpSystemEnableDisableGameModePowerProfile@@YAJE@Z.c)), and the power/SEB side can get that state and apply the `GameMode` processor power profile.
+That is why the game mode power part uses WNF, it writes `WNF_SEB_GAME_MODE` (updates through [`RmpSystemEnableDisableGameModePowerProfile`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/PsmServiceExtHost.dll/RmpSystemEnableDisableGameModePowerProfile.c)), and the power/SEB side can get that state and apply the `GameMode` processor power profile.
 
 MS also documents `GameMode` as a processor power management profile that OEMs can configure through provisioning packages.
 
@@ -423,7 +423,7 @@ When enabled, WNF uses low value `3`, when disabled, low value `1` (high value s
 
 You can use [`gm_effects`](https://noverse.dev/docs/win-config/system/game-mode/#gm_effects) to see what value is set.
 
-[`BroadcastDVRComponent::IsUsingPowerProfile`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/twinui-pcshell/-IsUsingPowerProfile@BroadcastDVRComponent@@AEAA_NAEBU_GUID@@@Z.c) reads whether the active power scheme is `GUID_MIN_POWER_SAVINGS` (High Performance), the request builder uses that as "already using a performance plan". 
+[`BroadcastDVRComponent::IsUsingPowerProfile`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/twinui.pcshell.dll/BroadcastDVRComponent.IsUsingPowerProfile.c) reads whether the active power scheme is `GUID_MIN_POWER_SAVINGS` (High Performance), the request builder uses that as "already using a performance plan". 
 
 Variant `0` of the `AutoGamePowerProfile` feature (default) asks the service for the GameMode power profile only when the current plan isn't High Performance (`GUID_MIN_POWER_SAVINGS` has `PROCTHROTTLEMIN`/`PROCTHROTTLEMIN1` at `100` by default), except for game mode reason `4` (see '[Which Processes Register](https://noverse.dev/docs/win-config/system/game-mode/#which-processes-register)'), which then uses variant `2` and always asks for it.
 

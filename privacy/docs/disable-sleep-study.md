@@ -15,8 +15,8 @@ svchost.exe	RegSetValue	HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WINEVT\Ch
 
 All three are Analytic channels which come without `enabled` (`type="Analytic"` in `sleepstudy-events`, `kernel-processor-power-events` & `usermodepowerservice` manifests), and an Analytic channel is off unless `enabled` says otherwise ([ChannelType](https://learn.microsoft.com/en-us/windows/win32/wes/eventmanifestschema-channeltype-complextype): "The default is false (logging is disabled).").
 
-- [decompiled-pseudocode | FxLibraryGlobalsQueryRegistrySettings.c](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/Wdf01000/FxLibraryGlobalsQueryRegistrySettings.c)
-- [decompiled-pseudocode | PoFxInitPowerManagement.c](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/PoFxInitPowerManagement.c)
+- [pseudocode | FxLibraryGlobalsQueryRegistrySettings.c](https://github.com/nohuto/pseudocode/blob/main/11-25H2/Wdf01000.sys/FxLibraryGlobalsQueryRegistrySettings.c)
+- [pseudocode | PoFxInitPowerManagement.c](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/PoFxInitPowerManagement.c)
 
 ## Miscellaenous Notes
 
@@ -32,7 +32,7 @@ All three are Analytic channels which come without `enabled` (`type="Analytic"` 
     @values power/power-values SleepStudyDeviceAccountingLevel SleepStudyDisabled
 ```
 
-`SleepStudyDisabled = 1` causes [`PoFxInitPowerManagement`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/PoFxInitPowerManagement.c) to skip the *Sleep Study* device accounting group selection, `SleepStudyDeviceAccountingLevel` only seems to matter while Sleep Study is on:
+`SleepStudyDisabled = 1` causes [`PoFxInitPowerManagement`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/PoFxInitPowerManagement.c) to skip the *Sleep Study* device accounting group selection, `SleepStudyDeviceAccountingLevel` only seems to matter while Sleep Study is on:
 
 ```c
 // PoFxInitPowerManagement (25H2)

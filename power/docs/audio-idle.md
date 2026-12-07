@@ -4,7 +4,7 @@ It's a mechanism (for audio drivers) for idle detection that switches an audio d
 
 Note that `IdlePowerState` only has a meaning if timeouts are nonzero, means as you can see below `PerformanceIdleTime` is set to `0` by default = stays in D0, while power saving policy selects `ConservationIdleTime = 30`, allowing an idle transition to [`D3`](https://learn.microsoft.com/en-us/windows-hardware/drivers/kernel/device-sleeping-states#device-power-state-d3) after 30s (selection follows active power plans `Device idle policy`, `DEVICEIDLE`, `0` = Performance, `1` = Power savings).  You can see your current device power state (Dx) via [`Device Manager > Sound, video and game controllers > <audio device> > Properties > Details > Power data`](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ns-wdm-cm_power_data_s) (`PD_MostRecentPowerState`).
 
-It works via [`DeviceStart`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/USBAUDIO/DeviceStart.c) -> [`RegistryGetIdleInfo`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/USBAUDIO/RegistryGetIdleInfo.c) -> [`PoRegisterDeviceForIdleDetection`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/PoRegisterDeviceForIdleDetection.c). In 24H2+ it also registers [`PowerSettingCallback`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-24H2/USBAUDIO/PowerSettingCallback.c) for `GUID_LOW_POWER_EPOCH`, which is why the additional `CS*` values exist.
+It works via [`DeviceStart`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/USBAUDIO.sys/DeviceStart.c) -> [`RegistryGetIdleInfo`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/USBAUDIO.sys/RegistryGetIdleInfo.c) -> [`PoRegisterDeviceForIdleDetection`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/PoRegisterDeviceForIdleDetection.c). In 24H2+ it also registers [`PowerSettingCallback`](https://github.com/nohuto/pseudocode/blob/main/11-24H2/USBAUDIO.sys/PowerSettingCallback.c) for `GUID_LOW_POWER_EPOCH`, which is why the additional `CS*` values exist.
 
 > "*`[in] ConservationIdleTime`*  
 > *Sets the time-out value (in seconds) to apply when the system power policy optimizes for energy conservation. Specify zero to disable idle detection when conservation policy is in effect.*  
@@ -15,7 +15,7 @@ It works via [`DeviceStart`](https://github.com/nohuto/decompiled-pseudocode/blo
 
 ## Registry Values
 
-[INF values](https://learn.microsoft.com/en-us/windows-hardware/drivers/audio/portcls-registry-power-settings) have type `REG_BINARY`, but [`RegistryGetIdleInfo`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/USBAUDIO/RegistryGetIdleInfo.c) only checks the returned value data length (`4`), see '[Build Differences](https://noverse.dev/docs/win-config/power/audio-idle/#build-differences)' section.
+[INF values](https://learn.microsoft.com/en-us/windows-hardware/drivers/audio/portcls-registry-power-settings) have type `REG_BINARY`, but [`RegistryGetIdleInfo`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/USBAUDIO.sys/RegistryGetIdleInfo.c) only checks the returned value data length (`4`), see '[Build Differences](https://noverse.dev/docs/win-config/power/audio-idle/#build-differences)' section.
 
 ```c
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Class\\{4d36e96c-e325-11ce-bfc1-08002be10318}\\00xx\\PowerSettings";
@@ -26,7 +26,7 @@ It works via [`DeviceStart`](https://github.com/nohuto/decompiled-pseudocode/blo
     "CSPerformanceIdleTime" = 30; // 24H2+, ^
 ```
 
-`IoOpenDeviceRegistryKey(DeviceObject, 2)` opens the driver specific software key (`2` = `PLUGPLAY_REGKEY_DRIVER`), [`RegistryGetIdleInfo`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/USBAUDIO/RegistryGetIdleInfo.c) then opens the `PowerSettings` subkey. [`{4d36e96c-e325-11ce-bfc1-08002be10318}`](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/system-defined-device-setup-classes-available-to-vendors) is the `Media` device setup class GUID, [`USBAUDIO.sys` is under that `Media` setup class for USB audio devices](https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/supported-usb-classes).
+`IoOpenDeviceRegistryKey(DeviceObject, 2)` opens the driver specific software key (`2` = `PLUGPLAY_REGKEY_DRIVER`), [`RegistryGetIdleInfo`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/USBAUDIO.sys/RegistryGetIdleInfo.c) then opens the `PowerSettings` subkey. [`{4d36e96c-e325-11ce-bfc1-08002be10318}`](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/system-defined-device-setup-classes-available-to-vendors) is the `Media` device setup class GUID, [`USBAUDIO.sys` is under that `Media` setup class for USB audio devices](https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/supported-usb-classes).
 
 ```c
 //   (25H2)
@@ -68,7 +68,7 @@ hdaudss.inf:784:HKR,PowerSettings,IdlePowerState,1,03,00,00,00 ; go to D3 for id
 
 ### Build Differences
 
-Use [diff](https://noverse.dev/diff?kind=pseudocode&left=11-23H2&right=11-24H2&module=USBAUDIO&name=RegistryGetIdleInfo.c&mode=side-by-side) for direct comparison.
+Use [diff](https://noverse.dev/diff?kind=pseudocode&left=11-23H2&right=11-24H2&module=USBAUDIO.sys&name=RegistryGetIdleInfo.c&mode=side-by-side) for direct comparison.
 
 23H2 (and below) has two timeout values `ConservationIdleTime`/`PerformanceIdleTime`:
 
@@ -196,8 +196,8 @@ if ( *SettingGuid == *(_OWORD *)&GUID_LOW_POWER_EPOCH )
                                     (DEVICE_POWER_STATE)*(_DWORD *)(v8 + 540));
 ```
 
-- [11-23H2/USBAUDIO/RegistryGetIdleInfo.c](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/USBAUDIO/RegistryGetIdleInfo.c)
-- [11-24H2/USBAUDIO/RegistryGetIdleInfo.c](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-24H2/USBAUDIO/RegistryGetIdleInfo.c)
-- [11-25H2/USBAUDIO/RegistryGetIdleInfo.c](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/USBAUDIO/RegistryGetIdleInfo.c)
-- [11-26H1/USBAUDIO/RegistryGetIdleInfo.c](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-26H1/USBAUDIO/RegistryGetIdleInfo.c)
+- [11-23H2/USBAUDIO/RegistryGetIdleInfo.c](https://github.com/nohuto/pseudocode/blob/main/11-23H2/USBAUDIO.sys/RegistryGetIdleInfo.c)
+- [11-24H2/USBAUDIO/RegistryGetIdleInfo.c](https://github.com/nohuto/pseudocode/blob/main/11-24H2/USBAUDIO.sys/RegistryGetIdleInfo.c)
+- [11-25H2/USBAUDIO/RegistryGetIdleInfo.c](https://github.com/nohuto/pseudocode/blob/main/11-25H2/USBAUDIO.sys/RegistryGetIdleInfo.c)
+- [11-26H1/USBAUDIO/RegistryGetIdleInfo.c](https://github.com/nohuto/pseudocode/blob/main/11-26H1/USBAUDIO.sys/RegistryGetIdleInfo.c)
 

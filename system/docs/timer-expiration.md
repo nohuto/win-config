@@ -82,7 +82,7 @@ fffff800`b07c5e64  00000000 // default
 - `0` = serialized only if the platform is Modern Standby (AOAC) capable, else per CPU timer tables
 - `2+` = per CPU timer tables
 
-- Serialized = [`KiInsertTimerTable`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KiInsertTimerTable.c) puts every timer into the CPU 0 table (`KiProcessorBlock[0]`) and only the current clock owner (`KiClockTimerOwner`) expires them, see [KiDynamicTickDisableReason](https://noverse.dev/docs/win-config/system/timer-expiration/#kidynamictickdisablereason)
+- Serialized = [`KiInsertTimerTable`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/KiInsertTimerTable.c) puts every timer into the CPU 0 table (`KiProcessorBlock[0]`) and only the current clock owner (`KiClockTimerOwner`) expires them, see [KiDynamicTickDisableReason](https://noverse.dev/docs/win-config/system/timer-expiration/#kidynamictickdisablereason)
 - Per CPU timer tables = a timer goes into the table of its DPCs target processor, else the current processor (or its closest unparked one), each processor expires its own table
 
 One boot per value in a 25H2 VM (2 processors) shows the global after boot:
@@ -158,7 +158,7 @@ To read the current value, use:
 dd nt!KiSerializeTimerExpiration L1
 ```
 
-`SerializeTimerExpiration` gets read in [`KeInitializeTimerTable`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KeInitializeTimerTable.c):
+`SerializeTimerExpiration` gets read in [`KeInitializeTimerTable`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/KeInitializeTimerTable.c):
 
 ```c
 // KeInitializeTimerTable (23H2)
@@ -177,7 +177,7 @@ if ( !*(_DWORD *)(a1 + 36) ) // CPU 0
 }
 ```
 
-The callback used for the auto default gets set in [`HalpSetPlatformFlags`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/HalpSetPlatformFlags.c):
+The callback used for the auto default gets set in [`HalpSetPlatformFlags`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/HalpSetPlatformFlags.c):
 
 ```c
 // HalpSetPlatformFlags (23H2)
@@ -187,7 +187,7 @@ if ( (*(_DWORD *)(a1 + 112) & 0x200000) != 0 ) // 0x200000 = bit 21
   HalpPlatformFlags |= 8u; // HAL flag set from FADT bit 21
 ```
 
-[`HalpAcpiAoacCapable`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/HalpAcpiAoacCapable.c) returns `(HalpPlatformFlags & 8) != 0`, which is FADT flag bit 21:
+[`HalpAcpiAoacCapable`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/HalpAcpiAoacCapable.c) returns `(HalpPlatformFlags & 8) != 0`, which is FADT flag bit 21:
 
 > "*LOW_POWER_S0_IDLE_CAPABLE*
 > *Bit offset 21. Indicates that the platform supports low-power idle states within the ACPI S0 system power state that are more energy efficient than any Sx sleep state. If this flag is set, Windows won't try to sleep and resume, but will instead use platform idle states and connected standby.*"
@@ -196,7 +196,7 @@ if ( (*(_DWORD *)(a1 + 112) & 0x200000) != 0 ) // 0x200000 = bit 21
 
 ### ActiveTimerTable
 
-Serialized expiration uses CPU 0 timer table (`KiProcessorBlock[0]`) instead of the current processors timer table ([`KiTimerExpirationDpc`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KiTimerExpirationDpc.c) & [`KiCheckForTimerExpiration`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KiCheckForTimerExpiration.c) work the same), non serialized uses the current PRCB timer table.
+Serialized expiration uses CPU 0 timer table (`KiProcessorBlock[0]`) instead of the current processors timer table ([`KiTimerExpirationDpc`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/KiTimerExpirationDpc.c) & [`KiCheckForTimerExpiration`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/KiCheckForTimerExpiration.c) work the same), non serialized uses the current PRCB timer table.
 
 ```c
 // KiSelectActiveTimerTable (23H2)
@@ -283,7 +283,7 @@ Total Timers: 301, Maximum List: 6
 
 `KiClockTimerOwner` moving between CPUs can happen through dynamic tick clock idle/resume. With dynamic tick enabled, it can stop using the periodic clock tick while the system is idle and set the clock timer for the next required due time instead, without it, it keeps using the periodic clock tick (this doesn't mean that `KiClockTimerOwner` changes). 
 
-The pseudocode below is from 23H2, on 24H2+ the idle part is in [`KePrepareClockTimerForPlatformIdle`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/KePrepareClockTimerForPlatformIdle.c), and the new clock owner comes from [`KiGetNextClockOwner`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/KiGetNextClockOwner.c).
+The pseudocode below is from 23H2, on 24H2+ the idle part is in [`KePrepareClockTimerForPlatformIdle`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/KePrepareClockTimerForPlatformIdle.c), and the new clock owner comes from [`KiGetNextClockOwner`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/KiGetNextClockOwner.c).
 
 Also see '[Priority Separation, KiUpdateRunTime Quantum Expiration](https://noverse.dev/docs/win-config/system/priority-separation/#kiupdateruntime-quantum-expiration)', which shows why `disabledynamictick` can stop the clock interrupts used to check quantum expiration.
 
@@ -304,7 +304,7 @@ lkd> dx ((nt!_KPRCB**)&nt!KiProcessorBlock)[1]->ClockOwner
 
 ![](https://github.com/nohuto/win-config/blob/main/system/images/dyntick.png?raw=true)
 
-[`KePrepareClockTimerForIdle`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KePrepareClockTimerForIdle.c) is that idle part:
+[`KePrepareClockTimerForIdle`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/KePrepareClockTimerForIdle.c) is that idle part:
 
 ```c
 // KePrepareClockTimerForIdle (23H2)
@@ -355,7 +355,7 @@ KiClockTimerNextTickTime = InterruptTimePrecise.QuadPart + v25; // global next t
 CurrentPrcb->ClockTimerState.NextTickDueTime = InterruptTimePrecise.QuadPart + v25; // per PRCB next tick due time
 ```
 
-When the system leaves that idle state, [`KeResumeClockTimerFromIdle`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KeResumeClockTimerFromIdle.c) resumes clock handling, if per CPU clock timers are supported (`KiClockTimerPerCpu`), this can make the selected CPU the clock owner:
+When the system leaves that idle state, [`KeResumeClockTimerFromIdle`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/KeResumeClockTimerFromIdle.c) resumes clock handling, if per CPU clock timers are supported (`KiClockTimerPerCpu`), this can make the selected CPU the clock owner:
 
 ```c
 // KeResumeClockTimerFromIdle (23H2)
@@ -581,7 +581,7 @@ dd nt!KiEnableClockTimerPerCpuTickScheduling L1 // registry value
 
 ### KiClockTimerPerCpu
 
-`KiClockTimerPerCpu` is set when [`HalpTimerGetClockConfiguration`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/HalpTimerGetClockConfiguration.c) reports `PerCpuTimer` (bit `0x4` of `_HAL_CLOCK_TIMER_CONFIGURATION`), which happens when the HAL clock timer has the `TIMER_PER_PROCESSOR` capability:
+`KiClockTimerPerCpu` is set when [`HalpTimerGetClockConfiguration`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/HalpTimerGetClockConfiguration.c) reports `PerCpuTimer` (bit `0x4` of `_HAL_CLOCK_TIMER_CONFIGURATION`), which happens when the HAL clock timer has the `TIMER_PER_PROCESSOR` capability:
 
 > "*This bit is set if the timer hardware is duplicated across each processor. That is, the actual timer hardware being interacted with depends on which processor the code is being executed on.*"
 >
@@ -603,7 +603,7 @@ if ( !(_BYTE)KiDynamicTickDisableReason && (v23 & 8) == 0 ) // DynamicTickSuppor
   KiDynamicTickDisableReason = 2;
 ```
 
-[`KeInitializeClock`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KeInitializeClock.c) only checks `KiEnableClockTimerPerCpuTickScheduling` when `KiClockTimerPerCpu` is already true:
+[`KeInitializeClock`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/KeInitializeClock.c) only checks `KiEnableClockTimerPerCpuTickScheduling` when `KiClockTimerPerCpu` is already true:
 
 ```c
 // KeInitializeClock (23H2)

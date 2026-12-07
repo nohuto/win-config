@@ -101,7 +101,7 @@ Boot Manager uses the `resume`, `resumeobject`, `hiberboot`, `filepath`, `filede
 
 ### Registry Values
 
-All three values exist as shown below. [`PopReadHiberbootPolicy`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/PopReadHiberbootPolicy.c) checks [`PopReadHiberbootGroupPolicy`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/PopReadHiberbootGroupPolicy.c) (`\\Registry\\Machine\\Software\\Policies\\Microsoft\\Windows\\System`) before the setting under `Control\\Session Manager\\Power`, but only a nonzero policy value would be preferred.
+All three values exist as shown below. [`PopReadHiberbootPolicy`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/PopReadHiberbootPolicy.c) checks [`PopReadHiberbootGroupPolicy`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/PopReadHiberbootGroupPolicy.c) (`\\Registry\\Machine\\Software\\Policies\\Microsoft\\Windows\\System`) before the setting under `Control\\Session Manager\\Power`, but only a nonzero policy value would be preferred.
 
 ```c
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Power";

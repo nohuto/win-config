@@ -4,7 +4,7 @@
 
 CM = configuration manager, it loads & manages registry hives, inserts the `\REGISTRY` key object into the namespace and more. See regkits '[Registry fundamentals](https://noverse.dev/docs/regkit/registry-internals/registry-fundamentals/)' documentation for more information on the topic.
 
-`CmControlVector` is a table used by [`CmpGetSystemControlValues`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/CmpGetSystemControlValues.c) while early CM init. Each entry is `0x30` bytes (six pointers), this is just a simple way to imagine each block:
+`CmControlVector` is a table used by [`CmpGetSystemControlValues`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/CmpGetSystemControlValues.c) while early CM init. Each entry is `0x30` bytes (six pointers), this is just a simple way to imagine each block:
 
 ```c
 struct CM_CONTROL_VECTOR_ENTRY {
@@ -141,7 +141,7 @@ INIT:0000000140BA0988                 dq 1
 
 ## Registry Values
 
-This includes details on several `HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\...` keys, not only the `Session Manager\Kernel` key. See [diff](https://noverse.dev/diff) (globals) section for reference (or [disp-sym](https://noverse.dev/docs/windbg-notes/symbols/reading-symbols/#mass-display-symbols) if you want to display the current values). The comments of some values with more details are based on pseudocode, if so I added the function name to the end of the comment. Search for the function name in [decompiled-pseudocode/tree/main/11-23H2/ntoskrnl](https://github.com/nohuto/decompiled-pseudocode/tree/main/11-23H2/ntoskrnl).
+This includes details on several `HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\...` keys, not only the `Session Manager\Kernel` key. See [diff](https://noverse.dev/diff) (globals) section for reference (or [disp-sym](https://noverse.dev/docs/windbg-notes/symbols/reading-symbols/#mass-display-symbols) if you want to display the current values). The comments of some values with more details are based on pseudocode, if so I added the function name to the end of the comment. Search for the function name in [pseudocode/tree/main/11-23H2/ntoskrnl.exe](https://github.com/nohuto/pseudocode/tree/main/11-23H2/ntoskrnl.exe).
 
 | Prefix | Component |
 | --- | --- |
@@ -597,7 +597,7 @@ if ( qword_1C00124C8 )
 
 #### DisplayPPMFlags
 
-Most masks below are the same for `amdppm`/`intelppm`, the labels are from [`DisplayPPMFlags`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/amdppm/DisplayPPMFlags.c) WPP metadata extracted via [`tracepdb`](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/tracepdb).
+Most masks below are the same for `amdppm`/`intelppm`, the labels are from [`DisplayPPMFlags`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/amdppm.sys/DisplayPPMFlags.c) WPP metadata extracted via [`tracepdb`](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/tracepdb).
 
 | Mask | `DisplayPPMFlags` label |
 | --- | --- |
@@ -639,10 +639,10 @@ Additional masks I found that aren't in `DisplayPPMFlags`:
 
 | Mask | Meaning |
 | --- | --- |
-| [`0x0000000000800000`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/amdppm/InitAcpiProcessorDomains.c) | ACPI processor domain init |
-| [`0x00000010FF300000`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/amdppm/ValidatePerfDomainSymmetry.c) | performance domain validation/registration |
-| [`0x0000800000000000`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/amdppm/EmiInit.c) | EMI init |
-| [`0x0001000000000000`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/intelppm/InitDriver.c) | Energy counter init (not used by `amdppm`?) |
+| [`0x0000000000800000`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/amdppm.sys/InitAcpiProcessorDomains.c) | ACPI processor domain init |
+| [`0x00000010FF300000`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/amdppm.sys/ValidatePerfDomainSymmetry.c) | performance domain validation/registration |
+| [`0x0000800000000000`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/amdppm.sys/EmiInit.c) | EMI init |
+| [`0x0001000000000000`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/intelppm.sys/InitDriver.c) | Energy counter init (not used by `amdppm`?) |
 
 #### tracepdb
 
@@ -652,7 +652,7 @@ Short explanation of how to get the `DisplayPPMFlags` labels:
 .\tracepdb.exe -f "C:\Symbols\amdppm.pdb\0728D8E84177E8B0FCF8B265B1C92A591\amdppm.pdb" -p "$env:USERPROFILE\Desktop\tmf" -v
 ```
 
-In [`DisplayPPMFlags`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/amdppm/DisplayPPMFlags.c) you can see the many masks + GUIDs + hex numbers, example:
+In [`DisplayPPMFlags`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/amdppm.sys/DisplayPPMFlags.c) you can see the many masks + GUIDs + hex numbers, example:
 
 ```c
 if ( a2 < 5u
@@ -708,11 +708,11 @@ INIT:0000000140BA1A80                 dq offset KeTimerCheckFlags
 INIT:0000000140BA1A88                 align 20h
 ```
 
-`KeTimerCheckFlags` is only read by [`KeCheckForTimer`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/KeCheckForTimer.c), only bit `0` is read. 
+`KeTimerCheckFlags` is only read by [`KeCheckForTimer`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/KeCheckForTimer.c), only bit `0` is read. 
 
 Note that this check is only reachable with Driver Verifier (25H2 doesnt use this value).
 
-#### [`KeCheckForTimer`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KeCheckForTimer.c)
+#### [`KeCheckForTimer`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/KeCheckForTimer.c)
 
 That function checks active timer tables for a timer object/DPC object/DPC routine related to the memory range being checked.
 
@@ -768,7 +768,7 @@ VOID KeBugCheckEx(
 
 ##### Callers
 
-Pool free checks (in [`ExpFreePoolChecks`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/ExpFreePoolChecks.c) & [`ExFreeHeapPool`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/ExFreeHeapPool.c)) call [`KeCheckForTimer`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KeCheckForTimer.c) only when `ExpPoolFlags & 1` is set:
+Pool free checks (in [`ExpFreePoolChecks`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/ExpFreePoolChecks.c) & [`ExFreeHeapPool`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/ExFreeHeapPool.c)) call [`KeCheckForTimer`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/KeCheckForTimer.c) only when `ExpPoolFlags & 1` is set:
 
 ```c
 // ExpFreePoolChecks (23H2)
@@ -777,7 +777,7 @@ if ( (ExpPoolFlags & 1) != 0 )
   KeCheckForTimer(BugCheckParameter3);
 ```
 
-[`VfMiscKeInitializeTimerEx_Entry`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/VfMiscKeInitializeTimerEx_Entry.c) calls [`KeCheckForTimer`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KeCheckForTimer.c) for the timer object range ([only until `11-23H2`](https://noverse.dev/diff?kind=pseudocode&left=11-23H2&right=11-25H2&module=ntoskrnl&name=KeCheckForTimer.c&mode=side-by-side), builds above use [`ViMiscValidateSynchronizationObject`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/ViMiscValidateSynchronizationObject.c)).
+[`VfMiscKeInitializeTimerEx_Entry`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/VfMiscKeInitializeTimerEx_Entry.c) calls [`KeCheckForTimer`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/KeCheckForTimer.c) for the timer object range ([only until `11-23H2`](https://noverse.dev/diff?kind=pseudocode&left=11-23H2&right=11-25H2&module=ntoskrnl.exe&name=KeCheckForTimer.c&mode=side-by-side), builds above use [`ViMiscValidateSynchronizationObject`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/ViMiscValidateSynchronizationObject.c)).
 
 ```c
 // VfMiscKeInitializeTimerEx_Entry (23H2)
@@ -803,7 +803,7 @@ INIT:0000000140BA36D8                 dq 3 dup(0)
 
 `ResourceCheckFlags` (`ExResourceCheckFlags`) enables an extra `ERESOURCE` check when pool memory is freed. 
 
-The pool functions call [`ExpCheckForResource`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/ExpCheckForResource.c) only when `ExpPoolFlags & 4`, which only *Driver Verifiers Miscellaneous Checks* (`0x800`) do, and the check itself only runs on a system with one processor.
+The pool functions call [`ExpCheckForResource`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/ExpCheckForResource.c) only when `ExpPoolFlags & 4`, which only *Driver Verifiers Miscellaneous Checks* (`0x800`) do, and the check itself only runs on a system with one processor.
 
 | Data | Meaning |
 | --- | --- |
@@ -821,7 +821,7 @@ if ( (ExpPoolFlags & 4) != 0 )
   ExpCheckForResource(BugCheckParameter3, a3); // ResourceCheckFlags (ERESOURCE check)
 ```
 
-[`ExpCheckForResource`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/ExpCheckForResource.c) checks whether the freed range contains an `ERESOURCE` still linked in `ExpSystemResourcesList`, means `ExDeleteResourceLite` wasn't called before freeing its memory.
+[`ExpCheckForResource`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/ExpCheckForResource.c) checks whether the freed range contains an `ERESOURCE` still linked in `ExpSystemResourcesList`, means `ExDeleteResourceLite` wasn't called before freeing its memory.
 
 ```c
 // ExpCheckForResource (23H2)
@@ -861,7 +861,7 @@ INIT:0000000140BA14B0                 dq offset KeThreadDpcEnable
 INIT:0000000140BA14B8                 dq 3 dup(0)
 ```
 
-If disabled `KPRCB.ThreadDpcEnable` stays `0` (`KiExecuteDpc` sets it when threads start) and [`KiInsertQueueDpc`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/KiInsertQueueDpc.c) puts threaded DPCs into the ordinary DPC list, so they run at DISPATCH_LEVEL like any other DPC:
+If disabled `KPRCB.ThreadDpcEnable` stays `0` (`KiExecuteDpc` sets it when threads start) and [`KiInsertQueueDpc`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/KiInsertQueueDpc.c) puts threaded DPCs into the ordinary DPC list, so they run at DISPATCH_LEVEL like any other DPC:
 
 ```c
 // KiInsertQueueDpc (25H2)
@@ -910,7 +910,7 @@ lkd> dt nt!_KPRCB ffffd981f4fb2180 ThreadDpcEnable
 
 ![](https://github.com/nohuto/windbg-notes/blob/main/images/irql-levels.png?raw=true)
 
-[`KiInitializeProcessor`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KiInitializeProcessor.c) initializes per processor threaded DPC:
+[`KiInitializeProcessor`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/KiInitializeProcessor.c) initializes per processor threaded DPC:
 
 ```c
 // KiInitializeProcessor (23H2)
@@ -924,7 +924,7 @@ if ( KeThreadDpcEnable )
 }
 ```
 
-[`KeInitSystem`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KeInitSystem.c) (same for [`KiInitializeDynamicProcessor`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KiInitializeDynamicProcessor.c)) starts one DPC thread per active processor:
+[`KeInitSystem`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/KeInitSystem.c) (same for [`KiInitializeDynamicProcessor`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/KiInitializeDynamicProcessor.c)) starts one DPC thread per active processor:
 
 ```c
 // KeInitSystem (23H2)
@@ -937,7 +937,7 @@ if ( KeThreadDpcEnable )
 }
 ```
 
-[`KiStartDpcThread`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KiStartDpcThread.c) creates a system thread whose start routine is [`KiExecuteDpc`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KiExecuteDpc.c), and that thread raises itself to priority 31 and runs DPC work through [`KiExecuteAllDpcs`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/KiExecuteAllDpcs.c).
+[`KiStartDpcThread`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/KiStartDpcThread.c) creates a system thread whose start routine is [`KiExecuteDpc`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/KiExecuteDpc.c), and that thread raises itself to priority 31 and runs DPC work through [`KiExecuteAllDpcs`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/KiExecuteAllDpcs.c).
 
 #### DpcCount
 
@@ -980,7 +980,7 @@ lkd> dx -id 0,0,ffffdc09a24ca080 -r1 (*((ntkrnlmp!_KDPC_DATA *)0xfffff806684ef4f
 
 ### DfssResolutionMS
 
-24H2+ read `Quota System` values at boot even with DFSS off ([`PspReadDfssConfigurationValues`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/PspReadDfssConfigurationValues.c) also rereads them on every change of the key (`ZwNotifyChangeKey`), so no restart is needed).
+24H2+ read `Quota System` values at boot even with DFSS off ([`PspReadDfssConfigurationValues`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/PspReadDfssConfigurationValues.c) also rereads them on every change of the key (`ZwNotifyChangeKey`), so no restart is needed).
 
 `DfssResolutionMS` gets converted to 100ns units and compared with `KeMaximumIncrement` (`156250`, longest timer interval, which the kernel also uses when nothing requests a shorter one). Only a shorter interval causes the kernel to hold its own timer resolution request via `ExSetTimerResolution`, means `1`-`15` work (this also applies to programs that never requested a shorter time, see [sleep(1)](https://noverse.dev/docs/win-config/system/kernel-values/#sleep1)).
 
@@ -1080,7 +1080,7 @@ clock  20000  Sleep(1) p10   1.59 ms  median   2.02 ms  p90   9.63 ms // this ti
 
 ### ReservedCpuSets
 
-Removes processors from the system allowed CPU sets, threads without an explicit CPU set or affinity no longer get scheduled on them. [`KiInitializeReservedCpuSets`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/KiInitializeReservedCpuSets.c) reads it at boot (`KeInitSystem`), it has to be `REG_BINARY` with a length thats a multiple of 8, one 64 bit processor mask per group (max 32 groups):
+Removes processors from the system allowed CPU sets, threads without an explicit CPU set or affinity no longer get scheduled on them. [`KiInitializeReservedCpuSets`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/KiInitializeReservedCpuSets.c) reads it at boot (`KeInitSystem`), it has to be `REG_BINARY` with a length thats a multiple of 8, one 64 bit processor mask per group (max 32 groups):
 
 ```c
 // KiInitializeReservedCpuSets (25H2)
@@ -1111,7 +1111,7 @@ if ( result >= 0 )
         result = KeModifySystemAllowedCpuSets(0, 0, v3, i, Length); // recalc system allowed CPU sets
 ```
 
-[`KiModifySystemAllowedCpuSetsWithLock`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/KiModifySystemAllowedCpuSetsWithLock.c) then masks the reserved processors out of every group:
+[`KiModifySystemAllowedCpuSetsWithLock`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/KiModifySystemAllowedCpuSetsWithLock.c) then masks the reserved processors out of every group:
 
 ```c
 // KiModifySystemAllowedCpuSetsWithLock (25H2)
@@ -1125,7 +1125,7 @@ v9 = v22 & v21;
 KiSystemAllowedCpuSets[v16 + v6] = v9; // what threads without explicit CPU sets can use
 ```
 
-[`KiValidateCpuSetMasks`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/KiValidateCpuSetMasks.c) only rejects masks with more groups than `KiMaximumGroups` or bits of inactive processors (`STATUS_INVALID_PARAMETER_1`):
+[`KiValidateCpuSetMasks`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/KiValidateCpuSetMasks.c) only rejects masks with more groups than `KiMaximumGroups` or bits of inactive processors (`STATUS_INVALID_PARAMETER_1`):
 
 ```c
 // KiValidateCpuSetMasks (25H2)

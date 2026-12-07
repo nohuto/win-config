@@ -10,7 +10,7 @@ It's also recommended to apply the '[Microsoft (Windows, Office, MSN)](https://g
 
 ## DiagnosticDataSettings Values
 
-Based on 23H2 [`DiagnosticDataSettings`](https://github.com/nohuto/decompiled-pseudocode/tree/main/11-23H2/DiagnosticDataSettings) pseudocode (see list below). I've also looked through values within `DiagSvc.dll`/`DiagTrack.dll` but beside `CEIPEnable`/`EnableDiagnostics` they don't include anything interesting.
+Based on 23H2 [`DiagnosticDataSettings`](https://github.com/nohuto/pseudocode/tree/main/11-23H2/DiagnosticDataSettings.dll) pseudocode (see list below). I've also looked through values within `DiagSvc.dll`/`DiagTrack.dll` but beside `CEIPEnable`/`EnableDiagnostics` they don't include anything interesting.
 
 ```c
 "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Diagnostics\\DiagTrack";
@@ -50,18 +50,18 @@ Based on 23H2 [`DiagnosticDataSettings`](https://github.com/nohuto/decompiled-ps
     "LimitDumpCollection" = 0; // REG_DWORD
 ```
 
-- [`TelpReadLocalSetting`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/DiagnosticDataSettings/TelpReadLocalSetting.c)
-- [`TelpReadGroupPolicySetting`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/DiagnosticDataSettings/TelpReadGroupPolicySetting.c)
-- [`TelpReadMdmSetting`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/DiagnosticDataSettings/TelpReadMdmSetting.c)
-- [`TelpReadUsersPolicySetting`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/DiagnosticDataSettings/TelpReadUsersPolicySetting.c)
-- [`TelEvaluateActiveSettingAuthority`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/DiagnosticDataSettings/TelEvaluateActiveSettingAuthority.c)
-- [`TelGetMaximumAllowedTelemetryLevel`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/DiagnosticDataSettings/TelGetMaximumAllowedTelemetryLevel.c)
-- [`TelGetNumericPolicy`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/DiagnosticDataSettings/TelGetNumericPolicy.c)
-- [`TelGetWerTelemetryMode`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/DiagnosticDataSettings/TelGetWerTelemetryMode.c)
-- [`TelpGetTelemetryClientRegPath`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/DiagnosticDataSettings/-TelpGetTelemetryClientRegPath@@YAPEAGXZ.c)
-- [`TelIsOsInProcessorMode`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/DiagnosticDataSettings/TelIsOsInProcessorMode.c)
-- [`TelpReadOfflineOsPolicySetting`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/DiagnosticDataSettings/TelpReadOfflineOsPolicySetting.c)
-- [`TelGetWerTelemetryModeWinRE`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/DiagnosticDataSettings/TelGetWerTelemetryModeWinRE.c)
+- [`TelpReadLocalSetting`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/DiagnosticDataSettings.dll/TelpReadLocalSetting.c)
+- [`TelpReadGroupPolicySetting`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/DiagnosticDataSettings.dll/TelpReadGroupPolicySetting.c)
+- [`TelpReadMdmSetting`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/DiagnosticDataSettings.dll/TelpReadMdmSetting.c)
+- [`TelpReadUsersPolicySetting`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/DiagnosticDataSettings.dll/TelpReadUsersPolicySetting.c)
+- [`TelEvaluateActiveSettingAuthority`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/DiagnosticDataSettings.dll/TelEvaluateActiveSettingAuthority.c)
+- [`TelGetMaximumAllowedTelemetryLevel`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/DiagnosticDataSettings.dll/TelGetMaximumAllowedTelemetryLevel.c)
+- [`TelGetNumericPolicy`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/DiagnosticDataSettings.dll/TelGetNumericPolicy.c)
+- [`TelGetWerTelemetryMode`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/DiagnosticDataSettings.dll/TelGetWerTelemetryMode.c)
+- [`TelpGetTelemetryClientRegPath`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/DiagnosticDataSettings.dll/TelpGetTelemetryClientRegPath.c)
+- [`TelIsOsInProcessorMode`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/DiagnosticDataSettings.dll/TelIsOsInProcessorMode.c)
+- [`TelpReadOfflineOsPolicySetting`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/DiagnosticDataSettings.dll/TelpReadOfflineOsPolicySetting.c)
+- [`TelGetWerTelemetryModeWinRE`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/DiagnosticDataSettings.dll/TelGetWerTelemetryModeWinRE.c)
 
 ### Boot Capture
 

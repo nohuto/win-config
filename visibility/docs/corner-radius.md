@@ -18,7 +18,7 @@ Uses [dwm-radius](https://github.com/nohuto/dwm-radius), inspired by [Win11Disab
 
 ![](https://github.com/nohuto/dwm-radius/blob/main/assets/32px.png?raw=true)
 
-## [`GetEffectiveCornerStyle`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/uDWM/-GetEffectiveCornerStyle@CTopLevelWindow@@AEAA-AW4CORNER_STYLE@@XZ.c)
+## [`GetEffectiveCornerStyle`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/uDWM.dll/CTopLevelWindow.GetEffectiveCornerStyle.c)
 
 ```c
 // CTopLevelWindow::GetEffectiveCornerStyle (uDWM, 25H2)
@@ -45,9 +45,9 @@ Uses [dwm-radius](https://github.com/nohuto/dwm-radius), inspired by [Win11Disab
   return result;
 ```
 
-### [`GetRadiusFromCornerStyle`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/uDWM/-GetRadiusFromCornerStyle@CTopLevelWindow@@AEAAMXZ.c)
+### [`GetRadiusFromCornerStyle`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/uDWM.dll/CTopLevelWindow.GetRadiusFromCornerStyle.c)
 
-Its callers are [`GetRadiusFromCornerStyle`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/uDWM/-GetRadiusFromCornerStyle@CTopLevelWindow@@AEAAMXZ.c) & [`GetShadowStyle`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/uDWM/-GetShadowStyle@CTopLevelWindow@@AEAA-AW4ShadowStyle@CWindowBorder@@XZ.c):
+Its callers are [`GetRadiusFromCornerStyle`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/uDWM.dll/CTopLevelWindow.GetRadiusFromCornerStyle.c) & [`GetShadowStyle`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/uDWM.dll/CTopLevelWindow.GetShadowStyle.c):
 
 ```c
 /*
@@ -80,7 +80,7 @@ float __fastcall CTopLevelWindow::GetRadiusFromCornerStyle(CTopLevelWindow *this
 
 ## Patch
 
-The radius is from two float constants in `GetRadiusFromCornerStyle`, `8.0` for the styles `2` & `4`, `4.0` for the small style `3`. They're DIPs, [`GetDpiAdjustedFloatCornerRadius`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/uDWM/-GetDpiAdjustedFloatCornerRadius@CTopLevelWindow@@QEAAMXZ.c) multiplies them by the `windows DPI/96`, both are loaded with a RIP relative `movss`:
+The radius is from two float constants in `GetRadiusFromCornerStyle`, `8.0` for the styles `2` & `4`, `4.0` for the small style `3`. They're DIPs, [`GetDpiAdjustedFloatCornerRadius`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/uDWM.dll/CTopLevelWindow.GetDpiAdjustedFloatCornerRadius.c) multiplies them by the `windows DPI/96`, both are loaded with a RIP relative `movss`:
 
 ```c
 // CTopLevelWindow::GetRadiusFromCornerStyle (uDWM, 25H2)

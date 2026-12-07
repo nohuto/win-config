@@ -105,7 +105,7 @@ Same as DEP, only 32-bit (x86) processes, `2` sets `DisableExceptionChainValidat
 | --- | --- | --- |
 | Heap Terminate On Corruption | Terminates the process on heap corruption instead of allowing a continuable heap exception path. This reduces exploit reliability for heap corruption bugs. | Set through `HeapSetInformation` or the heap terminate process-creation mitigation flag. |
 
-Only `1` has an effect, ntdll enables `HeapEnableTerminationOnCorruption` for every process when the field is `1` ([`LdrpInitializeProcess`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntdll/LdrpInitializeProcess.c)).
+Only `1` has an effect, ntdll enables `HeapEnableTerminationOnCorruption` for every process when the field is `1` ([`LdrpInitializeProcess`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntdll.dll/LdrpInitializeProcess.c)).
 
 ### FTH
 

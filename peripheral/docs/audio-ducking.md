@@ -37,8 +37,8 @@ float __fastcall CDuckingManager::GetdBFromUserPreference(int a1)
 
 Fun fact: the `Reduce the volume of other sounds by 80%` audio ducking option isn't accurate at all (it's ~87%).
 
-- [`LoadUserSettings`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/AudioSrvPolicyManager/-LoadUserSettings@@YAXPEAVTSSession@@PEAUHKEY__@@@Z.c)
-- [`CDuckingManager::GetdBFromUserPreference`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/AudioSrvPolicyManager/-GetdBFromUserPreference@CDuckingManager@@CAMW4__MIDL___MIDL_itf_audiopolicyp_0000_0000_0001@@@Z.c)
+- [`LoadUserSettings`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/AudioSrvPolicyManager.dll/LoadUserSettings.c)
+- [`CDuckingManager::GetdBFromUserPreference`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/AudioSrvPolicyManager.dll/CDuckingManager.GetdBFromUserPreference.c)
 
 ### MMSYS Capture
 

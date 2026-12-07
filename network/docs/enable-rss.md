@@ -147,7 +147,7 @@ void __fastcall RSS::RssReadRegistryParameters(RSS *this, struct ADAPTER_CONTEXT
 
 Some miscellanous notes for now.
 
-NDIS reads the profile & processor keywords itself when the adapter starts ([`ndisReadRssKeywords`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ndis/-ndisReadRssKeywords@@YAXPEAU_NDIS_MINIPORT_BLOCK@@@Z.c)), on 24H2+ the default profile is `6` (Balanced) on CPUs with P & E cores, and *Balanced* ignores the base/max processor keywords.
+NDIS reads the profile & processor keywords itself when the adapter starts ([`ndisReadRssKeywords`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ndis.sys/ndisReadRssKeywords.c)), on 24H2+ the default profile is `6` (Balanced) on CPUs with P & E cores, and *Balanced* ignores the base/max processor keywords.
 
 ```c
 // ndisReadRssKeywords (25H2)

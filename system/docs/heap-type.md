@@ -65,7 +65,7 @@ It uses `RtlQueryProcessDebugInformation` for the heap list, then reads heap off
 
 These are easier to understand if comparing them to the [`RTL_HEAP_PARAMETERS`](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/ns-ntifs-rtl_heap_parameters) structure, which is why I've added quotes from it to the parts below. The mentioned fallback in that MS doc also match with the default data I've found.
 
-The `HeapSegment*` and `HeapDeCommit*` values are NT heap defaults (heap creation starts in [`RtlCreateHeap`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntdll/RtlCreateHeap.c), the Segment Heap path calls [`RtlpHpHeapCreate`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntdll/RtlpHpHeapCreate.c) before those NT heap defaults are loaded).
+The `HeapSegment*` and `HeapDeCommit*` values are NT heap defaults (heap creation starts in [`RtlCreateHeap`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntdll.dll/RtlCreateHeap.c), the Segment Heap path calls [`RtlpHpHeapCreate`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntdll.dll/RtlpHpHeapCreate.c) before those NT heap defaults are loaded).
 
 ```c
 typedef struct _RTL_HEAP_PARAMETERS {
@@ -96,7 +96,7 @@ typedef struct _RTL_HEAP_PARAMETERS {
     "GCInterval" = 1; // REG_DWORD (sec), 24H2+ always read, 23H2 only read when FrontEndHeapDebugOptions bit 22 is set
 ```
 
-Enabling Segment Heap globally [sets the `ntdll` process flag](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntdll/RtlpHpApplySegmentHeapConfigurations.c) before the per process opt in part runs, this can impact traditional desktop processes that weren't intended to use Segment Heap and may cause compatibility errors (it's not recommended to enable it globally).
+Enabling Segment Heap globally [sets the `ntdll` process flag](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntdll.dll/RtlpHpApplySegmentHeapConfigurations.c) before the per process opt in part runs, this can impact traditional desktop processes that weren't intended to use Segment Heap and may cause compatibility errors (it's not recommended to enable it globally).
 
 ### HeapSegmentReserve
 
@@ -127,7 +127,7 @@ if ( v11 >= 0xFD0000 )
 >
 > — Microsoft, [RTL_HEAP_PARAMETERS](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/ns-ntifs-rtl_heap_parameters)
 
-[`PAGE_SIZE` = `4096`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntdll/RtlpExtendHeap.c) bytes, so `PAGE_SIZE * 2` = `8192`.
+[`PAGE_SIZE` = `4096`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntdll.dll/RtlpExtendHeap.c) bytes, so `PAGE_SIZE * 2` = `8192`.
 
 ```c
 // RtlpExtendHeap (ntdll, 23H2)
@@ -178,7 +178,7 @@ if ( !(_QWORD)v82 )
 
 ### Enabled
 
-Global Segment Heap switch read by [`RtlpHpApplySegmentHeapConfigurations`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntdll/RtlpHpApplySegmentHeapConfigurations.c) during heap manager init, [`RtlInitializeHeapManager`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntdll/RtlInitializeHeapManager.c) uses those flags, `0x10` ([`RtlpHpOptIntoSegmentHeap`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntdll/RtlpHpOptIntoSegmentHeap.c)) enables Segment Heap, `8` clears it after the opt in part.
+Global Segment Heap switch read by [`RtlpHpApplySegmentHeapConfigurations`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntdll.dll/RtlpHpApplySegmentHeapConfigurations.c) during heap manager init, [`RtlInitializeHeapManager`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntdll.dll/RtlInitializeHeapManager.c) uses those flags, `0x10` ([`RtlpHpOptIntoSegmentHeap`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntdll.dll/RtlpHpOptIntoSegmentHeap.c)) enables Segment Heap, `8` clears it after the opt in part.
 
 When setting that value to `0` it would "force" NT Heap, means it overrides per process `FrontEndHeapDebugOptions = 8` (segment heap) changes too.
 
@@ -196,9 +196,9 @@ if ( result >= 0 && v5 == 4 ) // v5 = DataLength
 
 #### heap_dump Results
 
-`CSRSS port` is a small Windows communication heap used for talking to CSRSS, it stays NT Heap even when the app uses Segment Heap (as [`CsrpConnectToServer`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntdll/CsrpConnectToServer.c) creates `HEAP_CLASS_8` on a fixed shared memory, means `HeapBase` =/ NULL).
+`CSRSS port` is a small Windows communication heap used for talking to CSRSS, it stays NT Heap even when the app uses Segment Heap (as [`CsrpConnectToServer`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntdll.dll/CsrpConnectToServer.c) creates `HEAP_CLASS_8` on a fixed shared memory, means `HeapBase` =/ NULL).
 
-Some requirements for Segment Heap (in [`RtlCreateHeap`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntdll/RtlCreateHeap.c)) also are that the heap is [`Growable` & `HeapBase` = NULL](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/nf-ntifs-rtlcreateheap), and that the caller passes no `RTL_HEAP_PARAMETERS` with `SegmentReserve`, `SegmentCommit`, `VirtualMemoryThreshold` or `CommitRoutine` set, means that a heap would also use NT heap if this doesn't match (`HEAP_CLASS_7`/`HEAP_CLASS_8` aren't growable + don't have a `HeapBase` of NULL since they use a fixed shared memory).
+Some requirements for Segment Heap (in [`RtlCreateHeap`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntdll.dll/RtlCreateHeap.c)) also are that the heap is [`Growable` & `HeapBase` = NULL](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/nf-ntifs-rtlcreateheap), and that the caller passes no `RTL_HEAP_PARAMETERS` with `SegmentReserve`, `SegmentCommit`, `VirtualMemoryThreshold` or `CommitRoutine` set, means that a heap would also use NT heap if this doesn't match (`HEAP_CLASS_7`/`HEAP_CLASS_8` aren't growable + don't have a `HeapBase` of NULL since they use a fixed shared memory).
 
 ```c
 // RtlCreateHeap (ntdll, 23H2)
@@ -280,8 +280,8 @@ if ( (a1 & 4) != 0 ) // bit 2
 ```
 
 Some notes:
-- enabling bit `4` enables heap stack tracing which allocates via [`RtlpHpStackDbAllocRoutine`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntdll/RtlpHpStackDbAllocRoutine.c), [`RtlpHpMetadataAlloc`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntdll/RtlpHpMetadataAlloc.c), [`RtlpHpMetadataHeapStart`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntdll/RtlpHpMetadataHeapStart.c), [`RtlpHpMetadataHeapCreate`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntdll/RtlpHpMetadataHeapCreate.c), [`RtlpHpHeapCreate`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntdll/RtlpHpHeapCreate.c)
-  - [`RtlpHpHeapCreate`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntdll/RtlpHpHeapCreate.c) causes an extra segment heap here
+- enabling bit `4` enables heap stack tracing which allocates via [`RtlpHpStackDbAllocRoutine`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntdll.dll/RtlpHpStackDbAllocRoutine.c), [`RtlpHpMetadataAlloc`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntdll.dll/RtlpHpMetadataAlloc.c), [`RtlpHpMetadataHeapStart`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntdll.dll/RtlpHpMetadataHeapStart.c), [`RtlpHpMetadataHeapCreate`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntdll.dll/RtlpHpMetadataHeapCreate.c), [`RtlpHpHeapCreate`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntdll.dll/RtlpHpHeapCreate.c)
+  - [`RtlpHpHeapCreate`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntdll.dll/RtlpHpHeapCreate.c) causes an extra segment heap here
 - enabling bit `4` & `6` together causes a heap query error
 
 ![](https://github.com/nohuto/win-config/blob/main/system/images/RtlpHpStackTraceEnable.png?raw=true)
@@ -292,7 +292,7 @@ Some notes:
 | `1` | LFH global flag `2` |
 | `2` | disable Segment Heap (flag `8`) |
 | `3` | enable Segment Heap (flag `16`) |
-| `4` | enables heap stack trace ([`RtlpHpStackTraceEnable`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntdll/RtlpHpStackTraceEnable.c)) |
+| `4` | enables heap stack trace ([`RtlpHpStackTraceEnable`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntdll.dll/RtlpHpStackTraceEnable.c)) |
 | `5` | `RtlpHpHeapFeatures \|= 4u`? |
 | `6` | `RtlpHpAppCompatFlags \|= 11`? |
 | `7` | `RtlpHpHeapFeatures \|= 8u`? |
@@ -336,7 +336,7 @@ You can see wether a program uses 'Segment Heap' or 'NT Heap' via for example [S
 
 ### DesktopHeapLogging
 
-Whenever set to nonzero (read in [`IsDesktopHeapLoggingOn`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/win32kbase/-IsDesktopHeapLoggingOn@@YAHXZ.c)), the first failed desktop heap allocation (`DesktopAlloc` in `win32kfull`) writes one system log entry, win32k event 243 (`UserLogError(0x800000F3)`), then the flag gets cleared.
+Whenever set to nonzero (read in [`IsDesktopHeapLoggingOn`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/win32kbase.sys/IsDesktopHeapLoggingOn.c)), the first failed desktop heap allocation (`DesktopAlloc` in `win32kfull`) writes one system log entry, win32k event 243 (`UserLogError(0x800000F3)`), then the flag gets cleared.
 
 ```c
 "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Windows";

@@ -2,7 +2,7 @@
 
 ## Registry Values
 
-Based on pseudocode of [`dxgkrnl.sys`](https://github.com/nohuto/decompiled-pseudocode/tree/main/11-23H2/dxgkrnl)/[`dxgmms2.sys`](https://github.com/nohuto/decompiled-pseudocode/tree/main/11-23H2/dxgmms2) of 23H2/25H2 as they differ at some point, see [records/Graphics-Drivers.txt](https://github.com/nohuto/regkit/blob/main/assets/records/Graphics-Drivers.txt) for values that get read on boot ([boot capture guide](https://noverse.dev/docs/regkit/guides/wpr-wpa/)). Unless written otherwise, `REG_DWORD` ones accept the full range (`0-4294967295`), same for `REG_QWORD` (`0-18446744073709551615`).
+Based on pseudocode of [`dxgkrnl.sys`](https://github.com/nohuto/pseudocode/tree/main/11-23H2/dxgkrnl.sys)/[`dxgmms2.sys`](https://github.com/nohuto/pseudocode/tree/main/11-23H2/dxgmms2.sys) of 23H2/25H2 as they differ at some point, see [records/Graphics-Drivers.txt](https://github.com/nohuto/regkit/blob/main/assets/records/Graphics-Drivers.txt) for values that get read on boot ([boot capture guide](https://noverse.dev/docs/regkit/guides/wpr-wpa/)). Unless written otherwise, `REG_DWORD` ones accept the full range (`0-4294967295`), same for `REG_QWORD` (`0-18446744073709551615`).
 
 ```c
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers";
@@ -617,7 +617,7 @@ With [GPU preemption](https://learn.microsoft.com/en-us/windows-hardware/drivers
 
 ![](https://github.com/nohuto/win-config/blob/main/system/images/gpu-preemption.png?raw=true)
 
-[`VidSchiReadGlobalConfiguration`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dxgmms2/VidSchiReadGlobalConfiguration.c) stores any nonzero data as bit `0`:
+[`VidSchiReadGlobalConfiguration`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/dxgmms2.sys/VidSchiReadGlobalConfiguration.c) stores any nonzero data as bit `0`:
 
 ```c
 // VidSchiReadGlobalConfiguration (23H2)
@@ -630,7 +630,7 @@ v112[24] = &v59;
 // v59 != 0 sets bit 0
 ```
 
-[`VidSchiCheckPreemptionPolicy`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dxgmms2/VidSchiCheckPreemptionPolicy.c) reads that bit when deciding whether the context should preempt the running one. If disabled, [`VidSchiSubmitPreemptionCommand`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dxgmms2/VidSchiSubmitPreemptionCommand.c) isn't called, means it can't interrupt the current work so other contexts have to wait.
+[`VidSchiCheckPreemptionPolicy`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/dxgmms2.sys/VidSchiCheckPreemptionPolicy.c) reads that bit when deciding whether the context should preempt the running one. If disabled, [`VidSchiSubmitPreemptionCommand`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/dxgmms2.sys/VidSchiSubmitPreemptionCommand.c) isn't called, means it can't interrupt the current work so other contexts have to wait.
 
 You can read bit `0` via (the offsets will very likely be different for you):
 
@@ -703,7 +703,7 @@ lkd> .printf "ForegroundPriorityBoost=%u\n", (dwo(@$t3+0x9E8)&0x400)>>0xa
 ForegroundPriorityBoost=1
 ```
 
-[`VidSchiReadGlobalConfiguration`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dxgmms2/VidSchiReadGlobalConfiguration.c) sets bit `0x400` in the scheduler flags at offset `2536` (`0x9E8`) if `ForegroundPriorityBoost` is nonzero, [`VidSchiComputePriority`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dxgmms2/VidSchiComputePriority.c) reads that bit before applying the priority floor.
+[`VidSchiReadGlobalConfiguration`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/dxgmms2.sys/VidSchiReadGlobalConfiguration.c) sets bit `0x400` in the scheduler flags at offset `2536` (`0x9E8`) if `ForegroundPriorityBoost` is nonzero, [`VidSchiComputePriority`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/dxgmms2.sys/VidSchiComputePriority.c) reads that bit before applying the priority floor.
 
 ```c
 // VidSchiReadGlobalConfiguration (23H2)

@@ -158,7 +158,7 @@ See [task offload registry values](https://learn.microsoft.com/en-us/windows-har
 
 Intel drivers read the offload keywords in `OffLdReadRegistryParameters` (`e1i68x64.sys`), RSC ones in `ReceiveSideCoalescing::ReadRegistryParameters` (`e2f68.sys`).
 
-NDIS reads these keywords itself when the adapter starts ([`ndisReadOffloadRegistry`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ndis/-ndisReadOffloadRegistry@@YAHPEAU_NDIS_MINIPORT_BLOCK@@@Z.c)), `*UdpRsc` only on 24H2+.
+NDIS reads these keywords itself when the adapter starts ([`ndisReadOffloadRegistry`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ndis.sys/ndisReadOffloadRegistry.c)), `*UdpRsc` only on 24H2+.
 
 ```c
 "HKLM\\System\\CurrentControlSet\\Services\\TCPIP\\Parameters";

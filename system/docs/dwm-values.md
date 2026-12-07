@@ -53,7 +53,7 @@ Means that with MPO, DWM still manages the window surface, but instead of blendi
 
 Wether an app uses MPO it usually shows as `Hardware Composed: Independent Flip`, so for example a browser playing video can show this, as the video/app surface can be placed on an overlay plane and the display hardware combines it with the DWM desktop plane. A fullscreen game for example may show `Hardware: Independent Flip` (even with MPO enabled), as it doesn't need an extra overlay plane (see DirectFlip cases below).
 
-[`CGlobalCompositionSurfaceInfo::PresentRateSupportsOverlay`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dwmcore/-PresentRateSupportsOverlay@CGlobalCompositionSurfaceInfo@@UEAA_NXZ.c) (`dwmcore`) tells whether a swapchain presents often enough for a plane (compares its present rate against `OverlayMinFPS`):
+[`CGlobalCompositionSurfaceInfo::PresentRateSupportsOverlay`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/dwmcore.dll/CGlobalCompositionSurfaceInfo.PresentRateSupportsOverlay.c) (`dwmcore`) tells whether a swapchain presents often enough for a plane (compares its present rate against `OverlayMinFPS`):
 
 ```c
 // CGlobalCompositionSurfaceInfo::PresentRateSupportsOverlay (23H2)
@@ -66,7 +66,7 @@ NtQueryCompositionSurfaceFrameRate(v1, &v3);
 return v3 >= CCommonRegistryData::OverlayMinFPS; // present rate >= OverlayMinFPS
 ```
 
-Current 25H2 builds (dwmcore 10.0.26100.9711, [26H1](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-26H1/dwmcore/-PresentRateSupportsOverlay@CGlobalCompositionSurfaceInfo@@UEAA_NXZ.c) too) use `OverlayMinFPSToEnable`, `OverlayMinFPSToKeep`, `OverlayDebounceTimeMs` instead:
+Current 25H2 builds (dwmcore 10.0.26100.9711, [26H1](https://github.com/nohuto/pseudocode/blob/main/11-26H1/dwmcore.dll/CGlobalCompositionSurfaceInfo.PresentRateSupportsOverlay.c) too) use `OverlayMinFPSToEnable`, `OverlayMinFPSToKeep`, `OverlayDebounceTimeMs` instead:
 
 ```c
 // CGlobalCompositionSurfaceInfo::PresentRateSupportsOverlay (25H2)
@@ -167,7 +167,7 @@ In [PresentMon](https://github.com/GameTechDev/PresentMon/releases) ([`PresentMo
 
 ## Registry Values
 
-Based on pseudocode of [`dwmcore.dll`](https://github.com/nohuto/decompiled-pseudocode/tree/main/11-23H2/dwmcore), [`win32kfull.sys`](https://github.com/nohuto/decompiled-pseudocode/tree/main/11-23H2/win32kfull), [`dwm.exe`](https://github.com/nohuto/decompiled-pseudocode/tree/main/11-23H2/dwm), [`dwminit.dll`](https://github.com/nohuto/decompiled-pseudocode/tree/main/11-23H2/dwminit), [`uDWM.dll`](https://github.com/nohuto/decompiled-pseudocode/tree/main/11-23H2/uDWM).
+Based on pseudocode of [`dwmcore.dll`](https://github.com/nohuto/pseudocode/tree/main/11-23H2/dwmcore.dll), [`win32kfull.sys`](https://github.com/nohuto/pseudocode/tree/main/11-23H2/win32kfull.sys), [`dwm.exe`](https://github.com/nohuto/pseudocode/tree/main/11-23H2/dwm.exe), [`dwminit.dll`](https://github.com/nohuto/pseudocode/tree/main/11-23H2/dwminit.dll), [`uDWM.dll`](https://github.com/nohuto/pseudocode/tree/main/11-23H2/uDWM.dll).
 
 Everything listed below is based on personal findings, mistakes may exist.
 
@@ -271,9 +271,9 @@ Everything listed below is based on personal findings, mistakes may exist.
     "EnableResizeOptimization" = 11; // REG_DWORD bitfield, Windows sets 0xB at runtime via NtUserEnableWindowResizeOptimization
                                    // 0x1 = resize optimization for redirected windows, 0x2 = resize optimization with DComposition sync
                                    // 0x4 = fallback timer with ResizeTimeoutGdi for 0x1, 0x8 = fallback timer with ResizeTimeoutModern for 0x2
-                                   // https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kfull/-bDwmResizeOptimizationOverride@@YAHPEAK00@Z.c
-                                   // https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kfull/GreWindowResizeStarted.c
-                                   // https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kfull/GreEnableWindowResizeOptimization.c
+                                   // https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/bDwmResizeOptimizationOverride.c
+                                   // https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/GreWindowResizeStarted.c
+                                   // https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/GreEnableWindowResizeOptimization.c
     "ResizeTimeoutGdi" = 0; // REG_DWORD (ms), only read together with EnableResizeOptimization
     "ResizeTimeoutModern" = 1000; // REG_DWORD (ms), ^
 
@@ -342,8 +342,8 @@ Everything listed below is based on personal findings, mistakes may exist.
                                          // "This policy setting controls the default color for window frames when the user does not specify a color. If you enable this policy setting and specify a default color, this color is used in glass window frames, if the user does not specify a color. If you disable or do not configure this policy setting, the default internal color is used, if the user does not specify a color. Note: This policy setting can be used in conjunction with the "Prevent color changes of window frames" setting, to enforce a specific color for window frames that cannot be changed by users."
                                          // https://noverse.dev/policies?p=DWM*DwmDefaultColorizationColor_2
     "DisallowAnimations" = 0; // REG_DWORD, nonzero sets bit (policy bit 0x1) which disables DWM window animations (also causes DWM reject live preview / Aero Peek)
-                              // https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/uDWM/-SetWindowAnimation@CDesktopManager@@SAX_N@Z.c
-                              // https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/uDWM/-IsLivePreviewAllowed@CDesktopManager@@SA_NXZ.c
+                              // https://github.com/nohuto/pseudocode/blob/main/11-23H2/uDWM.dll/CDesktopManager.SetWindowAnimation.c
+                              // https://github.com/nohuto/pseudocode/blob/main/11-23H2/uDWM.dll/CDesktopManager.IsLivePreviewAllowed.c
                               // "This policy setting controls the appearance of window animations such as those found when restoring, minimizing, and maximizing windows. If you enable this policy setting, window animations are turned off. If you disable or do not configure this policy setting, window animations are turned on. Changing this policy setting requires a logoff for it to be applied.
                               // https://noverse.dev/policies?p=DWM*DwmDisallowAnimations_2
     "DisallowColorizationColorChanges" = 0; // REG_DWORD nonzero sets bit (policy bit 0x2) which blocks DWM colorization parameter changes
@@ -402,7 +402,7 @@ else
 CCommonRegistryData::m_backdropBlurCachingThrottleQPCTimeDelta = v2 / 1000;
 ```
 
-[`CBackdropVisualImage::ValidateRootAndSourceRectangle`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dwmcore/-ValidateRootAndSourceRectangle@CBackdropVisualImage@@QEAAJPEAVCVisual@@AEBV-$TMilRect_@MUMilRec.c) uses it before marking cached targets dirty again:
+[`CBackdropVisualImage::ValidateRootAndSourceRectangle`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/dwmcore.dll/CBackdropVisualImage.ValidateRootAndSourceRectangle.c) uses it before marking cached targets dirty again:
 
 ```c
 // CBackdropVisualImage::ValidateRootAndSourceRectangle (23H2)
@@ -433,7 +433,7 @@ You can see the differences by moving a blurry window above a animation, for exa
   <source src="https://raw.githubusercontent.com/nohuto/win-config/main/system/videos/BackdropBlur0.mp4" type="video/mp4">
 </video>
 
-### [`OverlayTestMode`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dwmcore/-InitializeDWMKeysFromRegistry@CCommonRegistryData@@CAXXZ.c)
+### [`OverlayTestMode`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/dwmcore.dll/CCommonRegistryData.InitializeDWMKeysFromRegistry.c)
 
 See [Multiplane Overlay (MPO)](https://noverse.dev/docs/win-config/system/dwm-values/#multiplane-overlay-mpo) for what MPO is.
 
@@ -457,10 +457,10 @@ brave.exe[4584]:
 
 | Data | Meaning |
 | --- | --- |
-| missing / `0` | Default, allows MPO and no "*OverlayColor*" ([`CDrawingContext::GetSwapChainOverlayColor`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dwmcore/-GetSwapChainOverlayColor@CDrawingContext@@AEBA-AU_D3DCOLORVALUE@@PEAVISwapChainRealization@@PEB.c) returns zero if value is `0`) |
+| missing / `0` | Default, allows MPO and no "*OverlayColor*" ([`CDrawingContext::GetSwapChainOverlayColor`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/dwmcore.dll/CDrawingContext.GetSwapChainOverlayColor.c) returns zero if value is `0`) |
 | `1-3` | Allows MPO with the drivers support query + "*OverlayColor*" is enabled as the value is nonzero |
-| `4` | Kind of "Force success" for MPO support ([`COverlayContext::CheckMultiPlaneOverlaySupport`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dwmcore/-CheckMultiPlaneOverlaySupport@COverlayContext@@CA_NAEBV-$span@PEAVCOverlayContext@@$0-0@gsl@@AE.c) skips the drivers support query), this doesn't mean that surfaces get a overlay plane, "*OverlayColor*" is enabled too |
-| `5` | Disable MPO ([`COverlayContext::OverlaysEnabled`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dwmcore/-OverlaysEnabled@COverlayContext@@AEBA_NXZ.c) returns false & [`COverlayContext::IsCompatibleOutputScaling`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dwmcore/-IsCompatibleOutputScaling@COverlayContext@@AEAA_NAEBVCMILMatrix@@@Z.c) returns 0 for one "*CompatibleOutputScaling*" |
+| `4` | Kind of "Force success" for MPO support ([`COverlayContext::CheckMultiPlaneOverlaySupport`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/dwmcore.dll/COverlayContext.CheckMultiPlaneOverlaySupport_bf13077dfdc6881e.c) skips the drivers support query), this doesn't mean that surfaces get a overlay plane, "*OverlayColor*" is enabled too |
+| `5` | Disable MPO ([`COverlayContext::OverlaysEnabled`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/dwmcore.dll/COverlayContext.OverlaysEnabled.c) returns false & [`COverlayContext::IsCompatibleOutputScaling`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/dwmcore.dll/COverlayContext.IsCompatibleOutputScaling.c) returns 0 for one "*CompatibleOutputScaling*" |
 | `>=6` | Same as `4` |
 
 ```c
@@ -470,7 +470,7 @@ brave.exe[4584]:
 00007ffd`07027708  00000000
 ```
 
-#### [`GetSwapChainOverlayColor`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dwmcore/-GetSwapChainOverlayColor@CDrawingContext@@AEBA-AU_D3DCOLORVALUE@@PEAVISwapChainRealization@@PEB.c)
+#### [`GetSwapChainOverlayColor`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/dwmcore.dll/CDrawingContext.GetSwapChainOverlayColor.c)
 
 The mentioned "*OverlayColor*" are overlay debug rectrangles from DWM, there are 4 different colors that DWM can use (red, yellow, orange, cyan). These colors aren't related to present modes, and I can't really tell their actual meaning yet, here's my current findings:
 
@@ -529,11 +529,11 @@ Example (screenshot APIs don't capture the overlay color which is why I've used 
 
 ![](https://github.com/nohuto/win-config/blob/main/system/images/debugcolor.jpg?raw=true)
 
-### [`RenderThreadTimeoutMilliseconds`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dwmcore/_dynamic_initializer_for__CCommonRegistryData--RenderThreadTimeoutMilliseconds__.c)
+### [`RenderThreadTimeoutMilliseconds`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/dwmcore.dll/_dynamic_initializer_for__CCommonRegistryData.RenderThreadTimeoutMilliseconds__.c)
 
 It looks like a diagnostic threshold only, which controls when DWM may write the TraceLogging event `SinceWatchdogTimerStarted` (provider `Microsoft.Windows.Dwm.DwmCore`/`{1BF43430-9464-4B83-B7FB-E2638876AEEF}`). Since the default is `5000ms` I guess this is intended to be used as a kind of "compositor thread hang" event? The value [gets read](https://github.com/nohuto/regkit/blob/main/assets/records/Windows-Dwm.txt) but as said, this event should normally not happen & the provider shouldn't run by default (don't see this as my final answer, just as an possible description).
 
-The related thread gets created by [`CConnection::StartCompositionThread`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dwmcore/-StartCompositionThread@CConnection@@AEAAJH@Z.c), which sets it's description to `DWM Compositor Thread`. The time is from the end of the previous [`CPartitionVerticalBlankScheduler::WaitForWork`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dwmcore/-WaitForWork@CPartitionVerticalBlankScheduler@@AEAAXXZ.c) call to the start of the next one.
+The related thread gets created by [`CConnection::StartCompositionThread`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/dwmcore.dll/CConnection.StartCompositionThread.c), which sets it's description to `DWM Compositor Thread`. The time is from the end of the previous [`CPartitionVerticalBlankScheduler::WaitForWork`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/dwmcore.dll/CPartitionVerticalBlankScheduler.WaitForWork.c) call to the start of the next one.
 
 ![](https://github.com/nohuto/win-config/blob/main/system/images/compositor-thread.png?raw=true)
 
@@ -577,7 +577,7 @@ g_renderThreadTick = GetTickCount64();
 
 ### MsaaQualityMode
 
-[`CSceneResourceManager::EnsureSceneCompositor`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dwmcore/-EnsureSceneCompositor@CSceneResourceManager@@AEAAJXZ.c) passes it into `DwmScene.dll` / `CreateDwmSceneRenderer`. 
+[`CSceneResourceManager::EnsureSceneCompositor`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/dwmcore.dll/CSceneResourceManager.EnsureSceneCompositor.c) passes it into `DwmScene.dll` / `CreateDwmSceneRenderer`. 
 
 Note that these are only read by `DwmScene.dll`, which is the renderer DWM loads for 3D content of the composition Scenes API that a normal desktop never loads `DwmScene.dll`:
 

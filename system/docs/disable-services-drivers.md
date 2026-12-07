@@ -351,7 +351,7 @@ Note that disabling this service will cause memory management features like memo
 - Service = `C:\Windows\system32\svchost.exe -k LocalSystemNetworkRestricted -p`
 - DLL = `C:\Windows\System32\sysmain.dll`
 
-The `EnableSuperfetch` value has no effect whenever this service is disabled, `EnablePrefetcher` is read by the kernel itself ([`PfSnParametersRead`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/PfSnParametersRead.c)), the same goes for `EnableSuperfetch` ([`PfpParametersRead`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/PfpParametersRead.c)).
+The `EnableSuperfetch` value has no effect whenever this service is disabled, `EnablePrefetcher` is read by the kernel itself ([`PfSnParametersRead`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/PfSnParametersRead.c)), the same goes for `EnableSuperfetch` ([`PfpParametersRead`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/PfpParametersRead.c)).
 
 | Name | Description | Type | Dependencies | Command Line |
 | --- | --- | --- | --- | --- |

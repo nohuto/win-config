@@ -3,7 +3,7 @@
 - `MouseHoverTime` controls how long the mouse must stay still over something before Windows treats it as a hover.
 - `MenuShowDelay` controls the menu hover delay, mainly how long shell menus wait before opening a submenu while the pointer is on a menu entry.
 
-win32k reads both at sign-in ([`xxxUpdatePerUserSystemParameters`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/win32kfull/xxxUpdatePerUserSystemParameters.c)), `MenuShowDelay` defaults to 400 ms, a missing `MouseHoverTime` takes the `MenuShowDelay` value and values below 10 ms become 10. The option only writes the registry, so sign out and in after changing it.
+win32k reads both at sign-in ([`xxxUpdatePerUserSystemParameters`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/win32kfull.sys/xxxUpdatePerUserSystemParameters.c)), `MenuShowDelay` defaults to 400 ms, a missing `MouseHoverTime` takes the `MenuShowDelay` value and values below 10 ms become 10. The option only writes the registry, so sign out and in after changing it.
 
 ```c
 "HKCU\\Control Panel\\Mouse";

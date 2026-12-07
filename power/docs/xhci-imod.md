@@ -77,7 +77,7 @@ An event below in the figures = Event TRB written to an Event Ring, for a mouse/
 
 ![](https://github.com/nohuto/win-config/blob/main/power/images/usb-driver-stack.png?raw=true)
 
-[`Interrupter_PrepareInterrupter`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/USBXHCI/Interrupter_PrepareInterrupter.c) gets the register set at `RuntimeBase + 0x20 + 0x20 * InterrupterId`, [`Interrupter_InterruptEnable`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/USBXHCI/Interrupter_InterruptEnable.c) then writes decimal `200` to `IMOD` (low half of `0x000000C8` sets `IMODI = 200`, the high writes `IMODC` to zero) and enables `IMAN.IE`, W10 1507 - W11 26H1 all use `200`.
+[`Interrupter_PrepareInterrupter`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/USBXHCI.sys/Interrupter_PrepareInterrupter.c) gets the register set at `RuntimeBase + 0x20 + 0x20 * InterrupterId`, [`Interrupter_InterruptEnable`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/USBXHCI.sys/Interrupter_InterruptEnable.c) then writes decimal `200` to `IMOD` (low half of `0x000000C8` sets `IMODI = 200`, the high writes `IMODC` to zero) and enables `IMAN.IE`, W10 1507 - W11 26H1 all use `200`.
 
 ```c
 // Interrupter_InterruptEnable (23H2)
@@ -105,7 +105,7 @@ if ( !*(_BYTE *)(v3 + 137) )
   return XilRegister_WriteUlong(v3, v6, result);
 ```
 
-[`Interrupter_CreateInterrupter`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/USBXHCI/Interrupter_CreateInterrupter.c) registers [`Interrupter_WdfEvtInterruptEnable`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/USBXHCI/Interrupter_WdfEvtInterruptEnable.c) as the KMDF interrupt enable callback, KMDF calls it every time the controller enters D0, and USBXHCI also calls `Interrupter_InterruptEnable` after a controller reset.
+[`Interrupter_CreateInterrupter`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/USBXHCI.sys/Interrupter_CreateInterrupter.c) registers [`Interrupter_WdfEvtInterruptEnable`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/USBXHCI.sys/Interrupter_WdfEvtInterruptEnable.c) as the KMDF interrupt enable callback, KMDF calls it every time the controller enters D0, and USBXHCI also calls `Interrupter_InterruptEnable` after a controller reset.
 
 > "*The framework calls the driver's EvtInterruptEnable and EvtDeviceD0EntryPostInterruptsEnabled callback functions each time the device enters its working (D0) state, after the framework has called the driver's EvtDeviceD0Entry callback function.*"
 >
@@ -225,7 +225,7 @@ if ( (*(_QWORD *)(v5 + 736) & 0x1000LL) == 0 )
 
 ### USBXHCI _IMOD
 
-The [`_IMOD` type](https://noverse.dev/diff?kind=type&left=11-23H2&right=11-24H2&module=USBXHCI&name=_IMOD&mode=side-by-side) shows that the low half is the interval and the high half is the counter. I guess `Inverval` is a typo and means `Interval`?
+The [`_IMOD` type](https://noverse.dev/diff?kind=type&left=11-23H2&right=11-24H2&module=USBXHCI.sys&name=_IMOD&mode=side-by-side) shows that the low half is the interval and the high half is the counter. I guess `Inverval` is a typo and means `Interval`?
 
 ```c
 lkd> dt USBXHCI!_IMOD

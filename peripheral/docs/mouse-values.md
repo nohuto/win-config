@@ -8,7 +8,7 @@ Note that this throttle is part of win32ks raw input (`WM_INPUT`), means it appl
 
 ### Defaults / Ranges
 
-All four values (exist since W11 22H2) are stored as small records on [`CMouseSensor`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kbase/--0CMouseSensor@@IEAA@XZ.c) (name, current value, minimum, maximum).
+All four values (exist since W11 22H2) are stored as small records on [`CMouseSensor`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kbase.sys/CMouseSensor.CMouseSensor.c) (name, current value, minimum, maximum).
 
 | Value | Default | Range | Meaning |
 | --- | --- | --- | --- |
@@ -62,7 +62,7 @@ durationQpc = 10000000 * 8 / 1000 // 80,000 ticks
 
 ### Reading / Updating Values
 
-The values are reread through [`ReadRawMouseThrottlingThresholds`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kbase/ReadRawMouseThrottlingThresholds.c), which is the function that finds the session `CMouseSensor` and calls [`CMouseSensor::ReadRawMouseThrottlingThresholds`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kbase/-ReadRawMouseThrottlingThresholds@CMouseSensor@@QEAAXPEAU_UNICODE_STRING@@@Z.c). Each value is accepted only if it's inside its range, so invalid values are ignored. [`GetRawMouseThrottlingThresholds`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kbase/GetRawMouseThrottlingThresholds.c) copies the current values for callers like [`ThrottleRawMouseInputToBackgroundListener`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kfull/-ThrottleRawMouseInputToBackgroundListener@@YA_NPEAUtagPROCESS_HID_TABLE@@PEAXPEBUtagRAWMOUSE@@_.c), or returns defaults if no sensor exists.
+The values are reread through [`ReadRawMouseThrottlingThresholds`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kbase.sys/ReadRawMouseThrottlingThresholds.c), which is the function that finds the session `CMouseSensor` and calls [`CMouseSensor::ReadRawMouseThrottlingThresholds`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kbase.sys/CMouseSensor.ReadRawMouseThrottlingThresholds.c). Each value is accepted only if it's inside its range, so invalid values are ignored. [`GetRawMouseThrottlingThresholds`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kbase.sys/GetRawMouseThrottlingThresholds.c) copies the current values for callers like [`ThrottleRawMouseInputToBackgroundListener`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/ThrottleRawMouseInputToBackgroundListener.c), or returns defaults if no sensor exists.
 
 ```c
 // CMouseSensor::ReadRawMouseThrottlingThresholds (win32kbase, 23H2)
@@ -77,7 +77,7 @@ lambda_39f407e4fe10312c322b3b59a6fe001c_::operator()((__int64 **)&v3, (__int64)t
 *((_QWORD *)this + 184) = gliQpcFreq.QuadPart * (unsigned __int64)*((unsigned int *)this + 360) / 0x3E8; // Leeway ms -> QPC ticks
 ```
 
-[_lambda_39f407e4fe10312c322b3b59a6fe001c_--operator().c](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kbase/_lambda_39f407e4fe10312c322b3b59a6fe001c_--operator%28%29.c)
+[_lambda_39f407e4fe10312c322b3b59a6fe001c_--operator().c](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kbase.sys/_lambda_39f407e4fe10312c322b3b59a6fe001c_.operator%28%29.c)
 
 ```c
 // _lambda_39f407e4fe10312c322b3b59a6fe001c_::operator() (win32kbase, 23H2)
@@ -94,7 +94,7 @@ if ( v7 >= *(_DWORD *)(a2 + 12) && v7 <= *(_DWORD *)(a2 + 16) )
 
 ### Throttle Checks
 
-[`ThrottleRawMouseInputToBackgroundListener`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kfull/-ThrottleRawMouseInputToBackgroundListener@@YA_NPEAUtagPROCESS_HID_TABLE@@PEAXPEBUtagRAWMOUSE@@_.c) reads the settings and decides whether the current raw mouse event can enter the throttle part. Look at [`GetRawMouseThrottlingThresholds`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/win32kbase/GetRawMouseThrottlingThresholds.c) to understand the comments.
+[`ThrottleRawMouseInputToBackgroundListener`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/ThrottleRawMouseInputToBackgroundListener.c) reads the settings and decides whether the current raw mouse event can enter the throttle part. Look at [`GetRawMouseThrottlingThresholds`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kbase.sys/GetRawMouseThrottlingThresholds.c) to understand the comments.
 
 ```c
 // ThrottleRawMouseInputToBackgroundListener (win32kfull, 23H2)
@@ -257,7 +257,7 @@ It's recommended to change the pointer speed via `Bluetooth & devices > Mouse`, 
     "CursorDeadzoneJumpingSetting" = 1; // REG_DWORD, 1 = pointer jumps over the seam of misaligned displays, 0 = stops at the edge (W11)
 ```
 
-`MouseSensitivity`, `MouseSpeed`, `MouseThreshold1`/`MouseThreshold2` and the `SmoothMouse*Curve` values are win32k's pointer ballistics ([`ApplyAccelerationToDelta`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/win32kbase/-ApplyAccelerationToDelta@CMouseProcessor@@AEAAXJJUtagPOINT@@_NPEAU_SUBPIXELS@@PEAJ3@Z.c)). They change the cursor and `WM_MOUSEMOVE` for every relative mouse, raw input keeps the device's counts: "*WM_INPUT has no ballistics applied to its data*" (Microsoft, [Taking Advantage of High-Definition Mouse Movement](https://learn.microsoft.com/en-us/windows/win32/dxtecharts/taking-advantage-of-high-dpi-mouse-movement)). Games that read raw input ignore them.
+`MouseSensitivity`, `MouseSpeed`, `MouseThreshold1`/`MouseThreshold2` and the `SmoothMouse*Curve` values are win32k's pointer ballistics ([`ApplyAccelerationToDelta`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/win32kbase.sys/CMouseProcessor.ApplyAccelerationToDelta.c)). They change the cursor and `WM_MOUSEMOVE` for every relative mouse, raw input keeps the device's counts: "*WM_INPUT has no ballistics applied to its data*" (Microsoft, [Taking Advantage of High-Definition Mouse Movement](https://learn.microsoft.com/en-us/windows/win32/dxtecharts/taking-advantage-of-high-dpi-mouse-movement)). Games that read raw input ignore them.
 
 `ActiveWindowTracking`, `Beep`, `ExtendedSounds` also are in `HKCU\Control Panel\Mouse` but nothing reads them.
 

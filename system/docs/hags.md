@@ -88,7 +88,7 @@ byte_1C01404BC = 1; // query failed/HwSchOverrideBlockList nonzero (default)
 
 ## DXGK_FEATURE_ID
 
-There're more than that, but I only included these as [`DpQueryFeatureSupport`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/dxgkrnl/DpQueryFeatureSupport.c) applies the same `HwSchMode`/`HwSchTreatExperimentalAsStable` policy to them.
+There're more than that, but I only included these as [`DpQueryFeatureSupport`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/dxgkrnl.sys/DpQueryFeatureSupport.c) applies the same `HwSchMode`/`HwSchTreatExperimentalAsStable` policy to them.
 
 - [`HWFLIPQUEUE` | drivers/display/hardware-flip-queue](https://learn.microsoft.com/en-us/windows-hardware/drivers/display/hardware-flip-queue)
 - [`USER_MODE_SUBMISSION` | drivers/display/user-mode-work-submission](https://learn.microsoft.com/en-us/windows-hardware/drivers/display/user-mode-work-submission)
@@ -127,7 +127,7 @@ These are related to (dxgmms2) scheduler [hardware queue](https://learn.microsof
 - `1` moves (offloads) all staged HW queues to the scheduler list and wakes the scheduler thread (`VidSchiWorkerThread`)
 - `2` (default) only moves queues marked with `VIDSCH_HW_QUEUE`, others get handled by `ProcessHwQueue`
 
-`ProcessHwQueues` has no `HwSchThreadOffloadMode`/`KLOCK_QUEUE_HANDLE` argument in [23H2 and previous builds](https://noverse.dev/diff?kind=pseudocode&left=11-23H2&right=11-25H2&module=dxgmms2&name=VidSchiReadGlobalConfiguration.c&mode=side-by-side), means it's very similar to the "other values" part of `HwSchThreadOffloadMode`.
+`ProcessHwQueues` has no `HwSchThreadOffloadMode`/`KLOCK_QUEUE_HANDLE` argument in [23H2 and previous builds](https://noverse.dev/diff?kind=pseudocode&left=11-23H2&right=11-25H2&module=dxgmms2.sys&name=VidSchiReadGlobalConfiguration.c&mode=side-by-side), means it's very similar to the "other values" part of `HwSchThreadOffloadMode`.
 
 ```c
 // HwQueueStagingList::ProcessHwQueues (25H2, reconstruction)

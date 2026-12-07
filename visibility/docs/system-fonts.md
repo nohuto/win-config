@@ -86,7 +86,7 @@ if ( SHRegGetDWORD(HKEY_CURRENT_USER, L"Software\\Microsoft\\Accessibility", L"T
 }
 ```
 
-- [decompiled-pseudocode | anonymous_namespace_::TextScaleDialogTemplate](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/shell32/_anonymous_namespace_--TextScaleDialogTemplate.c)
+- [pseudocode | anonymous_namespace_::TextScaleDialogTemplate](https://github.com/nohuto/pseudocode/blob/main/11-25H2/shell32.dll/_anonymous_namespace_.TextScaleDialogTemplate.c)
 
 Applying changes via `Accessibility > Text size`:
 ```c

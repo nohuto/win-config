@@ -216,7 +216,7 @@ Note that the policy which is used to apply it locks the background, `Windows De
 
 `shell32` reencodes an image when you set it as desktop background (`TranscodeImage`), PNG stays a lossless PNG, every other format is saved as JPEG with the quality from `JPEGImportQuality` (this option has wallpapers in PNG format so this won't do anything for them).
 
-### [`TranscodeImage`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/shell32/-TranscodeImage@@YAJPEAUIShellItem@@_NPEAUIStream@@PEAI31PEAM@Z.c)
+### [`TranscodeImage`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/shell32.dll/TranscodeImage.c)
 
 ```c
 // TranscodeImage (shell32, 25H2)

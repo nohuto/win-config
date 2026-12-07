@@ -29,7 +29,7 @@ Removing all autologgers will cause issues, therefore it's not recommended to re
 
 ## PerfDiag Logger
 
-Kernel reads it ([`PerfDiagpIsTracingAllowed`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/PerfDiagpIsTracingAllowed.c)) before it starts the "PerfDiag Logger" at boot, secondary logon & shutdown (`BootPerfDiagLogger.etl`, `ShutdownPerfDiagLogger.etl`), `diagperf.dll` turns these into the `Diagnostics-Performance` events.
+Kernel reads it ([`PerfDiagpIsTracingAllowed`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/PerfDiagpIsTracingAllowed.c)) before it starts the "PerfDiag Logger" at boot, secondary logon & shutdown (`BootPerfDiagLogger.etl`, `ShutdownPerfDiagLogger.etl`), `diagperf.dll` turns these into the `Diagnostics-Performance` events.
 
 ```c
 // PerfDiagpIsTracingAllowed (23H2)

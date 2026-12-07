@@ -61,7 +61,7 @@ Note that `Dbgk` prefix = *Debugging Framework for user mode*.
   @values system/kernel-values EnableWerUserReporting
 ```
 
-Used in [`DbgkQueueUserExceptionReport`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/DbgkQueueUserExceptionReport.c):
+Used in [`DbgkQueueUserExceptionReport`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/DbgkQueueUserExceptionReport.c):
 
 ```c
 if ( !DbgkEnableWerUserReporting ) // 0 would block the part below (DbgkUserReportWorkRoutine etc)
@@ -69,8 +69,8 @@ if ( !DbgkEnableWerUserReporting ) // 0 would block the part below (DbgkUserRepo
 ```
 
 The queued work routine is basically a thing for initiating UM (user mode) WER reporting work, some direct callers that I found are:
-- [`SepLogLpacAccessFailure`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/SepLogLpacAccessFailure.c) calls it for LPAC access failures, after ETW tracing and its own `SeLpacEnableWatsonReporting`
-- [`MiForceCrashForInvalidAccess`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/MiForceCrashForInvalidAccess.c) can call it for invalid executable memory write handling
+- [`SepLogLpacAccessFailure`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/SepLogLpacAccessFailure.c) calls it for LPAC access failures, after ETW tracing and its own `SeLpacEnableWatsonReporting`
+- [`MiForceCrashForInvalidAccess`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/MiForceCrashForInvalidAccess.c) can call it for invalid executable memory write handling
 
 ### SeLpacEnableWatsonReporting
 
@@ -85,7 +85,7 @@ Note that this is dependent on `EnableWerUserReporting`, means if the value abov
   @values system/kernel-values SeLpacEnableWatsonReporting
 ```
 
-Used in [`SepLogLpacAccessFailure`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/SepLogLpacAccessFailure.c):
+Used in [`SepLogLpacAccessFailure`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/SepLogLpacAccessFailure.c):
 
 ```c
 EtwTraceLpacAccessFailure(v4); // always happenes
@@ -106,7 +106,7 @@ Related to [PCIe advanced error reporting](https://learn.microsoft.com/en-us/win
 ```
 Default is `0`, non zero would enable the behaviour? The value is missing by default.
 
-- [decompiled-pseudocode | PciGetSystemWideHackFlagsFromRegistry](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/pci/PciGetSystemWideHackFlagsFromRegistry.c)
+- [pseudocode | PciGetSystemWideHackFlagsFromRegistry](https://github.com/nohuto/pseudocode/blob/main/11-25H2/pci.sys/PciGetSystemWideHackFlagsFromRegistry.c)
 
 ```
 \Registry\Machine\SYSTEM\ControlSet001\Control\StorPort : TelemetryErrorDataEnabled
@@ -208,7 +208,7 @@ CRegSetting::Save((CRegSetting *)v20, v8, &v34, 4u, v14); // 1 or 2
 ```
 
 - `ReadRegistrySettings` in `crashdmp.sys`
-- [decompiled-pseudocode | SecureDump_PrepareForInit.c](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-25H2/ntoskrnl/SecureDump_PrepareForInit.c)
+- [pseudocode | SecureDump_PrepareForInit.c](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/SecureDump_PrepareForInit.c)
 
 ## [Windows Policies](https://noverse.dev/policies)
 

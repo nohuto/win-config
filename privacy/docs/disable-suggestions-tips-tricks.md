@@ -106,10 +106,10 @@ All in `HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager`:
 
 | Value | Meaning |
 | --- | --- |
-| `ContentDeliveryAllowed`, `RotatingLockScreenEnabled`, `RotatingLockScreenOverlayEnabled` | Lock screen Spotlight and its text overlay, read in [`GetLockScreenEnabled`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ContentDeliveryManager-Utilities/-GetLockScreenEnabled@LockScreenCreativeConfigHelpers@CreativeFramework@@YAJPEBGPEA_N1@Z.c) |
+| `ContentDeliveryAllowed`, `RotatingLockScreenEnabled`, `RotatingLockScreenOverlayEnabled` | Lock screen Spotlight and its text overlay, read in [`GetLockScreenEnabled`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ContentDeliveryManager.Utilities.dll/CreativeFramework.LockScreenCreativeConfigHelpers.GetLockScreenEnabled.c) |
 | `SoftLandingEnabled` | Windows tips, CDM app (`ContentDeliveryManager.Background.dll`) reads it in `WindowsTipSubscriptionActivationHelper::IsSoftLandingSettingsEnabled` before it enables the `WindowsTip` subscription, missing = on |
 | `SystemPaneSuggestionsEnabled` | Start suggestions, `StartSuggestionsSubscriptionActivationHelper::IsStartSuggestionSettingsEnabled` reads it before it enables the `StartSuggestions` subscription, missing = on |
-| `FeatureManagementEnabled` | `FeatureManagementPlacement::IsFeatureManagementEnabled` only reads it for accounts in a `.MICROSOFT.COM` domain ([`IsAnyMicrosoftDomainAccount`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ContentDeliveryManager-Utilities/-IsAnyMicrosoftDomainAccount@Policy@CreativeFramework@@YA_NXZ.c)) |
+| `FeatureManagementEnabled` | `FeatureManagementPlacement::IsFeatureManagementEnabled` only reads it for accounts in a `.MICROSOFT.COM` domain ([`IsAnyMicrosoftDomainAccount`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ContentDeliveryManager.Utilities.dll/CreativeFramework.Policy.IsAnyMicrosoftDomainAccount.c)) |
 | `PreInstalledAppsEnabled`, `PreInstalledAppsEverEnabled` | Preinstalled Start apps, `PreInstalledAppsHelpers::IsPreInstalledAppsEnabled` (`StartTileData.dll`) reads `PreInstalledAppsEnabled`, if that is 0 also `PreInstalledAppsEverEnabled`, and writes `PreInstalledAppsEverEnabled` itself |
 | `OemPreInstalledAppsEnabled` | - |
 

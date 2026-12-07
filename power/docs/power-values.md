@@ -327,7 +327,7 @@ The value is read as a bool, so all nonzero data are the same.
 
 If PPM QoS is disabled via `PpmPerfQosDisableGroupPolicy`, six of seven (excluding *High*) classes follow *High*.
 
-With `PopHeteroSystem` = 0 (no hybrid/favored cores) every class except *High* already has reason 6 (`PpmPerfQosDisableSmtScheduler`), so `PowerThrottlingOff` does nothing here ([`PpmPerfCalculateQosClassPolicies`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/PpmPerfCalculateQosClassPolicies.c#L172-L173)).
+With `PopHeteroSystem` = 0 (no hybrid/favored cores) every class except *High* already has reason 6 (`PpmPerfQosDisableSmtScheduler`), so `PowerThrottlingOff` does nothing here ([`PpmPerfCalculateQosClassPolicies`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/PpmPerfCalculateQosClassPolicies.c#L174-L176)).
 
 `MaxFrequency`, `MaxPerformance`, `MinPerformance`, `PerfAutonomousMode`, `PerfAutonomousWindow`, `PerfBoostMode`, `PerfEnergyPreference`, `PerfLatencyHint`, `LatencyHintEpp` (other ones are scheduling settings) are in `QosPolicies[class]`, built by `PpmPerfCalculateQosClassPolicies`. All of these aren't used whenever PPM QoS (of the class) is unsupported, means that they'll follow the settings of their parent class (which is *High* if all six are unsupported) for them, which are the current power plan settings (`PpmCurrentProfile`). They get parents differently than expected, heres how I understood it:
 
@@ -462,9 +462,9 @@ fffff806`1491ebf5  00                                               .
 
 This may not be correct yet, and is based on the amdppm driver.
 
-Each PPM performance domain gets an `AllowSchedulerDirectedPerfStates` value from its PP driver (amdppm/intelppm...), [`PpmRegisterPerfStates`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/PpmRegisterPerfStates.c) then sets `PpmPerfSchedulerDirectedPerfStatesSupported` to `1` only when every registered domain has a nonzero value.
+Each PPM performance domain gets an `AllowSchedulerDirectedPerfStates` value from its PP driver (amdppm/intelppm...), [`PpmRegisterPerfStates`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/PpmRegisterPerfStates.c) then sets `PpmPerfSchedulerDirectedPerfStatesSupported` to `1` only when every registered domain has a nonzero value.
 
-On AMDs `_CPC` for example, [`InitCpcStatesInternal`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/amdppm/InitCpcStatesInternal.c) uses these conditions:
+On AMDs `_CPC` for example, [`InitCpcStatesInternal`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/amdppm.sys/InitCpcStatesInternal.c) uses these conditions:
 
 ```c
 // InitCpcStatesInternal (23H2)
@@ -494,7 +494,7 @@ if ( (unsigned __int8)IsACountMCountSupported() )
 }
 ```
 
-[`InitDriver`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/amdppm/InitDriver.c) only gives the native CPPC handler when CPUID `Fn8000_0008_EBX[27]` is set (which is CPPC):
+[`InitDriver`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/amdppm.sys/InitDriver.c) only gives the native CPPC handler when CPUID `Fn8000_0008_EBX[27]` is set (which is CPPC):
 
 ```c
 // InitDriver (23H2)
@@ -554,7 +554,7 @@ lkd> db nt!PpmPerfAlwaysComputeQosEnabled L1
 fffff803`35d1eec8  01                                               . // AlwaysComputeQosHints = 1
 ```
 
-[PpmPerfAlwaysComputeQosEnabled](https://github.com/nohuto/globals/blob/main/11-23H2/ntoskrnl/PpmPerfAlwaysComputeQosEnabled.cpp) has a PE init default of `0` and doesn't get changed afterwards, so missing = `0`.
+[PpmPerfAlwaysComputeQosEnabled](https://github.com/nohuto/globals/blob/main/11-23H2/ntoskrnl.exe/PpmPerfAlwaysComputeQosEnabled.cpp) has a PE init default of `0` and doesn't get changed afterwards, so missing = `0`.
 
 #### PpmPerfCalculateQosClassPolicies
 
@@ -581,7 +581,7 @@ ffffbd04`acfb39d0  00000000 00000082 00000082 00000082 // class 0 = 00000000, al
 ffffbd04`acfb39e0  00000082 00000082 00000082
 ```
 
-[`PpmPerfUpdateDomainPolicy`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/PpmPerfUpdateDomainPolicy.c) goes through those domains and calls [`PpmPerfCalculateQosClassPolicies`](https://github.com/nohuto/decompiled-pseudocode/blob/main/11-23H2/ntoskrnl/PpmPerfCalculateQosClassPolicies.c) to get their seven `QosPolicies` & `QosDisableReasons` entries:
+[`PpmPerfUpdateDomainPolicy`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/PpmPerfUpdateDomainPolicy.c) goes through those domains and calls [`PpmPerfCalculateQosClassPolicies`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/PpmPerfCalculateQosClassPolicies.c) to get their seven `QosPolicies` & `QosDisableReasons` entries:
 
 ```c
 // PpmPerfCalculateQosClassPolicies (23H2)
