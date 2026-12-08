@@ -29,8 +29,8 @@ Uses [dwm-radius](https://github.com/nohuto/dwm-radius), inspired by [Win11Disab
  *     ?GetRadiusFromCornerStyle@CTopLevelWindow@@AEAAMXZ
  *     ?GetShadowStyle@CTopLevelWindow@@AEAA?AW4ShadowStyle@CWindowBorder@@XZ
  * Callees:
- *     ?HasThinRenderedBorder@CTopLevelWindow@@SA_NI@Z
  *     ?HasRenderedBorder@CTopLevelWindow@@SA_NI@Z
+ *     ?HasThinRenderedBorder@CTopLevelWindow@@SA_NI@Z
  *     ?ReportUsage@?$FeatureImpl@U__WilFeatureTraits_Feature_RAIL_ServerWindowRounding@@@details@wil@@QEAAX_NW4ReportingKind@3@_K@Z
  */
 
@@ -38,9 +38,13 @@ Uses [dwm-radius](https://github.com/nohuto/dwm-radius), inspired by [Win11Disab
   if ( !(_DWORD)result )
   {
     if ( CTopLevelWindow::HasThinRenderedBorder(*(_DWORD *)(a1 + 584)) )
+    {
       return 3LL; // small rounded
+    }
     else
-      return (unsigned int)CTopLevelWindow::HasRenderedBorder(v4) + 1; // 2 = rounded, 1 = angular
+    {
+      return (unsigned int)CTopLevelWindow::HasRenderedBorder(v6) + 1; // 2 = rounded, 1 = angular
+    }
   }
   return result;
 ```

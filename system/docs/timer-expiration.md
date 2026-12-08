@@ -21,7 +21,9 @@ Everything below is based on 23H2, when comparing it to 25H2, `SerializeTimerExp
 ```c
 // KeInitializeClock (23H2)
 if ( KiClockTimerPerCpu && KiSerializeTimerExpiration )
+{
   KiClockTimerPerCpuTickScheduling = 1;
+}
 ```
 
 ```c
@@ -168,12 +170,15 @@ if ( !*(_DWORD *)(a1 + 36) ) // CPU 0
   if ( KiSerializeTimerExpiration ) // nonzero
   {
     if ( KiSerializeTimerExpiration != 1 )
+    {
       KiSerializeTimerExpiration = 0; // any nonzero value except 1 = forced off
+    }
   }
   else
   {
     KiSerializeTimerExpiration = (unsigned __int8)off_140C01C70[0]() != 0; // auto default
   }
+  KiInitializeTimer2Data();
 }
 ```
 
@@ -184,7 +189,9 @@ The callback used for the auto default gets set in [`HalpSetPlatformFlags`](http
 
 off_140C01C70[0] = (__int64 (__fastcall *)())HalpAcpiAoacCapable; // default used above
 if ( (*(_DWORD *)(a1 + 112) & 0x200000) != 0 ) // 0x200000 = bit 21
+{
   HalpPlatformFlags |= 8u; // HAL flag set from FADT bit 21
+}
 ```
 
 [`HalpAcpiAoacCapable`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/HalpAcpiAoacCapable.c) returns `(HalpPlatformFlags & 8) != 0`, which is FADT flag bit 21:
@@ -202,9 +209,13 @@ Serialized expiration uses CPU 0 timer table (`KiProcessorBlock[0]`) instead of 
 // KiSelectActiveTimerTable (23H2)
 
 if ( !KiSerializeTimerExpiration )
-  return a1 + 15360; // current PRCB timer table
-if ( a2 && !*(_BYTE *)(a1 + 33) )
-  return 0LL; // serialized can reject non-clock-owner CPUs
+{
+  return (__int64)&a1->TimerTable; // current PRCB timer table
+}
+if ( a2 && !a1->ClockOwner )
+{
+  return 0LL; // serialized can reject non clock owner CPUs
+}
 return KiProcessorBlock[0] + 15360; // serialized table
 ```
 
@@ -310,8 +321,9 @@ lkd> dx ((nt!_KPRCB**)&nt!KiProcessorBlock)[1]->ClockOwner
 // KePrepareClockTimerForIdle (23H2)
 
 if ( !KiDynamicTickInitialized || (_BYTE)KiDynamicTickDisableReason ) // dynamic tick disabled or not initialized
+{
   goto LABEL_5;
-LOBYTE(v8.LowPart) = KiLastRequestedTimeIncrement;
+}
 if ( a3 <= (unsigned int)KiLastRequestedTimeIncrement ) // idle duration too short
 {
 LABEL_4:
@@ -320,12 +332,11 @@ LABEL_4:
 }
 if ( a3 > KiMaxDynamicTickDuration )
 {
-  ++dword_140C41B2C;
-  v9 = KiMaxDynamicTickDuration; // cap idle duration
+  ++dword_140C41C0C;
+  v8 = KiMaxDynamicTickDuration; // cap idle duration
 }
-v12 = _InterlockedExchange(&KiClockState, 3);
-LOBYTE(v8.LowPart) = PoAllProcessorsDeepIdle(); // only continue if all processors are deep idle
-if ( !LOBYTE(v8.LowPart) )
+v11 = _InterlockedExchange(&KiClockState, 3);
+if ( !PoAllProcessorsDeepIdle() ) // only continue if all processors are deep idle
 {
   v6 = 1;
   goto LABEL_5;
@@ -335,11 +346,11 @@ if ( !LOBYTE(v8.LowPart) )
 ```c
 // KePrepareClockTimerForIdle (23H2)
 
-((void (__fastcall *)(__int64, unsigned __int64, __int64 *))off_140C01CA0[0])(1LL, v16, &v25); // set clock timer for the next due time
-KiLogClockIncrementUpdate((_DWORD)CurrentPrcb, InterruptTimePrecise.LowPart, v16, v25, 1);
+((void (__fastcall *)(__int64, unsigned __int64, __int64 *))off_140C01CA0[0])(1LL, v14, &v22); // set clock timer for the next due time
+KiLogClockIncrementUpdate(CurrentPrcb, InterruptTimePrecise, v14, v22, 1);
 KiSetPendingTick(1); // set pending clock tick flag (dx ((nt!_KPRCB**)&nt!KiProcessorBlock)[0]->PendingTickFlags)
-KiClockTimerOneShotStartTime = InterruptTimePrecise.QuadPart;
-KiEventClockStateChange(1LL, v12, &v25, &v29);
+KiClockTimerOneShotStartTime = InterruptTimePrecise;
+KiEventClockStateChange(1, v11, &v22, (__int64 *)&v26);
 ```
 
 ```c
@@ -351,8 +362,8 @@ CurrentPrcb->ClockOwner = 0; // clear current PRCB ClockOwner
 ```c
 // KePrepareClockTimerForIdle (23H2)
 
-KiClockTimerNextTickTime = InterruptTimePrecise.QuadPart + v25; // global next tick due time
-CurrentPrcb->ClockTimerState.NextTickDueTime = InterruptTimePrecise.QuadPart + v25; // per PRCB next tick due time
+KiClockTimerNextTickTime = InterruptTimePrecise + v22; // global next tick due time
+CurrentPrcb->ClockTimerState.NextTickDueTime = InterruptTimePrecise + v22; // per PRCB next tick due time
 ```
 
 When the system leaves that idle state, [`KeResumeClockTimerFromIdle`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/KeResumeClockTimerFromIdle.c) resumes clock handling, if per CPU clock timers are supported (`KiClockTimerPerCpu`), this can make the selected CPU the clock owner:
@@ -361,7 +372,7 @@ When the system leaves that idle state, [`KeResumeClockTimerFromIdle`](https://g
 // KeResumeClockTimerFromIdle (23H2)
 
 if ( !KiClockTimerPerCpu
-  || (KeQuerySystemAllowedCpuSetAffinity(KiClockOwnerAllowedCpuSet, (__int64 *)&KiClockOwnerAllowedCpuSetVersion),
+  || (KeQuerySystemAllowedCpuSetAffinity(KiClockOwnerAllowedCpuSet, KiClockOwnerAllowedCpuSetVersion),
       FirstSetRightAffinity = *p_Number,
       !(unsigned int)KeCheckProcessorAffinityEx(KiClockOwnerAllowedCpuSet, *p_Number))
   && (FirstSetRightAffinity = KeFindFirstSetRightAffinityEx(&KiIntSteerMask), FirstSetRightAffinity == -1) ) // get fallback if current CPU isn't allowed and no steered CPU found
@@ -377,8 +388,10 @@ if ( *p_Number == FirstSetRightAffinity ) // current CPU is selected clock owner
     {
       CurrentPrcb->ClockOwner = 1; // use current PRCB as clock owner
       LODWORD(KiClockTimerOwner) = v17; // set KiClockTimerOwner to current CPU
-      if ( !(unsigned __int8)KiGetPendingTick() )
+      if ( !KiGetPendingTick() )
+      {
         off_140C01C90[0]();
+      }
     }
 ```
 
@@ -389,9 +402,9 @@ or move owner to another selected CPU:
 
 else
 {
-  ++qword_140C41B38;
+  ++qword_140C41C18;
   v18 = 2;
-  KiEventClockStateChange(2LL, 1LL, 0LL, 0LL);
+  KiEventClockStateChange(2, 1, 0LL, 0LL);
   LODWORD(KiClockTimerOwner) = FirstSetRightAffinity; // set KiClockTimerOwner to selected CPU
   KiSendClockInterruptToClockOwner();
 }
@@ -402,11 +415,13 @@ else
 ```c
 // KeInitializeClock (23H2)
 
-v18 = *(const char **)(a2 + 216);
-qword_140C41B48 = -1LL;
-qword_140C41B68 = -1LL;
-if ( v18 && strstr(v18, "DISABLEDYNAMICTICK") )
+v17 = *(const char **)(a2 + 216);
+qword_140C41C28 = -1LL;
+qword_140C41C48 = -1LL;
+if ( v17 && strstr(v17, "DISABLEDYNAMICTICK") )
+{
   KiDynamicTickDisableReason = 1;
+}
 ```
 
 `KeInitializeClock` has three reasons, any of them turns dynamic tick off and also sets `KiForceIdleDisabled`:
@@ -542,9 +557,13 @@ CurrentPrcb = KeGetCurrentPrcb();
 v1 = 0LL;
 InterruptTimePrecise = RtlGetInterruptTimePrecise(&PerformanceCounter);
 if ( KiClockTimerPerCpuTickScheduling )
+{
   NextTickDueTime = CurrentPrcb->ClockTimerState.NextTickDueTime; // per PRCB next tick due time
+}
 else
+{
   NextTickDueTime = KiClockTimerNextTickTime; // global next tick due time
+}
 ```
 
 ```c
@@ -559,7 +578,9 @@ if ( v4 )
   *a1 = KiLastRequestedTimeIncrement; // see above
   result = (unsigned __int8)*a3;
   if ( KiClockOwnerOneShotRequestState == 1 )
+  {
     result = 1LL;
+  }
   *a3 = result;
 }
 else
@@ -568,7 +589,9 @@ else
   result = CurrentPrcb->ClockTimerState.LastRequestedTimeIncrement;
   *a1 = result;
   if ( CurrentPrcb->ClockTimerState.OneShotState == KClockTimerOneShotArmed )
+  {
     *a3 = 1;
+  }
 }
 ```
 
@@ -592,15 +615,23 @@ Bit `0x8` (`DynamicTickSupported`) is from `TIMER_ONE_SHOT_CAPABLE`, without it 
 ```c
 // KeInitializeClock (23H2)
 
-((void (__fastcall *)(__int128 *))off_140C01C80[0])(&v23); // off_140C01C80 = HalpTimerGetClockConfiguration
-if ( (v23 & 4) != 0 ) // PerCpuTimer
+((void (__fastcall *)(__int128 *))off_140C01C80[0])(&v22); // off_140C01C80 = HalpTimerGetClockConfiguration
+if ( (v22 & 4) != 0 ) // PerCpuTimer
+{
   KiClockTimerPerCpu = 1; // platform supports per CPU clock timers
-if ( (v23 & 2) != 0 )
+}
+if ( (v22 & 2) != 0 )
+{
   KiClockTimerHighLatency = 1;
-if ( (v23 & 1) != 0 )
+}
+if ( (v22 & 1) != 0 )
+{
   KiClockTimerAlwaysOnPresent = 1;
-if ( !(_BYTE)KiDynamicTickDisableReason && (v23 & 8) == 0 ) // DynamicTickSupported
+}
+if ( !(_BYTE)KiDynamicTickDisableReason && (v22 & 8) == 0 ) // DynamicTickSupported
+{
   KiDynamicTickDisableReason = 2;
+}
 ```
 
 [`KeInitializeClock`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/KeInitializeClock.c) only checks `KiEnableClockTimerPerCpuTickScheduling` when `KiClockTimerPerCpu` is already true:
@@ -609,9 +640,13 @@ if ( !(_BYTE)KiDynamicTickDisableReason && (v23 & 8) == 0 ) // DynamicTickSuppor
 // KeInitializeClock (23H2)
 
 if ( KiClockTimerPerCpu && KiSerializeTimerExpiration )
+{
   KiClockTimerPerCpuTickScheduling = 1; // serialization enables per CPU clock tick scheduling
+}
 if ( KiEnableClockTimerPerCpuTickScheduling && KiClockTimerPerCpu )
+{
   KiClockTimerPerCpuTickScheduling = KiEnableClockTimerPerCpuTickScheduling == 1; // override
+}
 ```
 
 ## Structures

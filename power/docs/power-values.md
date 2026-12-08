@@ -240,14 +240,18 @@ Only changes something on CPUs with hybrid cores, on other CPUs every class exce
 ```c
 // PspSetProcessPpmPolicy (25H2)
 
-if ( (unsigned int)Feature_UserPresenceThrottling__private_IsEnabledDeviceUsageNoInline()
-  && a2 == 9
-  && PspDisableWindowInFocusUserIdleQos ) // DisableUserPresenceQos
+if ( !PspDisableWindowInFocusUserIdleQos && !PspDisableWindowInFocusUserIdleQosByPolicy ) // DisableUserPresenceQos
+{
+  v7 = 0;
+}
+if ( a2 == 9 && v7 )
 {
   a2 = 7;
 }
-return KeSetProcessPpmPolicy(a1, a2);
+KeSetProcessPpmPolicy(a1, a2);
 ```
+
+Current 25H2 also keeps policy 7 while `PspDisableWindowInFocusUserIdleQosByPolicy` is set, [`PsRefreshUserPresencePpmPolicies`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/PsRefreshUserPresencePpmPolicies.c) sets that flag whenever the system runs on AC power (called from `PpmPerfUpdateDomainPolicy` with the AC/DC state), on battery it depends on the QoS state of the processor performance domains.
 
 ```c
 // KiComputeThreadQos (25H2)
@@ -405,7 +409,9 @@ fffff806`62023538  00000006 00000004 00000003
 LABEL_13:
     v5 = 1; // enable processor performance QoS
     if ( !PpmPerfQosGroupPolicyDisable ) // PowerThrottlingOff = 0
+    {
       goto LABEL_15;
+    }
   }
   v5 = 0; // unsupported/PowerThrottlingOff is nonzero
 LABEL_15:
@@ -416,10 +422,9 @@ Afterwards, `v5` is passed as the second argument into `KeConfigureHeteroProcess
 ```c
 // PopInitializeHeteroProcessors (23H2)
 
-LOBYTE(v20) = v2;
-v22 = PopConfigureHeteroPolicies(v7, v20);
+v22 = PopConfigureHeteroPolicies(v7, v2, v20);
 if ( (v3 || v7 && v22 || PpmPerfQosSupportedAndAllowed != v5)
-  && (unsigned int)KeConfigureHeteroProcessors(v1, v5, &v32) )
+  && (unsigned int)KeConfigureHeteroProcessors((__int64)v1, v5, &v32) )
 {
   PsEnumProcesses((__int64 (__fastcall *)(__int64 *, __int64))PopUpdateSingleProcessHeteroPolicies, 0LL);
 }
@@ -476,7 +481,9 @@ if ( (*(_DWORD *)(v80 + 280) & 0x400000) != 0 && v83 && v136 && (v84 == 254 || v
 {
   *(_BYTE *)(v5 + 11) = 1; // v5 + 11 = _PROCESSOR_PERF_STATES.AllowSchedulerDirectedPerfStates
   if ( !_bittest64((const signed __int64 *)(v80 + 280), 0x22u) || (v97 = 0, v129[0]) )
+  {
     v97 = 1;
+  }
   *(_BYTE *)(v5 + 12) = v97;
   *(_DWORD *)(v5 + 48) = v146;
 }
@@ -485,12 +492,14 @@ if ( (*(_DWORD *)(v80 + 280) & 0x400000) != 0 && v83 && v136 && (v84 == 254 || v
 ```c
 // InitDriver (23H2)
 
-if ( (unsigned __int8)IsACountMCountSupported() )
+if ( IsACountMCountSupported() )
 {
   v7 = 0LL;
   GetCpuIdInfo(1u, &v7);
   if ( (v7 & 0xF00) == 0xF00 && (unsigned int)(unsigned __int8)((unsigned int)v7 >> 20) + 15 >= 0x17 )
+  {
     v4 |= 0x400000uLL;
+  }
 }
 ```
 
@@ -504,7 +513,9 @@ if ( (unsigned int)v7 >= 8 )
 {
   GetCpuIdInfo(0x80000008, &v8);
   if ( (DWORD1(v8) & 0x8000000) != 0 ) // 0x8000000 = bit 27
+  {
     *(_QWORD *)(a1 + 176) = GetCppcRequestMsrPerfControlHandler;
+  }
 }
 ```
 
@@ -587,9 +598,13 @@ ffffbd04`acfb39e0  00000082 00000082 00000082
 // PpmPerfCalculateQosClassPolicies (23H2)
 
 if ( PpmPerfQosGroupPolicyDisable )
+{
   v16 |= 0x100u; // bit 8
+}
 if ( !PpmPerfSchedulerDirectedPerfStatesSupported )
+{
   v16 |= 0x80u; // bit 7
+}
 ```
 
 ```c
@@ -694,9 +709,13 @@ Used in the `Disable D3 in Modern Standby` suboption, the value isn't in the pow
 // RaidInitializeAdapter (25H2)
 
 if ( StorageD3AllowedOnCurrentPlatform )
+{
   StorageD3InModernStandbyEnabled = 1;
-if ( (unsigned __int8)RaidQueryAcpiDsdStorageD3Property(*(PDEVICE_OBJECT *)(a1 + 8)) ) // _DSD StorageD3Enable
+}
+if ( RaidQueryAcpiDsdStorageD3Property(*(PDEVICE_OBJECT *)(a1 + 8), (_DWORD *)(a1 + 5712)) ) // _DSD StorageD3Enable
+{
   StorageD3InModernStandbyEnabled = *(_DWORD *)(a1 + 5712) != 0;
+}
 if ( StorageD3RegistryState == 1 ) // StorageD3InModernStandby = 1
 {
   StorageD3InModernStandbyEnabled = 1;
@@ -704,9 +723,13 @@ if ( StorageD3RegistryState == 1 ) // StorageD3InModernStandby = 1
 else
 {
   if ( !StorageD3RegistryState ) // StorageD3InModernStandby = 0
+  {
     StorageD3InModernStandbyEnabled = 0;
+  }
   if ( !StorageD3InModernStandbyEnabled )
+  {
     goto LABEL_72;
+  }
 }
 *(_BYTE *)(a1 + 112) |= 0x40u; // D3 enabled for adapter
 ```

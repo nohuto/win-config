@@ -622,12 +622,13 @@ With [GPU preemption](https://learn.microsoft.com/en-us/windows-hardware/drivers
 ```c
 // VidSchiReadGlobalConfiguration (23H2)
 
-v59 = 1; // default
-v112[23] = L"EnablePreemption";
-v112[24] = &v59;
+v60 = 1; // default
 
-*(_DWORD *)(a1 + 2536) = (v62 != 0 ? 0x400 : 0) | (v61 != 0 ? 0x100 : 0) | (v60 != 0 ? 0x10 : 0) | (v59 != 0) | (v58 != 0 ? 4 : 0) | (v57 != 0 ? 2 : 0) | *(_DWORD *)(a1 + 2536) & 0xFFFFFAE8;
-// v59 != 0 sets bit 0
+QueryTable[3].Name = L"EnablePreemption";
+QueryTable[3].EntryContext = &v60;
+
+*(_DWORD *)(a1 + 2536) = (v63 != 0 ? 0x400 : 0) | (v62 != 0 ? 0x100 : 0) | (v61 != 0 ? 0x10 : 0) | (v60 != 0) | (v59 != 0 ? 4 : 0) | (v58 != 0 ? 2 : 0) | *(_DWORD *)(a1 + 2536) & 0xFFFFFAE8;
+// v60 != 0 sets bit 0
 ```
 
 [`VidSchiCheckPreemptionPolicy`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/dxgmms2.sys/VidSchiCheckPreemptionPolicy.c) reads that bit when deciding whether the context should preempt the running one. If disabled, [`VidSchiSubmitPreemptionCommand`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/dxgmms2.sys/VidSchiSubmitPreemptionCommand.c) isn't called, means it can't interrupt the current work so other contexts have to wait.
@@ -662,11 +663,14 @@ brave.exe[7444]:
 // DXGADAPTER::ReadConfig (23H2)
 
 v61 = 0;
-v123 = L"DisableOverlays";
-v124 = &v61;
+
+v117 = L"DisableOverlays";
+v118 = &v61;
 
 if ( v61 )
+{
   *((_BYTE *)this + 2756) = 0;
+}
 ```
 
 ```c
@@ -708,10 +712,10 @@ ForegroundPriorityBoost=1
 ```c
 // VidSchiReadGlobalConfiguration (23H2)
 
-v112[156] = L"ForegroundPriorityBoost";
-v112[157] = &v62; // value data
+QueryTable[22].Name = L"ForegroundPriorityBoost";
+QueryTable[22].EntryContext = &v63; // value data
 
-*(_DWORD *)(a1 + 2536) = (v62 != 0 ? 0x400 : 0) | (v61 != 0 ? 0x100 : 0) | (v60 != 0 ? 0x10 : 0) | (v59 != 0) | (v58 != 0 ? 4 : 0) | (v57 != 0 ? 2 : 0) | *(_DWORD *)(a1 + 2536) & 0xFFFFFAE8;
+*(_DWORD *)(a1 + 2536) = (v63 != 0 ? 0x400 : 0) | (v62 != 0 ? 0x100 : 0) | (v61 != 0 ? 0x10 : 0) | (v60 != 0) | (v59 != 0 ? 4 : 0) | (v58 != 0 ? 2 : 0) | *(_DWORD *)(a1 + 2536) & 0xFFFFFAE8;
 ```
 
 ```c
@@ -719,7 +723,9 @@ v112[157] = &v62; // value data
 
 {
   if ( (*(_DWORD *)(v8 + 2536) & 0x400) != 0 && (a4 & 1) != 0 && *a5 < 0x10u )
+  {
     *a5 = 16;
+  }
   return 0LL;
 }
 ```

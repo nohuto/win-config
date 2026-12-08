@@ -41,7 +41,7 @@ Length = 24;
 ObjectAttributes.ObjectName = &DestinationString;
 ObjectAttributes.RootDirectory = 0LL;
 *(_OWORD *)&ObjectAttributes.SecurityDescriptor = 0LL;
-if ( ZwOpenKey(&KeyHandle, 0x20019u, &ObjectAttributes) >= 0
+if ( ZwOpenKey(&KeyHandle, KEY_READ, &ObjectAttributes) >= 0
   && ZwQueryValueKey(KeyHandle, &ValueName, KeyValuePartialInformation, KeyValueInformation, Length, &Length) >= 0
   && Length >= 0x10
   && v8 == 4 // REG_DWORD
@@ -54,10 +54,10 @@ if ( ZwOpenKey(&KeyHandle, 0x20019u, &ObjectAttributes) >= 0
 ```c
 // PerfDiagpStartPerfDiagLogger (23H2)
 
-if ( (unsigned int)PerfDiagpIsTracingAllowed() )
+if ( PerfDiagpIsTracingAllowed() )
 {
-  wcscpy(&xmmword_140C326EC, L"PerfDiag Logger");
-  started = EtwStartAutoLogger(&xmmword_140C326EC);
+  wcscpy(&xmmword_140C327CC, L"PerfDiag Logger");
+  started = EtwStartAutoLogger(&xmmword_140C327CC, v5, 0LL);
 }
 else
 {

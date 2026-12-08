@@ -67,10 +67,10 @@ The values are reread through [`ReadRawMouseThrottlingThresholds`](https://githu
 ```c
 // CMouseSensor::ReadRawMouseThrottlingThresholds (win32kbase, 23H2)
 
-lambda_39f407e4fe10312c322b3b59a6fe001c_::operator()((__int64 **)&v3, (__int64)this + 1360); // Enabled
-lambda_39f407e4fe10312c322b3b59a6fe001c_::operator()((__int64 **)&v3, (__int64)this + 1384); // Forced
-lambda_39f407e4fe10312c322b3b59a6fe001c_::operator()((__int64 **)&v3, (__int64)this + 1408); // Duration
-lambda_39f407e4fe10312c322b3b59a6fe001c_::operator()((__int64 **)&v3, (__int64)this + 1432); // Leeway
+lambda_39f407e4fe10312c322b3b59a6fe001c_::operator()(&v3, (__int64)this + 1360); // Enabled
+lambda_39f407e4fe10312c322b3b59a6fe001c_::operator()(&v3, (__int64)this + 1384); // Forced
+lambda_39f407e4fe10312c322b3b59a6fe001c_::operator()(&v3, (__int64)this + 1408); // Duration
+lambda_39f407e4fe10312c322b3b59a6fe001c_::operator()(&v3, (__int64)this + 1432); // Leeway
 
 *((_QWORD *)this + 183) = gliQpcFreq.QuadPart * (unsigned __int64)*((unsigned int *)this + 354) / 0x3E8; // Duration ms -> QPC ticks
 
@@ -99,15 +99,15 @@ if ( v7 >= *(_DWORD *)(a2 + 12) && v7 <= *(_DWORD *)(a2 + 16) )
 ```c
 // ThrottleRawMouseInputToBackgroundListener (win32kfull, 23H2)
 
-RawMouseThrottlingThresholds = GetRawMouseThrottlingThresholds(v18);
+RawMouseThrottlingThresholds = GetRawMouseThrottlingThresholds((__int64)v18);
 v15 = *(_OWORD *)(RawMouseThrottlingThresholds + 48); // Duration
 v16 = *(_OWORD *)(RawMouseThrottlingThresholds + 96); // unnamed timer + durationQpc
 v17 = *(_QWORD *)(RawMouseThrottlingThresholds + 112); // leewayQpc
 
 if ( !_mm_cvtsi128_si32(_mm_srli_si128(*(__m128i *)RawMouseThrottlingThresholds, 8)) // Enabled.Current == 0 -> no throttling
   || (*((_DWORD *)a1 + 25) & 0x800) != 0 && !(unsigned int)*(_OWORD *)(RawMouseThrottlingThresholds + 32) // 0x800 set && Forced.Current == 0 -> no throttling
-  || *(_WORD *)a3
-  || *((_DWORD *)a3 + 1)
+  || a3->usFlags
+  || a3->ulButtons
   || *((_DWORD *)a1 + 28) == 2 && !CanCoalesceRawInputPayload(a1, a2, a3) ) // already throttling
 {
   FlushThrottledRawMouseInput(a1, a5);
@@ -135,12 +135,14 @@ if ( !v11 )
 {
   *((_DWORD *)a1 + 28) = 1; // state = 1
   *((_QWORD *)a1 + 15) = a4
-                        + *((_QWORD *)&v16 + 1)
-                        + *((_QWORD *)&v16 + 1) * (unsigned __int64)((unsigned int)rand() % DWORD2(v15)) / DWORD2(v15); // now + durationQpc + randomized extra, DWORD2(v15) == Duration.Current
+                       + *((_QWORD *)&v16 + 1)
+                       + *((_QWORD *)&v16 + 1) * (unsigned __int64)((unsigned int)rand() % DWORD2(v15)) / DWORD2(v15); // now + durationQpc + randomized extra, DWORD2(v15) == Duration.Current
 
   v12 = *((_QWORD *)&v16 + 1) - v17 + a4; // now + durationQpc - leewayQpc
   if ( v12 <= a4 )
+  {
     v12 = a4; // clamp so threshold cannot be earlier than current event time
+  }
   *((_QWORD *)a1 + 16) = v12;
   return 0;
 }
@@ -156,7 +158,9 @@ if ( *((_DWORD *)a1 + 28) == 1 )
   if ( a4 < *((_QWORD *)a1 + 16) )
   {
     if ( a4 > *((_QWORD *)a1 + 15) )
-      MicrosoftTelemetryAssertTriggeredArgsKM((int)"IXPTelAssert", 0x20000, 401);
+    {
+      MicrosoftTelemetryAssertTriggeredArgsKM("IXPTelAssert", 0x20000, 401);
+    }
   }
   else
   {

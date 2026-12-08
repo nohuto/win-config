@@ -13,10 +13,11 @@ The MMCSS scheduler thread is set to priority `27`, as it must preempt Pro Audio
 ```c
 // CiSchedulerThreadFunction
 CurrentThread = KeGetCurrentThread();
+v4 = 1;
 CiThreadsMovedUp = 1;
 CiSchedulerThread = CurrentThread;
 CiSchedulerInLazyMode = 0;
-KeSetActualBasePriorityThread(CurrentThread, 27LL); // scheduler thread priority
+KeSetActualBasePriorityThread((__int64)CurrentThread, 27LL); // scheduler thread priority
 ```
 
 ![](https://github.com/nohuto/win-config/blob/main/system/images/mmcssprio.png?raw=true)
@@ -199,21 +200,21 @@ See [diff](https://noverse.dev/diff?kind=type&left=11-23H2&right=11-24H2&module=
 
 ```c
 // CiConfigInitialize
-v3 = CiConfigReadDWORD(KeyHandle, 0x1C00110A0LL, 10LL);
-LODWORD(WPP_MAIN_CB.Dpc.DpcData) = v3; // 1-70 & 0xFFFFFFFF stay unchanged
+v3 = CiConfigReadDWORD(KeyHandle, (UNICODE_STRING *)0x1C00100A0LL, 0xAu);
+CiNetworkThrottlingIndex = v3; // 1-70 & 0xFFFFFFFF stay unchanged
 v4 = v3;
 if ( v3 )
 {
   if ( (unsigned int)(v3 - 71) <= 0xFFFFFFB7 )
   {
     v4 = 70;
-    LODWORD(WPP_MAIN_CB.Dpc.DpcData) = 70; // 71-0xFFFFFFFE = 70
+    CiNetworkThrottlingIndex = 70; // 71-0xFFFFFFFE = 70
   }
 }
 else
 {
   v4 = 1;
-  LODWORD(WPP_MAIN_CB.Dpc.DpcData) = 1; // 0 = 1
+  CiNetworkThrottlingIndex = 1; // 0 = 1
 }
 ```
 
@@ -288,11 +289,19 @@ ffffcc00`eb341170  00000006 // processor 0 RST index 6 = 64 NBLs
 ```c
 // ndisMInitializeAdapter (ndis, 23H2)
 
-PerProcessorSlot = ndisAllocatePerProcessorSlot(0x527374u);
+PerProcessorSlot = ndisAllocatePerProcessorSlot(5403508);
+v8 = 0;
 a2->PeriodicReceivesNblCountIndex = PerProcessorSlot;
+if ( !PerProcessorSlot )
+{
+  goto LABEL_100;
+}
 v20 = ndisMaxNumberOfProcessors;
+v121 = 1;
 for ( i = 0; i < v20; *(_DWORD *)((char *)a2->PeriodicReceivesNblCountIndex + v22) = 6 )
+{
   v22 = i++ << 12;
+}
 ```
 
 [`ndisPeriodicReceivesLearning`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ndis.sys/ndisPeriodicReceivesLearning.c) can change the current processors RST index using for example the number of received NBLs, the RST values are stored in `ndis!ndisPeriodicReceivesNblCounts`:
@@ -405,21 +414,26 @@ During the boosted duration, scheduled MMCSS threads run at their task priority 
 
 ```c
 // CiConfigInitialize (23H2, shortened)
-DWORD = CiConfigReadDWORD(KeyHandle, 0x1C0011090LL, 100LL); // SystemResponsiveness, fallback = 100
+DWORD = CiConfigReadDWORD(KeyHandle, (UNICODE_STRING *)0x1C0010090LL, 0x64u); // SystemResponsiveness, fallback = 100
 if ( DWORD - 10 > 0x5A )
+{
   v2 = 20; // <10 or >100
+}
 else
+{
   v2 = 10 * (DWORD / 0xA); // round down to multiple of 10
+}
 CiSystemResponsiveness = v2;
 
 if ( CiSystemResponsiveness == 100 )
 {
-  v0 = -1073741696; // STATUS_SERVER_DISABLED
+  if ( (WPP_GLOBAL_Control->Flags[0] & 1) != 0 && WPP_GLOBAL_Control->Level >= 2u )
+  {
+    WPP_SF_(WPP_GLOBAL_Control->Logger, 0x13u, (__int64)&WPP_350503daac883abe7be9cf63f89038d9_Traceguids);
+  }
+  v0 = STATUS_SERVER_DISABLED;
 }
-else
-{
-// values and Tasks
-}
+else // values and Tasks
 ```
 
 ### audiodg.exe
@@ -431,13 +445,13 @@ If the value is larger than `50` it leaves MMCSS again and uses `THREAD_PRIORITY
 ```c
 // SetEngineThreadPriority (audiodg, 23H2)
 
-v4 = AvSetMmThreadCharacteristicsW(L"Audio", &v16);
+v4 = AvSetMmThreadCharacteristicsW(L"Audio", &v15);
 
 if ( !AvQuerySystemResponsiveness(v4, &SystemResponsivenessValue) )
 
 if ( SystemResponsivenessValue > 0x32 ) // > 50
 {
-  v9 = ResetEngineThreadPriority(&v18); // AvRevertMmThreadCharacteristics
+  v9 = ResetEngineThreadPriority(&v17); // AvRevertMmThreadCharacteristics
 
 CurrentThread = GetCurrentThread();
 v6 = SetThreadPriority(CurrentThread, 15); // THREAD_PRIORITY_TIME_CRITICAL
@@ -470,10 +484,13 @@ As the name says it's the MMCSS scheduler period where registered multimedia thr
 
 ```c
 // CiConfigInitialize
-v9 = CiConfigReadDWORD(KeyHandle, 0x1C00110E0LL, 100000LL); // SchedulerPeriod, fallback = 100000
-*(&WPP_MAIN_CB.ActiveThreadCount + 1) = v9;
+v9 = CiConfigReadDWORD(KeyHandle, (UNICODE_STRING *)0x1C00100E0LL, 0x186A0u); // SchedulerPeriod, fallback = 100000
+CiSchedulerPeriod = v9;
 if ( (unsigned int)(v9 - 50000) > 0xE7EF0 )
-  *(&WPP_MAIN_CB.ActiveThreadCount + 1) = 100000; // range 50000-1000000
+{
+  v9 = 100000;
+  CiSchedulerPeriod = 100000; // range 50000-1000000
+}
 ```
 
 Used by [`CiSchedulerInitialize`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiSchedulerInitialize.c), where `SystemResponsiveness` splits the period into two durations:
@@ -481,9 +498,8 @@ Used by [`CiSchedulerInitialize`](https://github.com/nohuto/pseudocode/blob/main
 ```c
 // CiSchedulerInitialize
 
-HIDWORD(WPP_MAIN_CB.SecurityDescriptor) = *(&WPP_MAIN_CB.ActiveThreadCount + 1) * CiSystemResponsiveness / 0x64; // exhausted = SchedulerPeriod * SystemResponsiveness / 100
-LODWORD(WPP_MAIN_CB.SecurityDescriptor) = *(&WPP_MAIN_CB.ActiveThreadCount + 1)
-                                        - *(&WPP_MAIN_CB.ActiveThreadCount + 1) * CiSystemResponsiveness / 0x64; // boosted = SchedulerPeriod - exhausted
+unk_1C00071D4 = CiSchedulerPeriod * CiSystemResponsiveness / 0x64u; // exhausted = SchedulerPeriod * SystemResponsiveness / 100
+CiSchedulerTimeIncrement = CiSchedulerPeriod - CiSchedulerPeriod * CiSystemResponsiveness / 0x64u; // boosted = SchedulerPeriod - exhausted
 ```
 
 With `SchedulerPeriod = 50000` & `SystemResponsiveness = 30`, this would mean:
@@ -541,7 +557,7 @@ Note that without that lazy mode the scheduler keeps switching between boosted/e
 
 ```c
 // CiConfigInitialize
-v5 = (unsigned __int8)CiConfigReadDWORD(KeyHandle, 0x1C0011080LL, 0LL) != 0;
+v5 = (unsigned __int8)CiConfigReadDWORD(KeyHandle, (UNICODE_STRING *)0x1C0010080LL, 0) != 0;
 CiSchedulerDisallowLazyMode = v5; // '!= 0' = DisallowLazyMode
 ```
 
@@ -598,10 +614,13 @@ This can be seen in `Scheduler_Sleep` (usually `IdleDetectionCycles - 1`, as `Id
 
 ```c
 // CiConfigInitialize
-v6 = CiConfigReadDWORD(KeyHandle, 0x1C00110B0LL, 2LL); // fallback = 2
+v6 = CiConfigReadDWORD(KeyHandle, (UNICODE_STRING *)0x1C00100B0LL, 2u); // fallback = 2
 CiSchedulerIdleDetectionCycles = v6;
 if ( (unsigned int)(v6 - 1) > 0x1E )
+{
+  v6 = 2;
   CiSchedulerIdleDetectionCycles = 2; // range 1-31
+}
 
 CiSchedulerIdleCycleBitMask = (1 << CiSchedulerIdleDetectionCycles) - 1;
 ```
@@ -615,12 +634,12 @@ Sleep duration used when MMCSS is in lazy mode. This is used for `IdleDetectionL
 ```c
 // CiConfigInitialize
 
-HIDWORD(WPP_MAIN_CB.Dpc.DpcData) = CiConfigReadDWORD(KeyHandle, 0x1C00110C0LL, 1000000LL); // LazyModeTimeout, fallback = 1000000
-DpcData_high = HIDWORD(WPP_MAIN_CB.Dpc.DpcData);
-if ( !HIDWORD(WPP_MAIN_CB.Dpc.DpcData) )
+CiSchedulerLazyModeTimeout = CiConfigReadDWORD(KeyHandle, (UNICODE_STRING *)0x1C00100C0LL, 0xF4240u); // LazyModeTimeout, fallback = 1000000
+v7 = CiSchedulerLazyModeTimeout;
+if ( !CiSchedulerLazyModeTimeout )
 {
-  DpcData_high = 1000000;
-  HIDWORD(WPP_MAIN_CB.Dpc.DpcData) = 1000000; // 0 replaced
+  v7 = 1000000;
+  CiSchedulerLazyModeTimeout = 1000000; // 0 replaced
 }
 ```
 
@@ -630,11 +649,11 @@ if ( !HIDWORD(WPP_MAIN_CB.Dpc.DpcData) )
 // CiSchedulerWait
 if ( CiSchedulerInLazyMode )
 {
-  DpcData_high = HIDWORD(WPP_MAIN_CB.Dpc.DpcData); // LazyModeTimeout
+  v3 = CiSchedulerLazyModeTimeout; // LazyModeTimeout
   v4 = 2;
 }
 
-CiSchedulerSleep(v4, DpcData_high, v2);
+CiSchedulerSleep(v4, v3, v2);
 ```
 
 ## SchedulerTimerResolution
@@ -652,22 +671,26 @@ While doing several captures I didn't see any request below `1 ms` so from my cu
 ```c
 // CiConfigInitialize
 
-WPP_MAIN_CB.ActiveThreadCount = CiConfigReadDWORD(KeyHandle, 0x1C00110D0LL, 10000LL); // SchedulerTimerResolution, fallback = 10000
-ActiveThreadCount = WPP_MAIN_CB.ActiveThreadCount;
-if ( WPP_MAIN_CB.ActiveThreadCount > 0x2710 ) // 0x2710 = 10000
+CiSchedulerTimerResolution = CiConfigReadDWORD(KeyHandle, (UNICODE_STRING *)0x1C00100D0LL, 0x2710u); // SchedulerTimerResolution, fallback = 10000
+v8 = CiSchedulerTimerResolution;
+if ( CiSchedulerTimerResolution > 0x2710u ) // 0x2710 = 10000
 {
-  ActiveThreadCount = 10000;
-  WPP_MAIN_CB.ActiveThreadCount = 10000; // upper clamp
+  v8 = 10000;
+  CiSchedulerTimerResolution = 10000; // upper clamp
 }
 ```
 
 ```c
 // CiSchedulerTaskIndexYield
-if ( a2 < WPP_MAIN_CB.ActiveThreadCount )
-  ActiveThreadCount = WPP_MAIN_CB.ActiveThreadCount;
+if ( a2 < CiSchedulerTimerResolution )
+{
+  v3 = CiSchedulerTimerResolution;
+}
 
-if ( a3 < WPP_MAIN_CB.ActiveThreadCount )
-  v4 = WPP_MAIN_CB.ActiveThreadCount;
+if ( a3 < CiSchedulerTimerResolution )
+{
+  v4 = CiSchedulerTimerResolution;
+}
 ```
 
 ## MaxThreadsPerProcess / MaxThreadsTotal
@@ -676,15 +699,21 @@ Limits how many MMCSS threads can exist, `MaxThreadsTotal` is checked against `C
 
 ```c
 // CiConfigInitialize
-v10 = CiConfigReadDWORD(KeyHandle, 0x1C00110F0LL, 32LL); // MaxThreadsPerProcess, fallback = 32
+v10 = CiConfigReadDWORD(KeyHandle, (UNICODE_STRING *)0x1C00100F0LL, 0x20u); // MaxThreadsPerProcess, fallback = 32
 CiMaxThreadsPerProcess = v10;
 if ( (unsigned int)(v10 - 8) > 0x78 )
+{
+  v10 = 32;
   CiMaxThreadsPerProcess = 32; // range 8-128
+}
 
-v11 = CiConfigReadDWORD(KeyHandle, 0x1C0011100LL, 256LL); // MaxThreadsTotal, fallback = 256
+v11 = CiConfigReadDWORD(KeyHandle, (UNICODE_STRING *)0x1C0010100LL, 0x100u); // MaxThreadsTotal, fallback = 256
 CiMaxThreadsTotal = v11;
 if ( (unsigned int)(v11 - 64) > 0xFFBF )
+{
+  v11 = 256;
   CiMaxThreadsTotal = 256; // range 64-65535
+}
 ```
 
 [`CiTryIncrementTotalThreadCount`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiTryIncrementTotalThreadCount.c) would return an error (`STATUS_TOO_MANY_THREADS`) whenever the count is at or above the maximum.
@@ -693,7 +722,7 @@ if ( (unsigned int)(v11 - 64) > 0xFFBF )
 // CiThreadCreate
 v9 = CiTryIncrementTotalThreadCount(&CiTotalThreads, CiMaxThreadsTotal);
 
-v9 = CiTryIncrementTotalThreadCount((volatile signed __int32 *)(v8 + 92), CiMaxThreadsPerProcess);
+v9 = CiTryIncrementTotalThreadCount((volatile signed __int32 *)v8 + 23, CiMaxThreadsPerProcess);
 ```
 
 You can use WinDbg to see the current total:

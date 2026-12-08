@@ -63,12 +63,16 @@ DWORDFromRegistryValue = WindowsInternal::TextInputSettings::SettingsManager::Ge
                            a3,
                            L"TabletTip\\1.7",
                            a1,
-                           &v8);
+                           (__int64)&v8);
 v6 = 0;
 if ( DWORDFromRegistryValue )
+{
   LOBYTE(v6) = v8 != 0;
+}
 else
+{
   v6 = 1; // missing = on
+}
 ```
 
 | Value | Meaning |

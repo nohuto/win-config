@@ -29,15 +29,15 @@ fffff806`7b04be7c  01 00 // HwSchOverrideBlockList, HwSchTreatExperimentalAsStab
 ```c
 // DpiInitializeGlobalState (23H2)
 
-v41 = L"HwSchMode";
-v42 = (int *)&v24;
+QueryTable.Name = L"HwSchMode";
+QueryTable.EntryContext = &v24;
 v26 = 1; // HwSchOverrideBlockList default
 v25 = 0; // HwSchTreatExperimentalAsStable default
-*(_QWORD *)&v48 = L"HwSchOverrideBlockList";
-*((_QWORD *)&v48 + 1) = &v26;
-v53 = L"HwSchTreatExperimentalAsStable";
-v54 = (unsigned int *)&v25;
-v6 = RtlQueryRegistryValuesEx(2LL, L"GraphicsDrivers", &v39, 0LL, 0LL);
+*(_QWORD *)&v42 = L"HwSchOverrideBlockList";
+*((_QWORD *)&v42 + 1) = &v26;
+v47 = L"HwSchTreatExperimentalAsStable";
+v48 = (unsigned int *)&v25;
+v6 = RtlQueryRegistryValuesEx(2u, L"GraphicsDrivers", &QueryTable, 0LL, 0LL);
 if ( v6 >= 0 && v24 < 3 ) // HwSchMode range 0-2
 {
   dword_1C01404B8 = v24;
@@ -50,7 +50,9 @@ LABEL_19:
   byte_1C01404BC = 0; // HwSchOverrideBlockList, no reader on Windows 11
   byte_1C01404BD = v25 != 0; // HwSchTreatExperimentalAsStable
   if ( !v26 ) // HwSchOverrideBlockList == 0
+  {
     goto LABEL_21;
+  }
 }
 byte_1C01404BC = 1; // query failed/HwSchOverrideBlockList nonzero (default)
 ```

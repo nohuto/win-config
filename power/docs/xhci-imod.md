@@ -82,27 +82,33 @@ An event below in the figures = Event TRB written to an Event Ring, for a mouse/
 ```c
 // Interrupter_InterruptEnable (23H2)
 
-v2 = (_DWORD *)(*(_QWORD *)(a1 + 24) + 4LL); // a1 + 24 = interrupter register set, + 4 = IMOD
-v3 = *(_QWORD *)(*(_QWORD *)(a1 + 8) + 88LL);
+v3 = (_DWORD *)(*(_QWORD *)(a1 + 24) + 4LL); // a1 + 24 = interrupter register set, + 4 = IMOD
+v4 = *(_QWORD *)(*(_QWORD *)(a1 + 8) + 88LL);
 *(_DWORD *)(a1 + 96) = *(_DWORD *)(a1 + 96) & 0xFFFFFFF9 | 4;
-if ( *(_BYTE *)(v3 + 137) )
+if ( *(_BYTE *)(v4 + 137) )
 {
-  *v2 = 200;
-  _InterlockedOr(v8, 0);
+  *v3 = 200;
+  _InterlockedOr(v9, 0);
 }
 else
 {
-  XilRegister_WriteUlong(v3, v2, 200); // IMOD = 0x000000C8, IMODI = 200 (50 us), IMODC = 0
+  XilRegister_WriteUlong(v4, v3, 200); // IMOD = 0x000000C8, IMODI = 200 (50 us), IMODC = 0
 }
-v4 = *(unsigned int **)(a1 + 24);
-if ( *(_BYTE *)(v3 + 137) )
-  Ulong = *v4;
+v5 = *(unsigned int **)(a1 + 24);
+if ( *(_BYTE *)(v4 + 137) )
+{
+  Ulong = *v5;
+}
 else
-  Ulong = XilRegister_ReadUlong(v3, v4); // IMAN
-v6 = *(_DWORD **)(a1 + 24);
+{
+  Ulong = XilRegister_ReadUlong(v4, v5); // IMAN
+}
+v7 = *(int **)(a1 + 24);
 result = Ulong | 2; // IMAN.IE = 1
-if ( !*(_BYTE *)(v3 + 137) )
-  return XilRegister_WriteUlong(v3, v6, result);
+if ( !*(_BYTE *)(v4 + 137) )
+{
+  return XilRegister_WriteUlong(v4, v7, result);
+}
 ```
 
 [`Interrupter_CreateInterrupter`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/USBXHCI.sys/Interrupter_CreateInterrupter.c) registers [`Interrupter_WdfEvtInterruptEnable`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/USBXHCI.sys/Interrupter_WdfEvtInterruptEnable.c) as the KMDF interrupt enable callback, KMDF calls it every time the controller enters D0, and USBXHCI also calls `Interrupter_InterruptEnable` after a controller reset.
@@ -115,8 +121,8 @@ if ( !*(_BYTE *)(v3 + 137) )
 // Interrupter_InterruptEnable (23H2)
 
  * Callers:
- *     Interrupter_WdfEvtInterruptEnable @ 0x1C0013980 (Interrupter_WdfEvtInterruptEnable.c)
- *     Interrupter_ControllerResetPostReset @ 0x1C003DCC4 (Interrupter_ControllerResetPostReset.c)
+ *     Interrupter_ControllerResetPostReset
+ *     Interrupter_WdfEvtInterruptEnable
 ```
 
 USBXHCI lets an idle controller go to D3 after 10sec, unless [`DisableHCS0Idle`](https://noverse.dev/docs/win-config/peripheral/usbflags-values/#registry-values) is set or the platform cant wake it from D1/deeper:
@@ -124,15 +130,14 @@ USBXHCI lets an idle controller go to D3 after 10sec, unless [`DisableHCS0Idle`]
 ```c
 // Controller_ConfigureS0IdleSettings (25H2)
 
-LOBYTE(v2) = Controller_IsRegKeySetToDisableS0Idle(a1); // DisableHCS0Idle, see below
-if ( !(_BYTE)v2 )
+if ( Controller_IsRegKeySetToDisableS0Idle((__int64)a1) ) // DisableHCS0Idle, see below
 
-v7 = ((__int64 (__fastcall *)(_QWORD, __int64, int *))v16[5])(v16[1], 1LL, &v17); // GetIdleWakeInfo, v17 = DEVICE_WAKE_DEPTH
+v5 = ((__int64 (__fastcall *)(_QWORD, __int64, int *))v14[5])(v14[1], 1LL, &v15); // GetIdleWakeInfo, v15 = DEVICE_WAKE_DEPTH
 
-if ( v17 > 1 ) // wake from D1/deeper
+if ( v15 > 1 ) // wake from D1/deeper
 {
-  *v9 = 0;
-  LOBYTE(v2) = Controller_UpdateIdleTimeout(a1, 10000LL); // idle timeout 10000 ms
+  *v6 = 0;
+  Controller_UpdateIdleTimeout((__int64)a1, 10000); // idle timeout 10000 ms
 ```
 
 ## Mouse/Keyboard Input
@@ -211,14 +216,18 @@ v6 = 0;
 v7 = ActiveProcessorCount;
 if ( (*(_QWORD *)(v5 + 736) & 0x1000LL) == 0 )
 {
-  v8 = (*(_DWORD *)(*(_QWORD *)(a1 + 8) + 1044LL) == 1) + 1;
+  v8 = (*(_DWORD *)(*(_QWORD *)(a1 + 8) + 1204LL) == 1) + 1;
   if ( a2 != v8 ) // a2 = message interrupt count
   {
     v6 = a2 - v8;
     if ( (unsigned int)(a2 - v8) > 0x10 )
+    {
       v6 = 16; // at most 16 secondary interrupters
+    }
     if ( v7 <= v6 )
+    {
       v6 = v7; // at most one per active processor
+    }
   }
 }
 ```

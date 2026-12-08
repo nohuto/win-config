@@ -23,14 +23,18 @@ The function first opens the active control set and then the `control` key, mean
 // CmpGetSystemControlValues (23H2)
 
 RtlInitUnicodeString(&DestinationString, L"current"); // active control set
-ControlSet = CmpFindControlSet((ULONG_PTR)&CmControlHive, v7, (int)&DestinationString, (_BYTE *)&v28 + 1);
+ControlSet = CmpFindControlSet((ULONG_PTR)&CmControlHive, v7, (__int64)&DestinationString, (_BYTE *)&v29 + 1);
 if ( ControlSet == -1 )
+{
   KeBugCheckEx(0x74u, 1uLL, 2uLL, (ULONG_PTR)&CmControlHive, (ULONG_PTR)&DestinationString);
+}
 
 RtlInitUnicodeString(&DestinationString, L"control"); // "base key" for CmControlVector
-SubKeyByName = CmpFindSubKeyByName((ULONG_PTR)&CmControlHive);
+SubKeyByName = CmpFindSubKeyByName((ULONG_PTR)&CmControlHive, v10, (__m128i *)&DestinationString);
 if ( SubKeyByName == -1 )
+{
   KeBugCheckEx(0x74u, 1uLL, 3uLL, v10, (ULONG_PTR)&DestinationString);
+}
 ```
 
 Table walk related snippets:
@@ -45,22 +49,28 @@ if ( a3 != 1 || *((_BYTE *)v3 + 40) ) // low byte of Flags
 v14 = CmpWalkPath((ULONG_PTR)&CmControlHive, SubKeyByName, *v3); // KeyPath
 
 RtlInitUnicodeString(&DestinationString, v3[1]); // ValueName
-ValueByName = CmpFindValueByName((int)&CmControlHive, v16, (int)&DestinationString);
+ValueByName = CmpFindValueByName((ULONG_PTR)&CmControlHive, v16, (__int64)&DestinationString);
 
 v21 = (unsigned int *)v3[3]; // Length
 v22 = 4;
 if ( v21 )
+{
   v22 = *v21;
+}
 
-if ( v13 && !(unsigned __int8)CmpGetBootValueData(0x80000000LL, v24, v3[2], v13) ) // Destination
+if ( v13 && !CmpGetBootValueData(0x80000000LL, v24, (char *)v3[2], v13) ) // Destination
 
 v26 = v3[4]; // Type
 if ( v26 )
+{
   *(_DWORD *)v26 = *(_DWORD *)(v24 + 12);
+}
 
 v18 = (unsigned int *)v3[3];
 if ( v18 )
+{
   *v18 = v13;
+}
 
 v3 += 6; // next entry
 ```
@@ -587,7 +597,6 @@ Everything listed below is based on personal findings, mistakes may exist.
 
 GetRegistryQwordValue(v13, v12, &qword_1C00124C8); // Capabilities var
 
-
 if ( qword_1C00124C8 )
 {
   DisplayPPMFlags(~qword_1C00124C8, 5u);
@@ -732,13 +741,19 @@ If `KeTimerCheckFlags & 1` isn't set, the function returns without checking time
 // KeCheckForTimer (23H2)
 
 if ( v16 > v15 && v16 < BugCheckParameter4 )
+{
   KeBugCheckEx(0xC7u, 0LL, v16, BugCheckParameter3, BugCheckParameter4); // timer object (parameter 1 = 0x0)
+}
 
 if ( v17 > v15 && v17 < BugCheckParameter4 )
+{
   KeBugCheckEx(0xC7u, 1uLL, v17, BugCheckParameter3, BugCheckParameter4); // DPC object (parameter 1 = 0x1)
+}
 
 if ( v18 >= BugCheckParameter3 && v18 < BugCheckParameter4 )
+{
   KeBugCheckEx(0xC7u, 2uLL, v18, BugCheckParameter3, BugCheckParameter4); // DPC routine (parameter 1 = 0x2)
+}
 ```
 
 The second argument to `KeBugCheckEx` = parameter 1 in the `0xC7` ([`TIMER_OR_DPC_INVALID`](https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc7--timer-or-dpc-invalid)) bugcheck.
@@ -774,7 +789,9 @@ Pool free checks (in [`ExpFreePoolChecks`](https://github.com/nohuto/pseudocode/
 // ExpFreePoolChecks (23H2)
 
 if ( (ExpPoolFlags & 1) != 0 )
-  KeCheckForTimer(BugCheckParameter3);
+{
+  KeCheckForTimer((ULONG_PTR)BugCheckParameter3, a3);
+}
 ```
 
 [`VfMiscKeInitializeTimerEx_Entry`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/VfMiscKeInitializeTimerEx_Entry.c) calls [`KeCheckForTimer`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/KeCheckForTimer.c) for the timer object range ([only until `11-23H2`](https://noverse.dev/diff?kind=pseudocode&left=11-23H2&right=11-25H2&module=ntoskrnl.exe&name=KeCheckForTimer.c&mode=side-by-side), builds above use [`ViMiscValidateSynchronizationObject`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/ViMiscValidateSynchronizationObject.c)).
@@ -783,13 +800,15 @@ if ( (ExpPoolFlags & 1) != 0 )
 // VfMiscKeInitializeTimerEx_Entry (23H2)
 
 if ( (VfRuleClasses & 0x400000) == 0 )
+{
   return KeCheckForTimer(*(_QWORD *)(a1 + 16), 64LL); // timer object 64 byte range check
+}
 ```
 
 ```c
 // VfMiscKeInitializeTimerEx_Entry (25H2)
 
-return ViMiscValidateSynchronizationObject(*(_QWORD *)(a1 + 16));
+return ViMiscValidateSynchronizationObject(a1[2], 0x40uLL, *a1);
 ```
 
 ### ResourceCheckFlags
@@ -816,9 +835,13 @@ Only bit `0` of the value is read which is why any even/odd value would work.
 // ExpFreePoolChecks (23H2)
 
 if ( (ExpPoolFlags & 1) != 0 )
-  KeCheckForTimer(BugCheckParameter3); // TimerCheckFlags (timer/DPC check)
+{
+  KeCheckForTimer((ULONG_PTR)BugCheckParameter3, a3); // TimerCheckFlags (timer/DPC check)
+}
 if ( (ExpPoolFlags & 4) != 0 )
+{
   ExpCheckForResource(BugCheckParameter3, a3); // ResourceCheckFlags (ERESOURCE check)
+}
 ```
 
 [`ExpCheckForResource`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/ExpCheckForResource.c) checks whether the freed range contains an `ERESOURCE` still linked in `ExpSystemResourcesList`, means `ExDeleteResourceLite` wasn't called before freeing its memory.
@@ -849,7 +872,6 @@ if ( ((MmVerifierData & 0x800) == 0
     }
     v5 = (__int64 *)*v5;
   }
-}
 ```
 
 ### ThreadDpcEnable
@@ -867,9 +889,13 @@ If disabled `KPRCB.ThreadDpcEnable` stays `0` (`KiExecuteDpc` sets it when threa
 // KiInsertQueueDpc (25H2)
 
 if ( *(_BYTE *)BugCheckParameter2 == 26 && *(_BYTE *)(v12 + 14520) ) // ThreadedDpcObject & KPRCB.ThreadDpcEnable
+{
   v13 = v12 + 14448; // DpcData[1], threaded
+}
 else
+{
   v13 = v12 + 14400; // DpcData[0], ordinary
+}
 ```
 
 ```c
@@ -929,11 +955,13 @@ if ( KeThreadDpcEnable )
 ```c
 // KeInitSystem (23H2)
 
-KiInitializeProcessor(*v13);
+KiInitializeProcessor(*v10);
 if ( KeThreadDpcEnable )
 {
-  if ( (int)KiStartDpcThread(v14) < 0 )
+  if ( (int)KiStartDpcThread(v11) < 0 )
+  {
     break;
+  }
 }
 ```
 
@@ -991,13 +1019,19 @@ Note that a throttled programs request can be skipped on W11 (`TimerResolutionIg
 
 v6 = 10000LL * (unsigned int)PsDfssDesiredTimerResolutionMs; // ms to 100ns
 if ( v6 > 0xFFFFFFFF || (unsigned int)v6 >= KeMaximumIncrement )
+{
   LODWORD(v6) = -1; // no request
+}
 if ( PsDfssActiveTimerResolution100ns != (_DWORD)v6 )
 {
   if ( PsDfssActiveTimerResolution100ns != -1 )
+  {
     ExSetTimerResolution(PsDfssActiveTimerResolution100ns, 0); // releases previous request
+  }
   if ( (_DWORD)v6 != -1 )
+  {
     ExSetTimerResolution(v6, 1u);
+  }
   PsDfssActiveTimerResolution100ns = v6;
 }
 ```
@@ -1090,7 +1124,7 @@ v8[0] = 9699474LL;
 *(_QWORD *)&ValueName.Length = 2097182LL;
 memset_0(&KiReservedCpuSets, 0, 0x100uLL); // clear KiReservedCpuSets
 
-result = ZwOpenKey(&KeyHandle, 1u, &ObjectAttributes);
+result = ZwOpenKey(&KeyHandle, KEY_QUERY_VALUE, &ObjectAttributes);
 if ( result >= 0 )
 {
   result = ZwQueryValueKey(
@@ -1106,9 +1140,13 @@ if ( result >= 0 )
     if ( result >= 0 )
     {
       if ( v2 >= 0x20 || (v0 = v2) != 0 )
+      {
         memmove(&KiReservedCpuSets, Src, 8LL * v0); // max 32 groups
+      }
       for ( i = 0; i < 2; ++i )
-        result = KeModifySystemAllowedCpuSets(0, 0, v3, i, Length); // recalc system allowed CPU sets
+      {
+        result = KeModifySystemAllowedCpuSets(0, 0LL, v3, i, Length); // recalc system allowed CPU sets
+      }
 ```
 
 [`KiModifySystemAllowedCpuSetsWithLock`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/KiModifySystemAllowedCpuSetsWithLock.c) then masks the reserved processors out of every group:
@@ -1116,11 +1154,15 @@ if ( result >= 0 )
 ```c
 // KiModifySystemAllowedCpuSetsWithLock (25H2)
 
-v21 = ~*(_QWORD *)&v18[(_QWORD)v5] & v9; // ~KiReservedCpuSets[group] & requested set
+v21 = ~*(_QWORD *)&v18[v5] & v9; // ~KiReservedCpuSets[group] & requested set
 if ( (unsigned __int16)v15 >= **(_WORD **)KiSystemCpuPartition )
+{
   v22 = 0LL;
+}
 else
+{
   v22 = *(_QWORD *)(*(_QWORD *)KiSystemCpuPartition + 8LL * (unsigned __int16)v15 + 8);
+}
 v9 = v22 & v21;
 KiSystemAllowedCpuSets[v16 + v6] = v9; // what threads without explicit CPU sets can use
 ```
@@ -1131,11 +1173,15 @@ KiSystemAllowedCpuSets[v16 + v6] = v9; // what threads without explicit CPU sets
 // KiValidateCpuSetMasks (25H2)
 
 if ( a2 > (unsigned __int16)KiMaximumGroups )
+{
   return 3221225903LL; // 0xC00000EF
+}
 for ( i = 0LL; (unsigned int)i < a2; i = (unsigned int)(i + 1) )
 {
-  if ( (~KeActiveProcessors.Bitmap[i] & *(_QWORD *)(a1 + 8 * i)) != 0 ) // bit from inactive proc
+  if ( (~*((_QWORD *)&KeActiveProcessors + i + 1) & *(_QWORD *)(a1 + 8 * i)) != 0LL ) // bit from inactive proc
+  {
     return 3221225903LL;
+  }
 }
 ```
 

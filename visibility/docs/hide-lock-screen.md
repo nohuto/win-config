@@ -5,16 +5,26 @@ Disables the lock screen, causing locking/starting to go straight to the sign-in
 ```c
 // IsLockScreenDisabled (winlogon.exe, 25H2)
 
-v12 = 0;
-if ( !CMachine::RegQueryDWORD(
-        v8,
-        L"Software\\Policies\\Microsoft\\Windows\\Personalization",
-        L"NoLockScreen",
-        0,
-        &v12)
-  && v12 )
+v10 = 0;
+if ( !(unsigned int)CMachine::RegQueryDWORD(
+                      v6,
+                      L"Software\\Policies\\Microsoft\\Windows\\Personalization",
+                      L"NoLockScreen",
+                      0,
+                      (BYTE *)&v10)
+  && v10 )
 {
-  return 1LL; // no lock screen
+  v8 = WPP_GLOBAL_Control;
+  if ( WPP_GLOBAL_Control == (WPP_TRACE_CONTROL_BLOCK *)&WPP_GLOBAL_Control
+    || (WPP_GLOBAL_Control->Flags[0] & 0x1000) == 0
+    || WPP_GLOBAL_Control->Level < 5u )
+  {
+    return 1LL; // no lock screen
+  }
+  v9 = 112;
+LABEL_16:
+  WPP_SF_(v8->Logger, v9, (__int64)&WPP_932ba2c18fdb30d97cb25d59969001c0_Traceguids);
+  return 1LL;
 }
 ```
 

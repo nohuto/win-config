@@ -229,10 +229,14 @@ if ( ((int (__fastcall *)(struct IWICBitmapDecoder *, __int128 *))v46->lpVtbl->G
 
 v27 = &GUID_ContainerFormatPng;
 if ( !v10 )
+{
   v27 = &GUID_ContainerFormatJpeg; // every other source is saved as JPEG
+}
 
 if ( v10 )
+{
   goto LABEL_127; // PNG skips quality setting
+}
 v29 = *(float *)&dword_1807647A4; // 0 until first read, then cached quality
 if ( *(float *)&dword_1807647A4 == 0.0 )
 {
@@ -245,7 +249,9 @@ if ( *(float *)&dword_1807647A4 == 0.0 )
   {
     v29 = fmaxf((float)(int)ppIDst, 60.0);
     if ( v29 > 100.0 )
+    {
       v29 = FLOAT_100_0;
+    }
   }
   dword_1807647A4 = LODWORD(v29);
 }

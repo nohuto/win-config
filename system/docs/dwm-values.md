@@ -59,10 +59,12 @@ Wether an app uses MPO it usually shows as `Hardware Composed: Independent Flip`
 // CGlobalCompositionSurfaceInfo::PresentRateSupportsOverlay (23H2)
 
 if ( !CCommonRegistryData::OverlayMinFPS )
+{
   return 1; // 0 = no minimum
+}
 v1 = *((_QWORD *)this + 4);
 v3 = 0;
-NtQueryCompositionSurfaceFrameRate(v1, &v3);
+NtQueryCompositionSurfaceFrameRate(v1, (__int64)&v3);
 return v3 >= CCommonRegistryData::OverlayMinFPS; // present rate >= OverlayMinFPS
 ```
 
@@ -73,30 +75,32 @@ Current 25H2 builds (dwmcore 10.0.26100.9711, [26H1](https://github.com/nohuto/p
 
 if ( *((_BYTE *)this + 331) )
 {
-  v4 = CCommonRegistryData::OverlayMinFPSToKeep;
+  v1 = CCommonRegistryData::OverlayMinFPSToKeep;
 }
 else
 {
-  v1 = *((_QWORD *)this + 39);
-  if ( v1 )
+  v4 = *((_QWORD *)this + 39);
+  if ( v4 )
   {
-    v2 = *((_QWORD *)g_pComposition + 42);
-    if ( v2 >= v1
-      && v2 - v1 <= g_qpcFrequency.QuadPart
+    v5 = *((_QWORD *)g_pComposition + 42);
+    if ( v5 >= v4
+      && v5 - v4 <= g_qpcFrequency.QuadPart
                   * (unsigned __int64)(unsigned int)CCommonRegistryData::OverlayDebounceTimeMs
                   / 0x3E8 )
     {
       return 0; // no plane
     }
   }
-  v4 = CCommonRegistryData::OverlayMinFPSToEnable;
+  v1 = CCommonRegistryData::OverlayMinFPSToEnable;
 }
-if ( !v4 )
+if ( !v1 )
+{
   return 1; // 0 = no minimum
-v5 = *((_QWORD *)this + 4);
+}
+v2 = *((_QWORD *)this + 4);
 v6 = 0;
-NtQueryCompositionSurfaceFrameRate(v5, &v6);
-return v6 >= v4;
+NtQueryCompositionSurfaceFrameRate(v2, (__int64)&v6);
+return v6 >= v1;
 ```
 
 ```c
@@ -388,17 +392,20 @@ It's used as a minimum time before cached blur outputs are marked dirty again (s
 ```c
 // CCommonRegistryData::InitializeDWMKeysFromRegistry (23H2)
 
-if ( (unsigned __int8)RegGetDwmDwordHelper(L"BackdropBlurCachingThrottleMs", &v11, 0LL) )
+if ( RegGetDwmDwordHelper((__int64)L"BackdropBlurCachingThrottleMs", (__int64)&v11, 0) )
 {
   v7 = v11;
   if ( v11 > 0x3E8 )
+  {
     v7 = 1000; // >1000 clamp to 1000
+  }
   v2 = g_qpcFrequency.QuadPart * v7;
 }
 else
 {
   v2 = 25 * g_qpcFrequency.QuadPart; // missing = 25ms
 }
+v11 = 0;
 CCommonRegistryData::m_backdropBlurCachingThrottleQPCTimeDelta = v2 / 1000;
 ```
 
@@ -488,7 +495,9 @@ The mentioned "*OverlayColor*" are overlay debug rectrangles from DWM, there are
 v4 = CCommonRegistryData::m_dwOverlayTestMode == 0;
 *(_OWORD *)&retstr->r = 0LL; // transparent
 if ( v4 )
+{
   return retstr; // OverlayTestMode = 0
+}
 
 if ( (*(unsigned __int8 (__fastcall **)(const struct IBitmapResource *))(*(_QWORD *)a4 + 56LL))(a4) )
 {
@@ -540,27 +549,27 @@ The related thread gets created by [`CConnection::StartCompositionThread`](https
 ```c
 // CPartitionVerticalBlankScheduler::WaitForWork (23H2)
 
-v4 = g_renderThreadTick;
+v5 = g_renderThreadTick;
 g_renderThreadTick = 0LL;
-if ( v4 )
+if ( v5 )
 {
   TickCount64 = GetTickCount64();
-  v6 = TickCount64 - v4;
-  if ( TickCount64 - v4 > (unsigned int)CCommonRegistryData::RenderThreadTimeoutMilliseconds // threshold check
+  v7 = TickCount64 - v5;
+  if ( TickCount64 - v5 > (unsigned int)CCommonRegistryData::RenderThreadTimeoutMilliseconds // threshold check
     && !IsDebuggerPresent()
     && !(unsigned int)IsKernelDebuggerPresent()
     && (unsigned int)dword_1803E3B40 > 5
-    && (unsigned __int8)tlgKeywordOn(&dword_1803E3B40, 0x400000000000LL) ) // provider/keyword
+    && tlgKeywordOn((__int64)&dword_1803E3B40, 0x400000000000LL) ) // provider/keyword
   {
-    v32 = v6;
+    v31 = v7;
     si128.m128i_i64[0] = 0x1000000LL;
     _tlgWriteTemplate<long (_tlgProvider_t const *,void const *,_GUID const *,_GUID const *,unsigned int,_EVENT_DATA_DESCRIPTOR *),&long _tlgWriteTransfer_EventWriteTransfer(_tlgProvider_t const *,void const *,_GUID const *,_GUID const *,unsigned int,_EVENT_DATA_DESCRIPTOR *),_GUID const *,_GUID const *>::Write<_tlgWrapperByVal<8>,_tlgWrapperByVal<4>>(
-      v26,
-      (unsigned int)&unk_18037F354, // TraceLogging metadata, starts with "SinceWatchdogTimerStarted"
       v27,
+      byte_18037F354, // TraceLogging metadata, starts with "SinceWatchdogTimerStarted"
+      v4,
       v28,
       (__int64)&si128,
-      (__int64)&v32);
+      (__int64)&v31);
   }
 }
 

@@ -11,34 +11,38 @@ Changing it to Segment Heap for a game won't impact FPS, rather read '[W10 Segme
 ```c
 // RtlpHpOptIntoSegmentHeap (25H2)
 
-if ( (RtlpLowFragHeapGlobalFlags & 8) != 0 ) // Enabled = 0 or FrontEndHeapDebugOptions bit 2
-  return 0LL;
-if ( (RtlpLowFragHeapGlobalFlags & 0x10) == 0 ) // Enabled nonzero or bit 3 skip checks below
+if ( NtCurrentTeb()->WowTebOffset <= 0 && (RtlpLowFragHeapGlobalFlags & 8) == 0 ) // Enabled = 0 or FrontEndHeapDebugOptions bit 2
+{
+  if ( (RtlpLowFragHeapGlobalFlags & 0x10) != 0 ) // Enabled nonzero or bit 3 skip checks below
+  {
+    *a2 = ((unsigned int)RtlpLowFragHeapGlobalFlags >> 5) & 1;
+    return 1LL;
+  }
 
-  v9[0] = L"svchost.exe";
-  v9[1] = L"runtimebroker.exe";
-  v9[2] = L"csrss.exe";
-  v9[3] = L"smss.exe";
-  v9[4] = L"services.exe";
-  v9[5] = L"lsass.exe";
-  v9[6] = L"wininit.exe";
-  v9[7] = L"msmpeng.exe";
-  v9[8] = L"nissrv.exe";
-  v9[9] = L"dwm.exe";
-  v9[10] = L"rdpinit.exe";
-  v9[11] = L"searchindexer.exe";
-  v9[12] = L"smartscreen.exe";
-  v9[13] = L"sihost.exe";
-  v9[14] = L"systemsettingsbroker.exe";
-  v9[15] = L"settingsynchost.exe";
-  v9[16] = L"securityhealthservice.exe";
-  v9[17] = L"audiodg.exe";
-  v9[18] = L"telemetryhost.exe";
-  v9[19] = L"rdpshell.exe";
-  v9[20] = L"winlogon.exe";
-  v9[21] = L"containersettingsworker.exe";
-  v9[22] = L"vmcomputeagent.exe";
-  v9[23] = L"rdpclip.exe";
+  v11[0] = L"svchost.exe";
+  v11[1] = L"runtimebroker.exe";
+  v11[2] = L"csrss.exe";
+  v11[3] = L"smss.exe";
+  v11[4] = L"services.exe";
+  v11[5] = L"lsass.exe";
+  v11[6] = L"wininit.exe";
+  v11[7] = L"msmpeng.exe";
+  v11[8] = L"nissrv.exe";
+  v11[9] = L"dwm.exe";
+  v11[10] = L"rdpinit.exe";
+  v11[11] = L"searchindexer.exe";
+  v11[12] = L"smartscreen.exe";
+  v11[13] = L"sihost.exe";
+  v11[14] = L"systemsettingsbroker.exe";
+  v11[15] = L"settingsynchost.exe";
+  v11[16] = L"securityhealthservice.exe";
+  v11[17] = L"audiodg.exe";
+  v11[18] = L"telemetryhost.exe";
+  v11[19] = L"rdpshell.exe";
+  v11[20] = L"winlogon.exe";
+  v11[21] = L"containersettingsworker.exe";
+  v11[22] = L"vmcomputeagent.exe";
+  v11[23] = L"rdpclip.exe";
 ```
 
 ## heapType GUI
@@ -111,14 +115,18 @@ Preferred reserve size for a new NT heap segment, the heap compares it with allo
 ```c
 // RtlpExtendHeap (ntdll, 23H2)
 
-v9 = a2 + 0x2000;
-v10 = a2 + 0x2000; // minimum reserve
+v8 = a2 + 0x2000;
+v9 = a2 + 0x2000; // minimum reserve
 if ( a2 + 0x2000 <= *(_QWORD *)(a1 + 160) )
-  v10 = *(_QWORD *)(a1 + 160); // use HeapSegmentReserve if it's larger
+{
+  v9 = *(_QWORD *)(a1 + 160); // use HeapSegmentReserve if it's larger
+}
 
-v11 = (v10 + 0xFFFF) & 0xFFFFFFFFFFFF0000uLL; // round up to 65536
-if ( v11 >= 0xFD0000 )
-  v11 = 16580608LL; // cap
+v10 = (v9 + 0xFFFF) & 0xFFFFFFFFFFFF0000uLL; // round up to 65536
+if ( v10 >= 0xFD0000 )
+{
+  v10 = 16580608LL; // cap
+}
 ```
 
 ### HeapSegmentCommit
@@ -132,14 +140,16 @@ if ( v11 >= 0xFD0000 )
 ```c
 // RtlpExtendHeap (ntdll, 23H2)
 
-v13 = a2 + 4096; // minimum commit
+v12 = a2 + 4096; // minimum commit
 *(_QWORD *)(a1 + 160) += RegionSize;
 if ( a2 + 4096 <= *(_QWORD *)(a1 + 168) )
-  v13 = *(_QWORD *)(a1 + 168); // use HeapSegmentCommit if it is larger
+{
+  v12 = *(_QWORD *)(a1 + 168); // use HeapSegmentCommit if it is larger
+}
 
-v26[0] = (v13 + 4095) & 0xFFFFFFFFFFFFF000uLL; // round up to 4096
-if ( !(unsigned int)RtlpHpHeapCheckCommitLimit(v26[0], v14, a1, a1 + 376)
-  || ZwAllocateVirtualMemory((HANDLE)0xFFFFFFFFFFFFFFFFLL, &BaseAddress, 0LL, v26, 0x1000u, Protect) < 0
+v24[0] = (v12 + 4095) & 0xFFFFFFFFFFFFF000uLL; // round up to 4096
+if ( !(unsigned int)RtlpHpHeapCheckCommitLimit(v24[0], v13, a1, (__int64 *)(a1 + 376))
+  || ZwAllocateVirtualMemory((HANDLE)0xFFFFFFFFFFFFFFFFLL, &BaseAddress, 0LL, v24, 0x1000u, PageProtection) < 0
 ```
 
 ### HeapDeCommitFreeBlockThreshold
@@ -152,16 +162,24 @@ if ( !(unsigned int)RtlpHpHeapCheckCommitLimit(v26[0], v14, a1, a1 + 376)
 // RtlCreateHeap (ntdll, 23H2)
 
 v19 = NtCurrentPeb();
-if ( !*((_QWORD *)&v80 + 1) ) // no RTL_HEAP_PARAMETERS value, use PEB copy of SM value
-  *((_QWORD *)&v80 + 1) = v19->HeapSegmentReserve;
-if ( !(_QWORD)v81 )
-  *(_QWORD *)&v81 = v19->HeapSegmentCommit;
-if ( !*((_QWORD *)&v81 + 1) )
-  *((_QWORD *)&v81 + 1) = v19->HeapDeCommitFreeBlockThreshold;
+if ( !*((_QWORD *)&v81 + 1) ) // no RTL_HEAP_PARAMETERS value, use PEB copy of SM value
+{
+  *((_QWORD *)&v81 + 1) = v19->HeapSegmentReserve;
+}
 if ( !(_QWORD)v82 )
-  *(_QWORD *)&v82 = v19->HeapDeCommitTotalFreeThreshold;
+{
+  *(_QWORD *)&v82 = v19->HeapSegmentCommit;
+}
+if ( !*((_QWORD *)&v82 + 1) )
+{
+  *((_QWORD *)&v82 + 1) = v19->HeapDeCommitFreeBlockThreshold;
+}
+if ( !(_QWORD)v83 )
+{
+  *(_QWORD *)&v83 = v19->HeapDeCommitTotalFreeThreshold;
+}
 
-*((_QWORD *)HeapHandle + 22) = *((_QWORD *)&v81 + 1) >> 4; // store in 16 byte steps
+*((_QWORD *)HeapHandle + 22) = *((_QWORD *)&v82 + 1) >> 4; // store in 16 byte steps
 ```
 
 ### HeapDeCommitTotalFreeThreshold
@@ -173,7 +191,7 @@ if ( !(_QWORD)v82 )
 ```c
 // RtlCreateHeap (ntdll, 23H2)
 
-*((_QWORD *)HeapHandle + 23) = (unsigned __int64)v82 >> 4; // store in 16 byte steps
+*((_QWORD *)HeapHandle + 23) = (unsigned __int64)v83 >> 4; // store in 16 byte steps
 ```
 
 ### Enabled
@@ -188,9 +206,13 @@ When setting that value to `0` it would "force" NT Heap, means it overrides per 
 if ( result >= 0 && v5 == 4 ) // v5 = DataLength
 {
   if ( v6 ) // v6 = data
+  {
     RtlpLowFragHeapGlobalFlags |= 0x10u; // nonzero = enable
+  }
   else
+  {
     RtlpLowFragHeapGlobalFlags |= 8u; // zero = disable
+  }
 }
 ```
 
@@ -206,9 +228,13 @@ Some requirements for Segment Heap (in [`RtlCreateHeap`](https://github.com/nohu
 else if ( (RtlpHpHeapFeatures & 1) != 0 && (v11 & 2) != 0 && !HeapBase ) // segment heap opted in, HEAP_GROWABLE, no HeapBase
 {
   if ( !v10 ) // no RTL_HEAP_PARAMETERS
+  {
     goto LABEL_120;
+  }
   if ( *(_QWORD *)(v10 + 8) || *(_QWORD *)(v10 + 16) || *(_QWORD *)(v10 + 48) || (v56 = 1, *(_QWORD *)(v10 + 72)) ) // SegmentReserve, SegmentCommit, VirtualMemoryThreshold, CommitRoutine
+  {
     v56 = 0;
+  }
 ```
 
 ```c
@@ -259,9 +285,9 @@ IFEO bitfield for one executable, bits `2`/`3` are the "meaningful" ones here wh
 ```c
 // LdrpInitializeExecutionOptions (23H2)
 
-RtlQueryApplicationKeyOption(v11, v9, (__int64)L"FrontEndHeapDebugOptions", 4LL, (__int64)&v48, 4, v34, 0LL);
+RtlQueryApplicationKeyOption(v11, v9, L"FrontEndHeapDebugOptions", 4, &v47, 4u, v33, 0LL);
 
-v10 = v48;
+v11 = v48;
 
 RtlSetLowFragHeapGlobalFlags(v10, *(_DWORD *)(*(_QWORD *)(a2 + 32) + 8LL));
 
@@ -346,14 +372,20 @@ Whenever set to nonzero (read in [`IsDesktopHeapLoggingOn`](https://github.com/n
 ```c
 // DesktopAlloc (win32kfull, 25H2)
 
-v7 = DesktopAllocInternal(a1, a2, a3, a4);
-if ( !v7 ) // allocation failed
+v6 = DesktopAllocInternal(a1, a2, a3, 1);
+if ( !v6 ) // allocation failed
 {
-  v9 = *(_DWORD **)(W32GetUserSessionState(v6, v5) + 19872);
-  if ( (*v9 & 0x100) != 0 ) // set by Win32UserInitialize when DesktopHeapLogging is nonzero
+  v8 = *(_DWORD **)(W32GetUserSessionState(v5, v4) + 21056);
+  if ( (*v8 & 0x100) != 0 ) // set by Win32UserInitialize when DesktopHeapLogging is nonzero
   {
-    _InterlockedAnd(*(volatile signed __int32 **)(W32GetUserSessionState(v9, v8) + 19872), 0xFFFFFEFF); // only once
-    UserLogError(2147483891LL); // 0x800000F3, event 243
+    _InterlockedAnd(*(volatile signed __int32 **)(W32GetUserSessionState(v8, v7) + 21056), 0xFFFFFEFF); // only once
+    if ( !(unsigned int)Feature_DesktopHeapAllocFailDetails__private_IsEnabledDeviceUsageNoInline()
+      || !LogDesktopHeapAllocFailure() )
+    {
+      UserLogError(2147483891LL); // 0x800000F3, event 243
+    }
   }
 }
 ```
+
+With `Feature_DesktopHeapAllocFailDetails` enabled, `DesktopAlloc` first calls `LogDesktopHeapAllocFailure`, which writes an I/O error log entry (`0x800002C0`, event 704) with the PID, TID, session ID, image name. Event 243 is only written when the feature is off or that call fails, 24H2 has the same check.

@@ -34,11 +34,11 @@ Select the amount of recent tabs from apps in the alt+tab menu.
 ```c
 // WindowTabHost::UpdateAltTabFilterSetting (twinui.pcshell, 25H2)
 
-  v8 = 0;
-  v9 = 4;
-  if ( (int)SHWindowsPolicyGetValue(&POLID_MultiTaskingAltTabFilter, &v8, &v9) >= 0 && v8 )
+  v11 = 0;
+  v12 = 4;
+  if ( (int)SHWindowsPolicyGetValue((__int64)&POLID_MultiTaskingAltTabFilter, (__int64)&v11, (__int64)&v12) >= 0 && v11 )
   {
-    v5 = --v8; // policy 1-4 = preference 0-3
+    v5 = --v11; // policy 1-4 = preference 0-3
   }
 ```
 

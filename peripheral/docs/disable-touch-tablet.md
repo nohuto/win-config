@@ -188,7 +188,7 @@ Read by `TabSvc.dll` only (`IsTouchDisabled`), with it TabSvc skips `GetSystemMe
 
 SystemMetrics = 0;
 v5 = 0;
-if ( !byte_18003DE1C ) // IsTouchDisabled() result
+if ( !byte_18003EE1C ) // IsTouchDisabled() result
 {
   SystemMetrics = GetSystemMetrics(94); // SM_DIGITIZER
   v5 = GetSystemMetrics(95); // SM_MAXIMUMTOUCHES

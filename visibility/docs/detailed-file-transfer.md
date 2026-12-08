@@ -11,14 +11,15 @@ When you copy, move, or delete a file or folder, a progress dialog appears. You 
 // COperationStatusService::_InitializeDisplayMode (shell32)
 
   v2 = 0;
-  v6 = 0;
   if ( (int)SHRegGetBOOLWithREGSAM(
               HKEY_CURRENT_USER,
               L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\OperationStatusManager",
               L"EnthusiastMode",
               0,
-              &v6) >= 0 )
-    v2 = v6 != 0; // missing = 0, fewer details
+              &v7) >= 0 )
+  {
+    v2 = v7 != 0; // missing = 0, fewer details
+  }
 ```
 
 ### EnthusiastMode Disabled

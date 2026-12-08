@@ -155,11 +155,15 @@ NDIS reads the profile & processor keywords itself when the adapter starts ([`nd
 v4 = NdisRssProfileNumaStatic;
 *((_DWORD *)&ConfigObject.Header + 1) = 0;
 if ( ndisHeterogeneousCpuSystem )
+{
   v4 = NdisRssProfileBalanced; // default 6 on P/E core CPUs
+}
 
 NdisReadConfiguration(&Status, &ParameterValue, v6, &MaxRssProcStr, NdisParameterInteger); // *MaxRssProcessors
 if ( !Status )
+{
   a1->MaxNumRssProcessors = ParameterValue->ParameterData.IntegerData;
+}
 NdisReadConfiguration(&Status, &ParameterValue, v6, &RssProfileStr, NdisParameterInteger); // *RSSProfile
 if ( !Status )
 {
@@ -167,7 +171,9 @@ if ( !Status )
   if ( IntegerData )
   {
     if ( IntegerData < 7 )
+    {
       v4 = ParameterValue->ParameterData.IntegerData;
+    }
   }
 }
 if ( v4 == NdisRssProfileBalanced ) // base/max processor keywords arent read
@@ -201,5 +207,7 @@ KeGetProcessorNumberFromIndex(ndisRssBaseCpu, &ProcNumber);
 // ndisReadRssKeywords (25H2)
 
 if ( (int)ndisCompareProcNum(ProcNumber, v5) > 0 )
+{
   v5 = ProcNumber; // base is never below RssBaseCpu
+}
 ```

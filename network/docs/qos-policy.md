@@ -51,13 +51,15 @@ Without `Do not use NLA` under `HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\QoS
 ```c
 // EQoSpProcessOnePolicy (23H2)
 
-  v18 = HIDWORD(v35[23]) | 1; // domain profile
+  v18 = HIDWORD(Context[23]) | 1; // domain profile
 
-    if ( !BYTE3(v35[4]) ) // Version 1.0
+    if ( !BYTE3(Context[4]) ) // Version 1.0
     {
       v19 = &EQoSpV100SchemaTable;
       if ( !EQoSPolicyUseNLA ) // "Do not use NLA" = "1"
-        HIDWORD(v35[23]) = v18 | 6; // adds private & public profiles
+      {
+        HIDWORD(Context[23]) = v18 | 6; // adds private & public profiles
+      }
 ```
 
 ## Live Capture

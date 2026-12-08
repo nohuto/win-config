@@ -29,20 +29,20 @@ It works via [`DeviceStart`](https://github.com/nohuto/pseudocode/blob/main/11-2
 `IoOpenDeviceRegistryKey(DeviceObject, 2)` opens the driver specific software key (`2` = `PLUGPLAY_REGKEY_DRIVER`), [`RegistryGetIdleInfo`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/USBAUDIO.sys/RegistryGetIdleInfo.c) then opens the `PowerSettings` subkey. [`{4d36e96c-e325-11ce-bfc1-08002be10318}`](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/system-defined-device-setup-classes-available-to-vendors) is the `Media` device setup class GUID, [`USBAUDIO.sys` is under that `Media` setup class for USB audio devices](https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/supported-usb-classes).
 
 ```c
-//   (25H2)
+// RegistryGetIdleInfo (25H2)
 
-if ( IoOpenDeviceRegistryKey(DeviceObject, 2u, 0x20019u, &DeviceRegKey) >= 0 ) // 2 = PLUGPLAY_REGKEY_DRIVER
+if ( IoOpenDeviceRegistryKey(a1, 2u, 0x20019u, &DeviceRegKey) >= 0 ) // 2 = PLUGPLAY_REGKEY_DRIVER
 {
-  *(&ObjectAttributes.Length + 1) = 0;
   *(&ObjectAttributes.Attributes + 1) = 0;
+  *(&ObjectAttributes.Length + 1) = 0;
   DestinationString = 0LL;
   RtlInitUnicodeString(&DestinationString, L"PowerSettings");
   ObjectAttributes.RootDirectory = DeviceRegKey;
   ObjectAttributes.Length = 48;
   ObjectAttributes.ObjectName = &DestinationString;
-  ObjectAttributes.Attributes = 576;
+  ObjectAttributes.Attributes = OBJ_CASE_INSENSITIVE|OBJ_KERNEL_HANDLE;
   *(_OWORD *)&ObjectAttributes.SecurityDescriptor = 0LL;
-  if ( ZwOpenKey(&KeyHandle, 0x20019u, &ObjectAttributes) >= 0 ) // fails without subkey
+  if ( ZwOpenKey(&KeyHandle, KEY_READ, &ObjectAttributes) >= 0 ) // fails without subkey
 ```
 
 `PowerSettings` lines of the INFs (`C:\Windows\INF`):
@@ -114,25 +114,6 @@ RtlInitUnicodeString(&v17, L"CSPerformanceIdleTime");
 RtlInitUnicodeString(&v18, L"IdlePowerState");
 ```
 
-25H2 adds the `CS*` values behind the `Servicing_UACPerfIdle` feature, with that on, `RegistryGetIdleInfo` reads all five values like 24H2 (`PerformanceIdleTime` 0 when missing).
-
-```c
-// RegistryGetIdleInfo (25H2)
-
-IsEnabledDeviceUsageNoInline = Feature_Servicing_UACPerfIdle__private_IsEnabledDeviceUsageNoInline();
-*a2 = 30; // ConservationIdleTime
-*a6 = 4; // PowerDeviceD3
-if ( IsEnabledDeviceUsageNoInline )
-{
-  *a3 = 30; // CSConservationIdleTime
-  *a4 = 0; // PerformanceIdleTime
-  *a5 = 30; // CSPerformanceIdleTime
-
-else
-{
-  *a4 = 30; // PerformanceIdleTime, CS* values aren't read
-```
-
 `GUID_LOW_POWER_EPOCH` is a power setting GUID. `PowerSettingCallback` stores whether its 4 byte value is nonzero at `+1080` (`Context + 270` in `DeviceStart`) and registers idle detection again, with the both `CS*` ones when its nonzero and the other two otherwise.
 
 ```c
@@ -140,18 +121,18 @@ else
 
 if ( *((_DWORD *)Context + 270) ) // LOW_POWER_EPOCH stored by PowerSettingCallback
 {
-  v11 = *((_DWORD *)Context + 139); // CSPerformanceIdleTime
-  v12 = *((_DWORD *)Context + 137); // CSConservationIdleTime
+  v12 = *((_DWORD *)Context + 139); // CSPerformanceIdleTime
+  v13 = *((_DWORD *)Context + 137); // CSConservationIdleTime
 }
 else
 {
-  v11 = *((_DWORD *)Context + 138); // PerformanceIdleTime
-  v12 = *((_DWORD *)Context + 136); // ConservationIdleTime
+  v12 = *((_DWORD *)Context + 138); // PerformanceIdleTime
+  v13 = *((_DWORD *)Context + 136); // ConservationIdleTime
 }
 *((_QWORD *)Context + 66) = PoRegisterDeviceForIdleDetection(
                               a1->PhysicalDeviceObject,
+                              v13,
                               v12,
-                              v11,
                               (DEVICE_POWER_STATE)*((_DWORD *)Context + 135));
 
 if ( PoRegisterPowerSettingCallback( // https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-poregisterpowersettingcallback
@@ -170,13 +151,13 @@ if ( *SettingGuid == *(_OWORD *)&GUID_LOW_POWER_EPOCH )
   if ( Context )
   {
     v8 = *((_QWORD *)Context + 2);
-    if ( (_DWORD)ValueLength == 4 )
+    if ( ValueLength == 4 )
     {
       if ( Value )
       {
         KeWaitForSingleObject((PVOID)(v8 + 1016), Executive, 0, 0, 0LL);
-        v11 = *v6;
-        *(_DWORD *)(v8 + 1080) = *v6 != 0; // LOW_POWER_EPOCH
+        v11 = *Value;
+        *(_DWORD *)(v8 + 1080) = *Value != 0; // LOW_POWER_EPOCH
         if ( !*(_DWORD *)(v8 + 716) )
         {
           if ( v11 )

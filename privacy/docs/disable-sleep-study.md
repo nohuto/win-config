@@ -90,5 +90,7 @@ The per device `SleepstudyState = 0` (USB devices) does nothing, if `WdfGlobalSl
 // FxPkgPnp::SleepStudyEvaluateParticipation (25H2)
 
 if ( !this->m_PowerPolicyMachine.m_Owner || FxLibraryGlobals.SleepStudyDisabled == 1 ) // WdfGlobalSleepStudyDisabled
+{
   goto LABEL_20;
+}
 ```

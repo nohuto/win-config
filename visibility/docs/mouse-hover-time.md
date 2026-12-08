@@ -69,12 +69,16 @@ delay=400ms source=arg tries=50/50 avg=401.97ms
 // CMenuToolbarBase::_SetTimer (shell32, 25H2)
 
 if ( SystemParametersInfoW(0x6Au, 0, &g_lMenuPopupTimeout, 0) ) // 0x6A = SPI_GETMENUSHOWDELAY
+{
   goto LABEL_5;
+}
 v4 = g_lMenuPopupTimeout;
 if ( g_lMenuPopupTimeout != -1 )
+{
   goto LABEL_6;
+}
 g_lMenuPopupTimeout = 4 * GetDoubleClickTime() / 5; // fallback (depends on DoubleClickSpeed)
-if ( (int)SHRegGetStringEx(HKEY_CURRENT_USER, L"Control Panel\\Desktop", L"MenuShowDelay", 2, pszSrc, 6u) < 0 ) // 2 = REG_SZ
+if ( SHRegGetStringEx(HKEY_CURRENT_USER, L"Control Panel\\Desktop", L"MenuShowDelay", 2u, pszSrc, 6u) < 0 ) // 2 = REG_SZ
 {
 LABEL_5:
   v4 = g_lMenuPopupTimeout;
@@ -92,7 +96,9 @@ It first uses [`SystemParametersInfoW(SPI_GETMENUSHOWDELAY)`](https://learn.micr
 // CMenuToolbarBase::_SetTimer (shell32, 25H2)
 
 if ( (_DWORD)v2 == 32771 )
+{
   goto LABEL_19;
+}
 if ( (_DWORD)v2 != 32776 )
 {
   if ( (_DWORD)v2 != 32777 )
@@ -110,17 +116,25 @@ if ( (_DWORD)v2 != 32776 )
 LABEL_19:
   v4 *= 2;
   if ( v4 < 2000 )
+  {
     v4 = 2000;
+  }
   return SetTimer(this[2], v2, v4, 0LL); // v4 = uElapse
 }
 if ( ((_BYTE)this[15] & 1) == 0 )
+{
   return 1LL;
+}
 v5 = *((_QWORD *)this[5] + 34);
 if ( !v5 || (*(_BYTE *)(v5 + 72) & 1) != 0 || ((_BYTE)this[15] & 0x20) != 0 )
+{
   return 1LL;
+}
 v4 *= 5;
 if ( v4 < 2000 )
+{
   v4 = 2000;
+}
 return SetTimer(this[2], v2, v4, 0LL); // v4 = uElapse
 ```
 

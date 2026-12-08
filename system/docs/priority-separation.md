@@ -34,14 +34,22 @@ Means that stopped timer no longer sends the clock interrupt used to call [`KiUp
 CurrentPrcb->ClockTimerState.ClockTimerEntries[1].TypeFlags |= 3u; // KClockTimerKTimerExpirationPseudoHr
 ```
 
-Depending on the state of the feature, [`KiSetClockTimerKTimerDeadlines`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/KiSetClockTimerKTimerDeadlines.c) programs `KClockTimerKTimerExpirationPseudoHr`:
+Depending on the state of the feature, [`KiSetClockTimerKTimerDeadlines`](https://github.com/nohuto/pseudocode/blob/main/11-24H2/ntoskrnl.exe/KiSetClockTimerKTimerDeadlines.c) programs `KClockTimerKTimerExpirationPseudoHr`:
 
 ```c
-// KiSetClockTimerKTimerDeadlines (25H2)
+// KiSetClockTimerKTimerDeadlines (24H2)
 
-v7 = (unsigned int)Feature_Servicing_Kernel_ClockTickIdleEstimateFix__private_IsEnabledNoReportingNoInline() == 0;
-result = KiSetClockTimer(a1, a2, v4, KeMinimumIncrement, 1, v7, 0);
+IsEnabledNoReportingNoInline = Feature_Servicing_Kernel_ClockTickIdleEstimateFix__private_IsEnabledNoReportingNoInline();
+v10 = IsEnabledNoReportingNoInline == 0; // 1 = feature disabled
+
+TypeFlags = a1->ClockTimerState.ClockTimerEntries[1].TypeFlags;
+a1->ClockTimerState.ClockTimerEntries[1].DueTime = v11;
+result = TypeFlags & 0xFD;
+a1->ClockTimerState.ClockTimerEntries[1].TolerableDelay = v8;
+a1->ClockTimerState.ClockTimerEntries[1].TypeFlags = result | (2 * v10) | 1; // low bits 1 (waking) when enabled, 3 (non waking) when disabled
 ```
+
+Note that current 25H2 & 26H1 builds no longer check the feature and always program it as waking.
 
 ```c
 lkd> dd nt!Feature_Servicing_Kernel_ClockTickIdleEstimateFix__private_featureState L1
@@ -87,8 +95,10 @@ This is just to prove that when disabling per CPU clock tick scheduling, the iss
 ```c
 // KeInitializeClock (23H2)
 
-if ( v18 && strstr(v18, "DISABLEDYNAMICTICK") )
+if ( v17 && strstr(v17, "DISABLEDYNAMICTICK") )
+{
   KiDynamicTickDisableReason = 1;
+}
 ```
 
 ```c
@@ -103,10 +113,12 @@ fffff806`6d71d300  01                                               .
 ```c
 // KiSetQuantumTargetThread (23H2)
 
-v15 = v8 + KiCyclesPerClockQuantum * (unsigned int)*(unsigned __int8 *)(a1 + 651);
+v14 = CycleTime + KiCyclesPerClockQuantum * (unsigned int)a1->SchedulerApc.SpareByte1; // KTHREAD.QuantumReset (0x28B, union with SchedulerApc)
 if ( (result & 0x20) != 0 )
-  _interlockedbittestandreset((volatile signed __int32 *)(a1 + 120), 5u);
-*(_QWORD *)(a1 + 32) = v15;
+{
+  _interlockedbittestandreset((volatile signed __int32 *)&a1->116 + 1, 5u); // KTHREAD.ThreadFlags, bit 5 = QuantumDonation
+}
+a1->QuantumTarget = v14;
 ```
 
 XREFs (in 23/25H2) show that only [`KeClockInterruptNotify`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/KeClockInterruptNotify.c) & [`KiUpdateTime`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/KiUpdateTime.c) call `KiUpdateRunTime`, which programs `KClockTimerQuantumEnd` (`ClockTimerEntries[3]`), checks the current threads accumulated cycles and requests a dispatch interrupt when the target is reached:
@@ -115,15 +127,17 @@ XREFs (in 23/25H2) show that only [`KeClockInterruptNotify`](https://github.com/
 // KiUpdateRunTime (25H2)
 
 CurrentPrcb->ClockTimerState.ClockTimerEntries[3].TypeFlags |= 3u; // KClockTimerQuantumEnd, low bits now 3
-CurrentPrcb->ClockTimerState.ClockTimerEntries[3].DueTime = v28;
-CurrentPrcb->ClockTimerState.ClockTimerEntries[3].TolerableDelay = v26;
+CurrentPrcb->ClockTimerState.ClockTimerEntries[3].TolerableDelay = v24;
+CurrentPrcb->ClockTimerState.ClockTimerEntries[3].DueTime = v26;
 
-result = (LARGE_INTEGER)CurrentThread->CycleTime;
-if ( result.QuadPart >= CurrentThread->QuantumTarget )
-  goto LABEL_16;
+result = *(_QWORD *)(CurrentThread + 72); // KTHREAD.CycleTime
+if ( result >= *(_QWORD *)(CurrentThread + 32) ) // KTHREAD.QuantumTarget
+{
+  goto LABEL_14;
+}
 
 // other checks & the non expired return excluded
-LABEL_16:
+LABEL_14:
 CurrentPrcb->QuantumEnd = 1;
 ```
 
@@ -165,14 +179,18 @@ while ( (v8->TypeFlags & 3) != 1 )
     v10 = KiClockTimerOwner;
     if ( (v9->PendingTickFlags & 1) != 0 )
     {
-      ((void (__fastcall *)($7B5CACFB46652731FD5E219DB549FF78 *))off_140C01C98[0])(v8);
+      ((void (__fastcall *)($71B6BAE86D9A50F1649A514D1863FAED *))off_140C01C98[0])(v8);
       v9->PendingTickFlags &= ~1u;
       v9->ClockTimerState.ClockActive = 0;
     }
     if ( v9->Number == v10 )
-      ++dword_140C41B28;
+    {
+      ++dword_140C41C08;
+    }
     if ( v9->ClockOwner )
+    {
       v9->ClockOwner = 0;
+    }
 
     NextTickDueTime = -1LL;
     goto LABEL_20;
@@ -186,11 +204,13 @@ As shown above `KClockTimerQuantumEnd` has low bits `3`, so the function skips i
 // KeResumeClockTimerFromIdle (25H2)
 
 if ( (_BYTE)KiDynamicTickDisableReason )
+{
   return (char)v3;
+}
 
 // not reached with disabledynamictick
 KiSetClockTimer(
-  (__int64)CurrentPrcb,
+  CurrentPrcb,
   InterruptTimePrecise,
   -(__int64)(unsigned int)KeQuantumEndTimerIncrement,
   KeMinimumIncrement,
@@ -208,28 +228,28 @@ KiSetClockTimer(
 ```c
 // KiDispatchInterrupt (25H2)
 
-result = CurrentPrcb->QuantumEnd;
-if ( result )
+if ( *(_BYTE *)(CurrentPrcb + 14521) ) // KPRCB.QuantumEnd
 {
-  CurrentPrcb->QuantumEnd = 0;
-  return KiQuantumEnd();
+  *(_BYTE *)(CurrentPrcb + 14521) = 0;
+  KiQuantumEnd((__int64)v6, a2, (__int64)SchedulerAssist);
 }
-else if ( CurrentPrcb->NextThread )
+else if ( *(_QWORD *)(CurrentPrcb + 16) // KPRCB.NextThread
+       && ((*(_BYTE *)(v5 + 2) & 4) == 0 || !KiDeferGroupSchedulingPreemption(v5, CurrentPrcb)) )
 {
 ```
 
 ```c
 // KiDispatchInterrupt (25H2)
 
-*(_BYTE *)(CurrentThread + 643) = 31; // NextThread branch
-KiQueueReadyThread(CurrentPrcb);
+*(_BYTE *)(v5 + 643) = 31; // NextThread branch
+KiQueueReadyThread((struct _KPRCB *)CurrentPrcb, (__int64 *)&v16, v5);
 ```
 
 ```c
 // KiQuantumEnd (25H2)
 
-*(_BYTE *)(v4 + 643) = 30;
-KiQueueReadyThread(v102);
+*(_BYTE *)(v86 + 643) = 30;
+KiQueueReadyThread(v90, (__int64 *)&v114, v86);
 ```
 
 ## PsChangeQuantumTable
@@ -284,7 +304,9 @@ The priority applies to dynamic priorities below the RT (real time) range and is
 
 v3 = a2 & 3; // bits 1:0
 if ( v3 >= 2 )
+{
   v3 = 2;
+}
 PsPrioritySeparation = v3; // range 0-2
 ```
 
@@ -318,7 +340,9 @@ The mentioned index above is used for the quantum table, BG (background) process
 
 v2 = *(_QWORD *)(a1 + 1296);
 if ( !v2 || !PspUseJobSchedulingClasses )
+{
   return *((_BYTE *)&PspForegroundQuantum + (PsPrioritySeparation & (unsigned int)-(a2 != 0))); // a2 == 0 uses index 0
+}
 ```
 
 The ms were calculated while `KeMaximumIncrement` (maximum time between clock interrupts) = `2625a`/`15.625 ms` (`~5.208 ms` per QU on 23H2, `~0.868 ms` per 24H2 `ShortThreadQuantum` QU), see '[Cycles per QU](https://noverse.dev/docs/win-config/system/priority-separation/#cycles-per-qu)'.
@@ -414,7 +438,9 @@ HKLM\SYSTEM\CurrentControlSet\Control\ProductOptions : ProductType
 
 v10 = PsPrioritySeparation + *(_BYTE *)(a1 + 563); // PsPrioritySeparation + BasePriority
 if ( v10 >= 16 )
+{
   v10 = 15;
+}
 ```
 
 The same separation is included in the priority when [`KiDeferredReadySingleThread`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/KiDeferredReadySingleThread.c) readies a FG thread after a wait:
@@ -423,7 +449,7 @@ The same separation is included in the priority when [`KiDeferredReadySingleThre
 // KiDeferredReadySingleThread (23H2)
 
 LABEL_64:
-v35 += (char)PsPrioritySeparation; // add PsPrioritySeparation to the priority
+v34 += (char)PsPrioritySeparation; // add PsPrioritySeparation to the priority
 ```
 
 #### ForceForegroundBoostDecay
@@ -697,7 +723,9 @@ if ( (a2 & 0xC) == 0 )
 {
 LABEL_17:
   if ( !MmIsThisAnNtAsSystem() )
+  {
     goto LABEL_7; // client default (variable)
+  }
 LABEL_22:
   KiVariableQuantumEnabled = 0;
   v2 = (int *)PspFixedQuantums;
@@ -706,7 +734,9 @@ LABEL_22:
 if ( v6 != 4 )
 {
   if ( v6 == 8 )
+  {
     goto LABEL_22; // 10 = fixed
+  }
   goto LABEL_17; // 11 = default
 }
 LABEL_7:
@@ -734,20 +764,24 @@ if ( !v9 )
 {
 LABEL_8:
   if ( !MmIsThisAnNtAsSystem() ) // FALSE on client, TRUE on server
+  {
     goto LABEL_9;
+  }
   goto LABEL_22;
 }
 if ( v9 != 16 )
 {
   if ( v9 == 32 )
+  {
     goto LABEL_9; // 10 = first three (short)
+  }
   goto LABEL_8;
 }
 LABEL_22:
 v8 += 3; // 01 = last three (long)
 LABEL_9:
 PspForegroundQuantum = *(_WORD *)v8;
-result = v8[2]; // copy selected three entries
+v10 = v8[2]; // copy selected three entries
 ```
 
 Whenever using `00`/`11`, you can display the state of [`MmIsThisAnNtAsSystem`](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntddk/nf-ntddk-mmisthisanntassystem) (which is a bool as shown below) via:
@@ -787,10 +821,10 @@ Without the 24H2 `ShortThreadQuantum` function, one QU is one third of the maxim
 ```c
 // KeInitSystem (23H2)
 
-v17 = *(unsigned int *)(KiProcessorBlock[0] + 68); // processor frequency (MHz)
-v18 = v17 * (unsigned __int64)KeMaximumIncrement / 0xA; // cycles per maximum clock interval
-KiShortExecutionCycles = v18 / 0xF0;
-KiCyclesPerClockQuantum = v18 / 3; // processor cycles shown as a QU
+v14 = *(unsigned int *)(KiProcessorBlock[0] + 68); // processor frequency (MHz)
+v15 = v14 * (unsigned __int64)KeMaximumIncrement / 0xA; // cycles per maximum clock interval
+KiShortExecutionCycles = v15 / 0xF0;
+KiCyclesPerClockQuantum = v15 / 3; // processor cycles shown as a QU
 ```
 
 #### PspVariableQuantums/PspFixedQuantums
@@ -945,7 +979,9 @@ KiVelocityFlags |= 0x40000u;
 // KiInitializeVelocity (26H1)
 
 if ( (unsigned int)Feature_ShortThreadQuantum__private_IsEnabledDeviceUsageNoInline() )
+{
   KiVelocityFlags |= 0x40000u;
+}
 ```
 
 ```c
@@ -958,14 +994,14 @@ With that flag, [`KeInitSystem`](https://github.com/nohuto/pseudocode/blob/main/
 ```c
 // KeInitSystem (24H2)
 
-v15 = v14 / 3; // v14 = cycles per maximum clock interval
-KiCyclesPerClockQuantum = v14 / 3;
-KiDirectQuantumTarget = v14 / 3;
-KiLockQuantumTarget = 3 * (v14 / 3);
+v14 = v13 / 3; // v13 = cycles per maximum clock interval
+KiCyclesPerClockQuantum = v13 / 3;
+KiDirectQuantumTarget = v13 / 3;
+KiLockQuantumTarget = 3 * (v13 / 3);
 if ( (KiVelocityFlags & 0x40000) != 0 )
 {
-  KiCyclesPerClockQuantum = (unsigned int)v15 / 6; // clock interval / 18
-  KiLockQuantumTarget = 2 * ((unsigned int)v15 / 6);
+  KiCyclesPerClockQuantum = (unsigned int)v14 / 6; // clock interval / 18
+  KiLockQuantumTarget = 2 * ((unsigned int)v14 / 6);
 }
 ```
 
@@ -974,11 +1010,13 @@ It also causes [`KeInitializeClock`](https://github.com/nohuto/pseudocode/blob/m
 ```c
 // KeInitializeClock (24H2)
 
-v4 = KeMaximumIncrement;
+v3 = KeMaximumIncrement;
 if ( (KiVelocityFlags & 0x40000) != 0 )
-  v4 = 17400; // 1.740 ms
+{
+  v3 = 17400; // 1.740 ms
+}
 KiTimeUpdateTryAcquireTickLock = 1;
-KeQuantumEndTimerIncrement = v4;
+KeQuantumEndTimerIncrement = v3;
 ```
 
 Clock interrupts call [`KiUpdateRunTime`](https://github.com/nohuto/pseudocode/blob/main/11-24H2/ntoskrnl.exe/KiUpdateRunTime.c), which checks the running threads quantum. 23H2 uses the normal clock interval (`KeMaximumIncrement`, up to `15.625 ms`) for the quantum end, 24H2+ uses `KeQuantumEndTimerIncrement` (`1.740 ms`), so with per CPU clock tick scheduling a busy processor gets a quantum check every ~`1.74 ms`.
@@ -1020,29 +1058,41 @@ See '[Duration Captures, 6/18 QU, 25H2](https://noverse.dev/docs/win-config/syst
 ```c
 // KiQueryQuantumReset (24H2)
 
-v1 = *(unsigned __int8 *)(a1 + 651); // stored QuantumReset
+SpareByte1 = a1->SchedulerApc.SpareByte1; // stored KTHREAD.QuantumReset (0x28B, union with SchedulerApc)
 if ( (KiVelocityFlags & 0x40000) != 0 && KiVariableQuantumEnabled )
 {
-  v2 = *(unsigned __int8 *)(a1 + 516); // BamQosLevel
-  if ( !v2 )
+  BamQosLevel = a1->BamQosLevel;
+  if ( !BamQosLevel )
+  {
     return 36; // High
-  v3 = v2 - 1;
+  }
+  v3 = BamQosLevel - 1;
   if ( !v3 )
+  {
     return 18; // Medium
+  }
   v4 = v3 - 1;
   if ( !v4 )
+  {
     return 2; // Low
+  }
   v5 = v4 - 1;
   if ( !v5 )
+  {
     return 36; // Multimedia
+  }
   v6 = v5 - 1;
   if ( !v6 )
+  {
     return 36; // Deadline
+  }
   v8 = v6 - 1;
   if ( !v8 || (unsigned int)(v8 - 1) <= 1 )
+  {
     return 2; // Eco/Utility/Dynamic
+  }
 }
-return v1; // use stored QuantumReset for 8+
+return SpareByte1; // use stored QuantumReset for 8+
 ```
 
 ```powershell

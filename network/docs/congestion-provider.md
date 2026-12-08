@@ -125,9 +125,13 @@ __int64 __fastcall bbr_set_pacing_rate(unsigned int *a1, unsigned int a2, int a3
   v3 = a1;
   v4 = (980000 * ((a3 * a2 * (unsigned __int64)a1[42]) >> 8)) >> 24; // a1[42] = MSS, v4 = bytes/s (64 bit)
   if ( v4 <= 1 )
+  {
     LODWORD(v4) = 1;
+  }
   if ( (a1[62] & 0x4000000) == 0 && a1[180] )
+  {
     bbr_init_pacing_rate_from_rtt(a1); // first rate from cwnd / RTT
+  }
   if ( (v3[63] & 0x400000) != 0 || (result = (unsigned int)(274877907 * v4), (unsigned int)v4 / 0x3E8 > v3[128]) )
   {
     result = (unsigned int)(274877907 * v4);
@@ -145,33 +149,35 @@ With a `65495` byte MSS and loopback RTTs ~50 µs, BBR2s rates are way above tha
   v12 = *(unsigned int *)(a1 + 512); // pacing rate, bytes per ms
   if ( *(int *)(a1 + 116) >= 0 )
   {
-    v17 = 16 * v12;
-    LOBYTE(v14) = v17;
-    v15 = v17;
+    LODWORD(v13) = 16 * v12;
+    v14 = 16 * v12;
   }
   else
   {
-    v13 = v12 * (unsigned int)(MicrosecondCount - *(_DWORD *)(a1 + 516)); // rate * µs since last send
-    MicrosecondCount = *(_DWORD *)(a1 + 816);
-    v14 = v13 / 0x3E8;
-    v15 = v14;
-    if ( (MicrosecondCount & 0x20) == 0 )
+    v13 = v12 * (unsigned __int64)(unsigned int)(MicrosecondCount - *(_DWORD *)(a1 + 516)) / 0x3E8; // rate * µs since last send
+    v14 = v13;
+    if ( (*(_DWORD *)(a1 + 816) & 0x20) == 0 )
     {
-      v16 = 5000;
+      v15 = 5000;
       if ( *(_DWORD *)(a1 + 168) < 0x1388u ) // MSS
-        v16 = *(_DWORD *)(a1 + 168);
-      LOBYTE(MicrosecondCount) = 4 * v16;
-      if ( (unsigned int)v14 < 4 * v16 && (unsigned int)v14 < *v6 )
-        v15 = 0;
+      {
+        v15 = *(_DWORD *)(a1 + 168);
+      }
+      if ( (unsigned int)v13 < 4 * v15 && (unsigned int)v13 < *a2 )
+      {
+        v14 = 0;
+      }
     }
   }
-  v18 = *v6;
-  if ( *v6 > v15 )
+  v16 = *a2;
+  if ( *a2 > v14 )
   {
 
-    *v6 = v15; // send only the budget
+    *a2 = v14; // send only the budget
     if ( !*(_DWORD *)(a1 + 1208) )
-      LOBYTE(MicrosecondCount) = TcpStartTimerTcbAndTraceInternal(a1, 5, 16, a5, a6, 5); // rest after 16 ms
+    {
+      TcpStartTimerTcbAndTraceInternal(a1, 5, 16, a5, a6, 5); // rest after 16 ms
+    }
   }
 ```
 

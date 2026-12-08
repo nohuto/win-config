@@ -93,7 +93,7 @@ Since 22H2 `TelpReadLocalSetting` reads the local `AllowTelemetry` from `CPSS\St
 ```c
 // TelpReadLocalSetting (25H2)
 
-result = CPSSPeekDwordSetting(0LL, 0LL, L"AllowTelemetry", a2);
+result = CPSSPeekDwordSetting(0LL, 0LL, (__int64)L"AllowTelemetry", (__int64)a2);
 RegistryDword = result;
 if ( (int)result < 0 )
 {
@@ -104,11 +104,13 @@ if ( (int)result < 0 )
     if ( ProcAddress )
     {
       if ( ProcAddress() )
+      {
         RegistryDword = TelpReadRegistryDword(
                           a2,
                           HKEY_LOCAL_MACHINE,
                           L"Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\DataCollection",
                           L"AllowTelemetry");
+      }
 ```
 
 ```c

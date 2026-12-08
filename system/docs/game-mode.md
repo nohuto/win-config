@@ -18,14 +18,14 @@ The global state is `WNF_RM_GAME_MODE_ACTIVE` (`RM` prefix = '*Game Mode Resourc
 ```c
 // RmpSystemPublishGlobalGameModeState (23H2)
 
-v3 = a1; // active game mode PID or 0 when no process is active
-if ( (int)RtlPublishWnfStateData(WNF_RM_GAME_MODE_ACTIVE, 0LL, &v3, 4LL, 0LL) < 0
+Buffer = a1; // active game mode PID or 0 when no process is active
+if ( RtlPublishWnfStateData(WNF_RM_GAME_MODE_ACTIVE, 0LL, &Buffer, 4u, 0LL) < 0
 ```
 
 ```c
 // HasExpandedResources (23H2)
 
-if ( (int)NtQueryWnfStateData(&WNF_RM_GAME_MODE_ACTIVE, 0LL, 0LL, &v6, &v4, &v5) >= 0 )
+if ( NtQueryWnfStateData(&WNF_RM_GAME_MODE_ACTIVE, 0LL, 0LL, &v6, &v4, &v5) >= 0 )
 {
   LOBYTE(v1) = GetCurrentProcessId() == v4; // true only for the active game mode PID
   *hasExpandedResources = v1;
@@ -71,7 +71,7 @@ Note that this is a AND logic (`&&`), so both must either be `1` or missing. If 
 if ( a2 != 3 ) // a2 = Game Mode reason
 {
   *(_DWORD *)(a4 + 4) = 0; // CPU count
-  *v34 = 10; // GPU yield
+  *v36 = 10; // GPU yield
   *(_DWORD *)(a4 + 20) = 50; // game GPU memory budget
   *(_DWORD *)(a4 + 24) = 30; // system compositor GPU memory budget
 }
@@ -93,8 +93,10 @@ LODWORD(v30) = v12;
 if ( !v27 ) // fallback to GCS
 {
   if ( !BroadcastDVRComponent::IsGameModeGame(v11, v7, (enum GameModeReason *)&v30) )
+  {
     return; // not IsGameModeGame
-  v12 = (unsigned int)v30; // game mode reason returned by IsGameModeGame
+  }
+  v12 = (int)v30; // game mode reason returned by IsGameModeGame
 }
 ```
 
@@ -114,7 +116,9 @@ The mentioned *game mode property state* is from GCS property `17` in [`GetAutoG
 v13 = v29 != 0 ? 2 : 0; // property 17 nonzero
 
 if ( v30 ) // second query for property 17
+{
   ++v13;
+}
 *((_DWORD *)a3 + 2) = v13; // game mode property state
 ```
 
@@ -250,14 +254,16 @@ Related processes (see '[Which Processes Register](https://noverse.dev/docs/win-
 
 if ( (a3 & 4) != 0 )
 {
-  BYTE4(v20) = 6; // above normal priority
+  BYTE4(v19) = 6; // above normal priority
 }
 else
 {
-  v14 = 2; // default normal priority
+  v13 = 2; // default normal priority
   if ( (a3 & 8) != 0 )
-    v14 = 3; // high priority
-  BYTE4(v20) = v14;
+  {
+    v13 = 3; // high priority
+  }
+  BYTE4(v19) = v13;
 }
 ```
 
@@ -283,13 +289,13 @@ Get-CimInstance Win32_PerfRawData_PerfProc_Thread | Where-Object { $_.IDThread -
 ```c
 // NtQueryInformationProcess (ntoskrnl, 23H2)
 
-v177 = 0;
+v181 = 0;
 
       if ( result >= 0 )
       {
-        HIBYTE(v177) = *((_BYTE *)Object + 1463); // EPROCESS PriorityClass, low byte stays 0
-        ObfDereferenceObjectWithTag(Object, 0x79517350u);
-        *(_WORD *)v6 = v177;
+        HIBYTE(v181) = *((_BYTE *)Object + 1463); // EPROCESS PriorityClass, low byte stays 0
+        ObfDereferenceObjectWithTag(Object, 'yQsP');
+        *(_WORD *)v6.QuadPart = v181;
 ```
 
 24H2+ check `Feature_ForegroundBoost_ApiRemoval` in the `ProcessPriorityClass` case, which seems the fix for that.
@@ -367,7 +373,11 @@ if ( v2 )
   memset_0(&v17, 0, 0x10CuLL);
   v6 = *((_QWORD *)a2 + 15); // CPU set mask
 
-  v5 = RmpCpuSetManagerAcquireCpuSets(a1[5], (struct _RM_CPU_SET_REQUEST_INFORMATION *)&v16, (v7 >> 6) & 1, &v14);
+  v5 = RmpCpuSetManagerAcquireCpuSets(
+         a1[5],
+         (struct _RM_CPU_SET_REQUEST_INFORMATION *)&v16,
+         (v7 & 0x40) != 0,
+         (struct _WNF_STATE_NAME **)&v14);
 
 }
 else
@@ -432,18 +442,20 @@ Means the power profile has no effect for game mode reasons `1`, `2`, `3`, `5` w
 ```c
 // BroadcastDVRComponent::GetGameModeRequest (23H2)
 
-Variant = wil::details::FeatureImpl<__WilFeatureTraits_Feature_AutoGamePowerProfile>::__private_GetVariant(&`wil::Feature<__WilFeatureTraits_Feature_AutoGamePowerProfile>::GetImpl'::`2'::impl);
+Variant = wil::details::FeatureImpl<__WilFeatureTraits_Feature_AutoGamePowerProfile>::__private_GetVariant((volatile signed __int64 *)&`wil::Feature<__WilFeatureTraits_Feature_AutoGamePowerProfile>::GetImpl'::`2'::impl);
 if ( !Variant && a2 == 4 ) // reason 4
+{
   Variant = 2;
-IsUsingPowerProfile = BroadcastDVRComponent::IsUsingPowerProfile(v21, v20);
+}
+IsUsingPowerProfile = BroadcastDVRComponent::IsUsingPowerProfile(v22, v21);
 switch ( Variant )
 {
-  case 0:
+  case 0u:
     goto LABEL_26;
-  case 1:
+  case 1u:
     *(_DWORD *)(a4 + 32) |= 8u; // power profile request bit
     break;
-  case 2:
+  case 2u:
     *(_DWORD *)(a4 + 32) |= 8u; // without checking the plan
 
 LABEL_26:
@@ -455,12 +467,16 @@ LABEL_26:
 
 v2 = PowerGetActiveScheme(0LL, &v6) == 0;
 if ( v7 )
+{
   hMem = v6;
+}
 if ( v2 )
 {
   v3 = *(_QWORD *)&hMem->Data1 - *(_QWORD *)&GUID_MIN_POWER_SAVINGS.Data1;
   if ( *(_QWORD *)&hMem->Data1 == *(_QWORD *)&GUID_MIN_POWER_SAVINGS.Data1 )
+  {
     v3 = *(_QWORD *)hMem->Data4 - *(_QWORD *)GUID_MIN_POWER_SAVINGS.Data4;
+  }
   v4 = v3 == 0;
 }
 ```

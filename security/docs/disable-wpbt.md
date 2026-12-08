@@ -53,12 +53,14 @@ if ( SmpHostSmss )
   if ( SmpMiniNTBoot || SmpSafeBootOption != -1 || SmpDisableWpbtExecution )
   {
     PlatformBinary = -1073741823;
-    if ( (unsigned __int8)SmpPlatformBinaryTableExists() )
-      SmpSendPlatformBinaryStatus(2LL, 0LL, 0LL, 0LL); // WPBT exists, but blocked
+    if ( SmpPlatformBinaryTableExists() )
+    {
+      SmpSendPlatformBinaryStatus(2, 0LL, 0LL, 0LL); // WPBT exists, but blocked
+    }
   }
   else
   {
-    PlatformBinary = SmpGetPlatformBinary(&DestinationString);
+    PlatformBinary = SmpGetPlatformBinary(&DestinationString, &v69);
   }
 }
 ```
@@ -71,7 +73,7 @@ if ( SmpHostSmss )
 SystemInformation[0] = 1094930505; // ACPI
 SystemInformation[1] = 1;
 SystemInformation[2] = 1414546007; // WPBT
-return NtQuerySystemInformation(SystemFirmwareTableInformation, SystemInformation, 0x14u, &ReturnLength) == -1073741789;
+return NtQuerySystemInformation(SystemFirmwareTableInformation, SystemInformation, 0x14u, &ReturnLength) == STATUS_BUFFER_TOO_SMALL;
 ```
 
 ## SmpGetPlatformBinary

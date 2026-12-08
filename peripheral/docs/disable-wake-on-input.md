@@ -30,7 +30,7 @@ Each bit is an input device type whose input may wake the display while win32k f
 ```c
 // CInputGlobals::UpdateWakeOnInputDeviceTypesFromRegistry (win32kbase, 23H2)
 
-*((_DWORD *)this + 25) = 46; // default 0x2E
+*((_DWORD *)PushLock + 25) = 46; // default 0x2E
 RtlInitUnicodeString(&DestinationString, L"\\Registry\\Machine\\SYSTEM\\INPUT");
 
   RtlInitUnicodeString(&ValueName, L"WakeOnInputDeviceTypes");
@@ -38,19 +38,23 @@ RtlInitUnicodeString(&DestinationString, L"\\Registry\\Machine\\SYSTEM\\INPUT");
     && v14 == 4 // REG_DWORD
     && v15 == 4 )
   {
-    *((_DWORD *)this + 25) = v16;
+    *((_DWORD *)PushLock + 25) = v16;
   }
 
 // can be used to clear/set single types per user
 
-KeyHandle = (void *)ApiSetEditionGetPointerDeviceConfigurationKey(8LL, 131097LL); // HKCU\Software\Microsoft\Input\WakeableInputTypes
+KeyHandle = (HANDLE)ApiSetEditionGetPointerDeviceConfigurationKey(8u, 0x20019u); // HKCU\Software\Microsoft\Input\WakeableInputTypes
 
       v5 = *(_DWORD *)v2; // bit of the type (Mouse, Keyboard, Touch, Pen, PrecisionTouchpad)
-      v6 = *((_DWORD *)this + 25);
+      v6 = *((_DWORD *)PushLock + 25);
       if ( v16 ) // per user value nonzero
+      {
         v7 = v5 | v6;
+      }
       else
+      {
         v7 = ~v5 & v6;
+      }
 ```
 
 ## query_flag

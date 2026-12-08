@@ -2,21 +2,21 @@
 
 ## InitTimerCoalescing
 
-`TimerCoalescing` (queried by [`InitTimerCoalescing`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/InitTimerCoalescing.c)) is a binary value (`v18 == 3`) with a size of 80 bytes (`v19 == 80`), interpreted as 20 DWORDs. The value is used to load two four entry timer coalescing tolerance blocks.
+`TimerCoalescing` (queried by [`InitTimerCoalescing`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/InitTimerCoalescing.c)) is a binary value (`v17 == 3`) with a size of 80 bytes (`v18 == 80`), interpreted as 20 DWORDs. The value is used to load two four entry timer coalescing tolerance blocks.
 
 ```c
 // InitTimerCoalescing
 
 if ( ZwQueryValueKey(
-      KeyHandle,
-      &DestinationString,
-      KeyValuePartialInformation,
-      KeyValueInformation,
-      0x60u,
-      &ResultLength) >= 0
-&& v16 == 3 // registry Type must be REG_BINARY
-&& v17 == 80 // data must be exactly 20 DWORDs
-&& !v18 ) // DWORD 0 must be zero
+       KeyHandle,
+       &DestinationString,
+       KeyValuePartialInformation,
+       KeyValueInformation,
+       0x60u,
+       &ResultLength) >= 0
+  && v17 == 3 // registry Type must be REG_BINARY
+  && v18 == 80 // data must be exactly 20 DWORDs
+  && !v19 ) // DWORD 0 must be zero
 ```
 
 ### Data Formatting
@@ -24,32 +24,32 @@ if ( ZwQueryValueKey(
 ```c
 // InitTimerCoalescing
 
-for ( i = &v19; !*(_DWORD *)i; i += 4 ) // DWORDs 1-3 must be zero
+for ( i = &v20; !*(_DWORD *)i; i += 4 ) // DWORDs 1-3 must be zero
 {
-  if ( (unsigned int)++v2 >= 3 )
+  if ( (unsigned int)++v3 >= 3 )
   {
-    v4 = 0;
-    for ( j = &v21; !*(_DWORD *)j; j += 4 ) // DWORDs 8-11 must be zero
+    v5 = 0;
+    for ( j = &v22; !*(_DWORD *)j; j += 4 ) // DWORDs 8-11 must be zero
     {
-      if ( (unsigned int)++v4 >= 4 )
+      if ( (unsigned int)++v5 >= 4 )
       {
-        v6 = 0;
-        for ( k = &v23; !*(_DWORD *)k; k += 4 ) // DWORDs 16-19 must be zero
+        v7 = 0;
+        for ( k = &v24; !*(_DWORD *)k; k += 4 ) // DWORDs 16-19 must be zero
         {
-          if ( (unsigned int)++v6 >= 4 )
+          if ( (unsigned int)++v7 >= 4 )
           {
-            v8 = 0;
-            for ( m = &v20; *(_DWORD *)m <= 0x7FFFFFF5u; m = (__int128 *)((char *)m + 4) ) // DWORDs 4-7 range
+            v9 = 0;
+            for ( m = &v21; *(_DWORD *)m <= 0x7FFFFFF5u; m = (__int128 *)((char *)m + 4) ) // DWORDs 4-7 range
             {
-              if ( (unsigned int)++v8 >= 4 )
+              if ( (unsigned int)++v9 >= 4 )
               {
-                for ( n = &v22; *(_DWORD *)n <= 0x7FFFFFF5u; n = (__int128 *)((char *)n + 4) ) // DWORDs 12-15 range
+                for ( n = &v23; *(_DWORD *)n <= 0x7FFFFFF5u; n = (__int128 *)((char *)n + 4) ) // DWORDs 12-15 range
                 {
                   if ( (unsigned int)++v0 >= 4 )
                   {
-                    xmmword_1C035A178 = v20; // stores one four DWORD tolerance block
-                    *(_OWORD *)&gTimerCoalescingSpec = v22; // stores the other four DWORD tolerance block
-                    SetTimerCoalescingTolerance(0LL); // applies mode 0 after load
+                    xmmword_1C03601B8 = v21; // stores one four DWORD tolerance block
+                    *(_OWORD *)&gTimerCoalescingSpec = v23; // stores the other four DWORD tolerance block
+                    SetTimerCoalescingTolerance(0LL, 2147483637LL, v2); // applies mode 0 after load
 ```
 
 | DWORD | Data | Note |
@@ -85,7 +85,7 @@ Looks like a typo from MS (`demon` = `daemon`), which got probably fixed within 
 
 ### When TimerPowerSaving Applies
 
-`RITdemonTimerPowerSaveElapse` is the base timer interval. `RITdemonTimerPowerSaveCoalescing` is passed as the timer coalescing value into the timer setup path.
+`RITdemonTimerPowerSaveElapse` is the base timer interval, `RITdemonTimerPowerSaveCoalescing` is passed as the timer coalescing value into the timer setup.
 
 At [`RawInputThread`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/RawInputThread.c) start it does call `InitTimerPowerSaving();` but also directly calls `ConfigureRITDelayableTimers(0);` which isn't the "TimerPowerSave" mode. So [`ConfigureRITDelayableTimers`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/ConfigureRITDelayableTimers.c) uses these values as we can see here:
 
@@ -93,22 +93,28 @@ At [`RawInputThread`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win
 // ConfigureRITDelayableTimers (23H2)
 
 if ( !a1 )
+{
   goto LABEL_4;
+}
 if ( gnRITdaemonTimerId )
 {
   if ( a1 != 1 )
   {
     v2 = InternalSetTimer(
-           0,
+           0LL,
            gnRITdaemonTimerId,
            gdwRITdaemonTimerPowerSaveElapse,
-           (unsigned int)lambda_2bb7a2ff8864d6893c712a9e9ac801fb_::_lambda_invoker_cdecl_,
+           (__int64)lambda_2bb7a2ff8864d6893c712a9e9ac801fb_::_lambda_invoker_cdecl_,
            gdwRITdaemonTimerPowerSaveCoalescing,
            4);
     goto LABEL_5;
   }
 LABEL_4:
-  v2 = SetRITTimer(gnRITdaemonTimerId, 1000LL, lambda_2bb7a2ff8864d6893c712a9e9ac801fb_::_lambda_invoker_cdecl_, 0LL); // a1 = 0 or 1, fixed 1000ms
+  v2 = SetRITTimer( // a1 = 0 or 1, fixed 1000ms
+         gnRITdaemonTimerId,
+         0x3E8u,
+         (__int64)lambda_2bb7a2ff8864d6893c712a9e9ac801fb_::_lambda_invoker_cdecl_,
+         0);
 LABEL_5:
   gnRITdaemonTimerId = v2;
 }
@@ -119,42 +125,42 @@ This shows `a1 == 0` & `a1 == 1` don't use the TimerPowerSave values, so any oth
 ```c
 // SetTimerCoalescingTolerance (23H2)
 
-if ( v3 != gServiceSessionId )
+if ( v5 != gServiceSessionId )
 {
-  if ( !(_DWORD)v1 )
+  if ( !(_DWORD)v3 )
   {
     gdwRITdaemonLockState = 0;
-    v6 = 1LL;
-    return ConfigureRITDelayableTimers(v6); // 1 goes to LABEL_4
+    v8 = 1;
+    return ConfigureRITDelayableTimers(v8); // 1 goes to LABEL_4
   }
-  v7 = 2; // either 2
-  v8 = v1 - 2;
-  if ( !v8 )
+  v9 = 2; // either 2
+  v10 = v3 - 2;
+  if ( !v10 )
   {
     gdwRITdaemonLockState |= 1u;
     if ( (gdwRITdaemonLockState & 2) == 0
       && giScreenSaveTimeOutMs > 0
       && (gbLockConsoleActive || (*gpsi & 0x200) != 0) )
     {
-      v7 = 1; // or 1
+      v9 = 1; // or 1
     }
     goto LABEL_11;
   }
-  if ( v8 == 1 )
+  if ( v10 == 1 )
   {
-    result = gdwRITdaemonLockState | 2u;
-    gdwRITdaemonLockState = result;
-    if ( (result & 1) != 0 ) // always 2 but only if bit 1 isnt 0
+    result = (void **)(gdwRITdaemonLockState | 2u);
+    gdwRITdaemonLockState = (int)result;
+    if ( ((unsigned __int8)result & 1) != 0 ) // always 2 but only if bit 1 isnt 0
     {
 LABEL_11:
-      v6 = v7;
-      return ConfigureRITDelayableTimers(v6);
+      v8 = v9;
+      return ConfigureRITDelayableTimers(v8);
     }
   }
 }
 ```
 
-Note that only applies to non service sessions (`if ( v3 != gServiceSessionId )`, [`SetTimerCoalescingTolerance`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/SetTimerCoalescingTolerance.c)).
+Note that only applies to non service sessions (`if ( v5 != gServiceSessionId )`, [`SetTimerCoalescingTolerance`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/SetTimerCoalescingTolerance.c)).
 
 So this TimerPowerSave part only applies when [`SetTimerCoalescingTolerance`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/SetTimerCoalescingTolerance.c) returns `ConfigureRITDelayableTimers(2)` which happens through lock/screensaver (`giScreenSaveTimeOutMs`)/session state transitions. This means that these values only apply while the console is locked or the screen saver runs, otherwise the RIT daemon timer runs every 1000ms. 
 
@@ -172,10 +178,10 @@ fffffa1a`ab689210  02932e00 // 43200000
 // ConfigureRITDelayableTimers (23H2)
 
 v2 = InternalSetTimer(
-       0,
+       0LL,
        gnRITdaemonTimerId,
        gdwRITdaemonTimerPowerSaveElapse, // a3
-       (unsigned int)lambda_2bb7a2ff8864d6893c712a9e9ac801fb_::_lambda_invoker_cdecl_,
+       (__int64)lambda_2bb7a2ff8864d6893c712a9e9ac801fb_::_lambda_invoker_cdecl_,
        gdwRITdaemonTimerPowerSaveCoalescing, // a5
        4);
 ```
@@ -185,20 +191,30 @@ v2 = InternalSetTimer(
 
 v10 = 10;
 if ( a3 >= 0xA )
+{
   v10 = a3;
+}
 if ( v10 > 0x7FFFFFFF )
+{
   v10 = 0x7FFFFFFF;
+}
 
-if ( a5 == -1 || !a5 && v14 && _bittest64((const signed __int64 *)(v14 + 648), 0x23u) ) // RITdemonTimerPowerSaveCoalescing
+if ( a5 == -1 || !a5 && v14 && _bittest64((const signed __int64 *)(v14 + 656), 0x23u) ) // RITdemonTimerPowerSaveCoalescing
+{
   v15 = a6 & 0xFFFFFDFF;
+}
 else
+{
   v15 = a6 | 0x200;
+}
 
 *(_DWORD *)(v22 + 40) = v10;
 *(_DWORD *)(v22 + 52) = v10;
 
 if ( (v15 & 0x200) != 0 )
+{
   *(_DWORD *)(v22 + 44) = a5;
+}
 
 *(_DWORD *)(v22 + 48) = v15 | 8;
 
@@ -211,7 +227,9 @@ if ( (v32 & 0x200) != 0 ) // false if bit 0x200 cleared
   v36 = gCurrentTimerCoalescingTolerance;
   v37 = *(_DWORD *)(v22 + 52);
   if ( v34 > gCurrentTimerCoalescingTolerance )
+  {
     v36 = *(_DWORD *)(v22 + 44);
+  }
   if ( v37 + v36 >= 0x7FFFFFFF )
   {
     v38 = 0x7FFFFFFF;
@@ -219,16 +237,20 @@ if ( (v32 & 0x200) != 0 ) // false if bit 0x200 cleared
   else
   {
     if ( v34 > gCurrentTimerCoalescingTolerance )
+    {
       v35 = *(_DWORD *)(v22 + 44);
+    }
     v38 = v37 + v35;
   }
-  v39 = *(_DWORD *)(*(_QWORD *)(*(_QWORD *)(v22 + 24) + 424LL) + 1056LL);
+  v39 = *(_DWORD *)(*(_QWORD *)(*(_QWORD *)(v22 + 24) + 432LL) + 1056LL);
   if ( v39 )
   {
     v40 = v38 + v39;
     v38 = 0x7FFFFFFF;
     if ( v40 < 0x7FFFFFFF )
+    {
       v38 = v40;
+    }
   }
 }
 else

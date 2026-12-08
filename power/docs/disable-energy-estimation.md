@@ -13,18 +13,22 @@ Energy estimation accounts for estimated power usage, components report modeled 
 // PopBatteryWorker (25H2)
 
 if ( !PopUserBatteryChargingEstimator )
-  ZwUpdateWnfStateData(&WNF_PO_CHARGE_ESTIMATE, &v159, 8u, 0LL, 0LL, 0, 0);
+{
+  ZwUpdateWnfStateData(&WNF_PO_CHARGE_ESTIMATE, &v182, 8u, 0LL, 0LL, 0, 0);
+}
 if ( PopDisableBatteryDischargeEstimator )
 {
-  v98 = v137;
+  v91 = v160;
 }
 else
 {
-  v97 = PopBatteryEstimatesSpoiled();
-  v98 = v97;
-  if ( (_DWORD)v92 != -1 && !v97 )
-    v160 = v92;
-  ZwUpdateWnfStateData(&WNF_PO_DISCHARGE_ESTIMATE, &v160, 8u, 0LL, 0LL, 0, 0);
+  v90 = PopBatteryEstimatesSpoiled();
+  v91 = v90;
+  if ( v86 != -1 && !v90 )
+  {
+    v183 = v86;
+  }
+  ZwUpdateWnfStateData(&WNF_PO_DISCHARGE_ESTIMATE, &v183, 8u, 0LL, 0LL, 0, 0);
 }
 ```
 
