@@ -354,7 +354,7 @@ Everything listed below is based on personal findings, mistakes may exist.
     // procmon boot trace
     "NumberOfInitialSessions" = ?; // REG_DWORD
     "BackgroundLoadKnownDlls" = 0;
-    "DisableWpbtExecution" = 0; // REG_DWORD (bool), nonzero disables WPBT execution, https://noverse.dev/docs/win-config/security/disable-wpbt/
+    "DisableWpbtExecution" = 0; // REG_DWORD (bool), nonzero disables WPBT execution
     "ResourcePolicies" = ?;
     "SystemUpdateOnBoot" = ?;
 
