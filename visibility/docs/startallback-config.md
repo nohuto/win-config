@@ -5,7 +5,7 @@ Installation:
 winget install StartIsBack.StartAllBack --scope machine
 ```
 
-Disable Windows search via [`System > Disable Windows Search`](https://noverse.dev/docs/win-config/system/disable-windows-search/)
+Disable Windows search via [`System > Disable Windows Search`](https://noverse.dev/docs/win-config/system/windows-search/)
 
 All `StartAllBackCfg.exe` settings, which I currently use:
 

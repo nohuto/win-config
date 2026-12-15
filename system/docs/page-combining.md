@@ -23,7 +23,7 @@ The amount of pages that can be combined is obviously not always same as it depe
 
 There's no separate process for page combining (like `MemCompression`), SysMain requests the work and the kernel Memory Manager does the combine work.
 
-Disable it whenever you want to avoid the `SysMain` background activity, or when your system has enough RAM (which you never completely use) even tho the state of this memory managment feature is unrelated to RAM usage. See '[Services/Drivers, SysMain](https://noverse.dev/docs/win-config/system/disable-services-drivers/#sysmain)' before disabling `SysMain` as it handles other features too, which are beneficial on slow disks.
+Disable it whenever you want to avoid the `SysMain` background activity, or when your system has enough RAM (which you never completely use) even tho the state of this memory managment feature is unrelated to RAM usage. See '[Services/Drivers, SysMain](https://noverse.dev/docs/win-config/system/services-drivers/#sysmain)' before disabling `SysMain` as it handles other features too, which are beneficial on slow disks.
 
 `Disable-MMAgent -PageCombining` doesn't set `DisablePageCombining = 1`, so `MemCombine64.exe` can still ask the memory manager to combine pages. With bit `0` of that value set  fails with [`STATUS_NOT_SUPPORTED`](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-erref/596a1078-e883-4972-9bbc-49e60bebca55):
 

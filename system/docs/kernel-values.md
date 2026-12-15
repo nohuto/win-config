@@ -220,7 +220,7 @@ Everything listed below is based on personal findings, mistakes may exist.
     "EnableTickAccumulationFromAccountingPeriods" = 0; // KiEnableTickAccumulationFromAccountingPeriods, 24H2+, controls how CPU time used by threads etc. get counted?
                                                        // >= 2 = disabled (adds CPU time when clock ticks happen)
                                                        // 0/1/missing = enabled (measure time between accounting points)
-    "EnableWerUserReporting" = 1; // REG_DWORD, DbgkEnableWerUserReporting, 0 = disabled, nonzero = enabled, https://noverse.dev/docs/win-config/privacy/disable-wer/#enableweruserreporting
+    "EnableWerUserReporting" = 1; // REG_DWORD, DbgkEnableWerUserReporting, 0 = disabled, nonzero = enabled, https://noverse.dev/docs/win-config/privacy/wer/#enableweruserreporting
     "ForceBugcheckForDpcWatchdog" = 0; // KiForceBugcheckForDpcWatchdog
     "ForceForegroundBoostDecay" = 0; // KiSchedulerForegroundBoostDecayPolicy, https://noverse.dev/docs/win-config/system/priority-separation/#forceforegroundboostdecay
     "ForceIdleGracePeriod" = 5; // KiForceIdleGracePeriodInSec
@@ -271,7 +271,7 @@ Everything listed below is based on personal findings, mistakes may exist.
     "SeAllowAllApplicationAceRemoval" = 0; // SepAllowAllApplicationAceRemoval
     "SeAllowSessionImpersonationCapability" = 0; // SepAllowSessionImpersonationCap
     "SeCompatFlags" = 0; // SeCompatFlags
-    "SeLpacEnableWatsonReporting" = 0; // REG_DWORD, SeLpacEnableWatsonReporting, 0 disables, nonzero enables, https://noverse.dev/docs/win-config/privacy/disable-wer/#selpacenablewatsonreporting
+    "SeLpacEnableWatsonReporting" = 0; // REG_DWORD, SeLpacEnableWatsonReporting, 0 disables, nonzero enables, https://noverse.dev/docs/win-config/privacy/wer/#selpacenablewatsonreporting
     "SeLpacEnableWatsonThrottling" = 1; // SeLpacEnableWatsonThrottling
     "SerializeTimerExpiration" = 1; // KiSerializeTimerExpiration, https://noverse.dev/docs/win-config/system/timer-expiration/#serializetimerexpiration
     "SeTokenDoesNotTrackSessionObject" = 0; // SeTokenDoesNotTrackSessionObject
