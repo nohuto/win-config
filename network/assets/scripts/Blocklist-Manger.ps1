@@ -7,6 +7,7 @@ $ErrorActionPreference = 'SilentlyContinue'
 $ProgressPreference = 'SilentlyContinue'
 $nvhosts = "C:\Windows\System32\drivers\etc\hosts"
 $nvhostsb = "$nvhosts.noverse"
+$nvend = "# End of Noverse Hosts Modifier"
 if (!(Test-Path "$env:temp\Noverse.ico")) {try {iwr -uri "https://github.com/nohuto/nohuto/releases/download/Logo/Noverse.ico" -out "$env:temp\Noverse.ico"} catch {}}
 if (!(Test-Path $nvhosts)) {ni -Path $nvhosts -Force | Out-Null}
 
@@ -151,48 +152,34 @@ $nvlists = @(
     )
 })
 
+function nvown {
+    $inlists = $false
+    foreach ($line in [IO.File]::ReadAllLines($nvhosts)) {
+        if ($line -match '^(::|#)\s+Created w/ Noverse Hosts') {$inlists = $true}
+        elseif ($line -eq $nvend) {$inlists = $false}
+        elseif (!$inlists -or $line -notmatch '^(0\.|127\.|(::|#)\s+Created |\s*$)') {$line}
+    }
+}
+
 function nvmod {
     $subon = $checkboxes.Where({ $_.Tag.Checked }) | ForEach-Object { $_.Tag.Ref }
     if (!(Test-Path $nvhostsb)) {Copy-Item -Path $nvhosts -Destination $nvhostsb -Force}
-    $seldom = @()
+    $seen = [Collections.Generic.HashSet[string]]::new([string[]]('localhost', 'localhost.localdomain', 'local'), [StringComparer]::OrdinalIgnoreCase)
+    $ipsets = [ordered]@{}
     foreach ($sub in $subon) {
         if ($sub.Url) {
             try {
                 log "[~]" "Downloading '$($sub.Name)'" -HighlightColor Gray
                 $data = Invoke-RestMethod -Uri $sub.Url -UseBasicParsing
-                log "[+]" "Removing comments" -HighlightColor Green
-                $filtered = $data -split "`r?`n" | ForEach-Object {($_ -replace '(::|#).*$', '').Trim()} | Where-Object { $_ -match '^(0\.|127\.)' }
-                $seldom += $filtered
-                log "[+]" "Compressing content" -HighlightColor Green
-                $content = $seldom
-                $firstidx = $null
-                $ipsets = @{"0.0.0.0"= @{ Ready = @(); Buffer = @() };"127.0.0.1" = @{ Ready = @(); Buffer = @() }}
-
-                for ($i = 0; $i -lt $content.Count; $i++) {
-                    $line = $content[$i].Trim()
-                    foreach ($ip in "0.0.0.0", "127.0.0.1") {
-                        if ($line -like "$ip*") {
-                            if ($ip -eq "127.0.0.1" -and $line -match 'localhost|local') { continue }
-                            $parts = $line -split '\s+'
-                            if ($parts.Count -gt 1) {
-                                if ($firstidx -eq $null) {$firstidx = $i}
-                                $domains = $parts[1..($parts.Count - 1)]
-                                if ($domains.Count -eq 9) {$ipsets[$ip].Ready += $line} else {$ipsets[$ip].Buffer += $domains}}break}}
+                log "[+]" "Removing comments & duplicates" -HighlightColor Green
+                foreach ($line in $data -split "`r?`n") {
+                    $line = ($line -replace '(::|#).*$', '').Trim()
+                    if ($line -notmatch '^(0\.|127\.)') { continue }
+                    $ip, $domains = $line -split '\s+'
+                    if (!$ipsets.Contains($ip)) {$ipsets[$ip] = [Collections.Generic.List[string]]::new()}
+                    $list = $ipsets[$ip]
+                    foreach ($domain in $domains) {if ($seen.Add($domain)) {$list.Add($domain)}}
                 }
-                if ($firstidx -and $firstidx -gt 0) {$contenthe = $content[0..($firstidx - 1)]} else {$contenthe = @()}
-                $contentfo = $content[$firstidx..($content.Count - 1)] | Where-Object { $_ -notmatch '^0\.0\.0\.0|^127\.0\.0\.1' }
-
-                function nvformat ($ip, $list) {for ($i = 0; $i -lt $list.Count; $i += 9) {$chunk = $list[$i..([Math]::Min($i + 8, $list.Count - 1))];"$ip $($chunk -join ' ')"}}
-                $seldom = @()
-                $seldom += $contenthe
-                foreach ($ip in "0.0.0.0", "127.0.0.1") {
-                    $seldom += $ipsets[$ip].Ready
-                    $seldom += nvformat $ip $ipsets[$ip].Buffer
-                }
-                $seldom += $contentfo
-
-                log "[~]" "Checking for duplicates" -HighlightColor Gray
-                $seldom = foreach ($line in $seldom) {if ([Collections.Generic.HashSet[string]]::new().Add($line)) { $line }}
             } catch {
                 log "[-]" "Failed to fetch '$($sub.Name)'" -HighlightColor Red
             }
@@ -200,15 +187,24 @@ function nvmod {
             log "[-]" "'$($sub.Name)' not hosts compatible" -HighlightColor Red
         }
     }
+    log "[+]" "Compressing content" -HighlightColor Green
+    $seldom = foreach ($ip in $ipsets.Keys) {
+        $list = $ipsets[$ip]
+        for ($i = 0; $i -lt $list.Count; $i += 9) {"$ip $($list.GetRange($i, [Math]::Min(9, $list.Count - $i)) -join ' ')"}
+    }
+    if (!$seldom) {
+        log "[-]" "Nothing imported, hosts file unchanged" -HighlightColor Red
+        return
+    }
     $timestamp = Get-Date -Format "yyyy-MM-dd"
     $header = @(
-        ([TeXT.encoDinG]::UtF8.GeTsTrIng((58, 0x3a, 0x20, 0x20, 67, 114, 101, 97, 0x74, 0x65, 100, 32, 0x77, 0x2f, 0x20, 0x4e, 111, 0x76, 0x65, 0x72, 115, 0x65, 0x20, 0x48, 111, 0x73, 116, 0x73, 0x20, 0x4d, 0x6f, 100, 0x69, 0x66, 105, 0x65, 0x72, 0x20, 45, 32, 104, 0x74, 116, 112, 115, 58, 0x2f, 47)) + [text.enCODiNg]::UTf8.GetsTriNG((0x64, 105, 0x73, 99, 0x6f, 0x72, 100, 0x2e, 0x67, 103, 0x2f, 69, 50, 121, 0x62, 71, 52, 106, 57, 0x6a, 0x55)))
-        "::  Created on: $timestamp"
+        ([TeXT.encoDinG]::UtF8.GeTsTrIng((35, 0x20, 67, 114, 101, 97, 0x74, 0x65, 100, 32, 0x77, 0x2f, 0x20, 0x4e, 111, 0x76, 0x65, 0x72, 115, 0x65, 0x20, 0x48, 111, 0x73, 116, 0x73, 0x20, 0x4d, 0x6f, 100, 0x69, 0x66, 105, 0x65, 0x72, 0x20, 45, 32, 104, 0x74, 116, 112, 115, 58, 0x2f, 47)) + [text.enCODiNg]::UTf8.GetsTriNG((0x64, 105, 0x73, 99, 0x6f, 0x72, 100, 0x2e, 0x67, 103, 0x2f, 69, 50, 121, 0x62, 71, 52, 106, 57, 0x6a, 0x55)))
+        "# Created on: $timestamp"
         ""
     )
 
     try {
-        $content = $header + ($seldom -join "`r`n")
+        $content = $header + $seldom + $nvend + @(nvown)
         [IO.File]::WriteAllLines($nvhosts, $content, [Text.Encoding]::UTF8)
     } catch {
         log "[-]" "Failed to modify hosts file" -HighlightColor Red
