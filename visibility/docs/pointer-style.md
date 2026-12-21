@@ -12,17 +12,15 @@ If you want a full custom cursor pack instead of Windows built in white, black, 
 2. Copy the pack files into `%SystemRoot%\Cursors\<Pack Name>` if you want to keep them in the standard system cursor location
 3. Open `main.cpl`, go to the `Pointers` tab, select a cursor role, click `Browse`, and pick the downloaded `.cur` or `.ani` file
 
-#### Cursor Previews
+#### Pointer Previews
 
 | Name | Preview |
 | --- | --- |
-| Custom colors + dark/light/invert | ![](https://github.com/nohuto/win-config/blob/main/visibility/images/cursors/defaults.png?raw=true) |
-| [Simplify Dot](https://vsthemes.org/en/cursors/static/47356-simplify-dot-2.html) (Dark/Light) | ![](https://github.com/nohuto/win-config/blob/main/visibility/images/cursors/simplify-dot.webp?raw=true) |
-| [Colloid Dark](https://vsthemes.org/en/cursors/black/68372-colloid-dark.html) | ![](https://github.com/nohuto/win-config/blob/main/visibility/images/cursors/colloid-dark.webp?raw=true) |
-| [Colloid Light](https://vsthemes.org/en/cursors/white/68371-colloid-light.html) | ![](https://github.com/nohuto/win-config/blob/main/visibility/images/cursors/colloid-light.webp?raw=true) |
-| [Monolith](https://vsthemes.org/en/cursors/black/70650-monolith.html) (Dark/Light) | ![](https://github.com/nohuto/win-config/blob/main/visibility/images/cursors/monolith.webp?raw=true) |
-| [Capitaine](https://vsthemes.org/en/cursors/black/27320-capitaine.html) (Dark, White, Gruvbox, Gruvbox White, Nord, Nord White, Palenight, Palenight White) | ![](https://github.com/nohuto/win-config/blob/main/visibility/images/cursors/capitaine.webp?raw=true) |
-| [Skyrim](https://vsthemes.org/en/cursors/games/45588-the-elder-scrolls-5-skyrim.html) | ![](https://github.com/nohuto/win-config/blob/main/visibility/images/cursors/skyrim.webp?raw=true) |
+| Windows | ![](https://github.com/nohuto/win-config/blob/main/visibility/images/cursors/defaults.png?raw=true) |
+| [Simplify Dot 2](https://vsthemes.org/en/cursors/static/47356-simplify-dot-2.html) | ![](https://github.com/nohuto/win-config/blob/main/visibility/images/cursors/simplify-dot-2.png?raw=true) |
+| [Simplify Crosshair](https://vsthemes.org/en/cursors/static/67932-simplify-crosshair.html) | ![](https://github.com/nohuto/win-config/blob/main/visibility/images/cursors/simplify-crosshair.png?raw=true) |
+| [Simplify Circle](https://vsthemes.org/en/cursors/colored/51619-simplify-circle-windows-cursors.html) | ![](https://github.com/nohuto/win-config/blob/main/visibility/images/cursors/simplify-circle.png?raw=true) |
+| [Simplify Cross](https://vsthemes.org/en/cursors/static/45967-simplify-cross.html) | ![](https://github.com/nohuto/win-config/blob/main/visibility/images/cursors/simplify-cross.png?raw=true) |
 
 ### Pointer Style Captures
 
