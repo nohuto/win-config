@@ -1,7 +1,5 @@
 # Application Compatibility
 
-Microsoft's policy templates misspelled `DisableAPISampling` as `DisableAPISamping` up to 25H2, 26H2 fixed the typo.
-
 Disables Windows Application Experience telemetry and compatibility components, Microsoft Compatibility Appraiser (including its daily task and `CompatTelRunner.exe`) and the Application Experience tasks. It reduces telemetry, and some attack surface, but removes most automatic compatibility checks, upgrade assessments and some app related backup/recovery features.
 
 `DisableAPISampling`, `DisableApplicationFootprint`, `DisableInstallTracing`, `DisableWin32AppBackup` will only work on 24H2+.
