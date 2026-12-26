@@ -8,7 +8,7 @@ Changes the size of text, apps, and other items. Note that on laptops the defaul
 
 `DpiValue` counts scale steps from the scaling Windows recommends for the monitor (`0` = recommended, `-1` one step below, `1` one step above, `-11` to `11`, dxgkrnl [`AdjustDesktopScaleFactorForOverride`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/dxgkrnl.sys/DpiInternal.AdjustDesktopScaleFactorForOverride.c)). 
 
-Means the percentages below are only true for monitors whose recommended scaling is 100%.
+Means the percentages below are only true for monitors whose recommended scaling is 100%. Note that Windows can limit the resulting scale based on the resolution.
 
 ```c
 // 100%

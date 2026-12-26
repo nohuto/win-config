@@ -1,6 +1,6 @@
 # Dynamic Lock
 
-Automatically locks your device when you're away. It requires Bluetooth to be active. This option is disabled by default.
+Automatically locks your device when it's idle and the Bluetooth signal from your paired phone drops below the threshold. This option is disabled by default.
 
 ### Accounts Captures
 

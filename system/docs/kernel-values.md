@@ -177,7 +177,7 @@ Everything listed below is based on personal findings, mistakes may exist.
 
 ```c
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Kernel";
-    "AdjustDpcThreshold" = 20; // KiAdjustDpcThreshold, per CPU countdown value. When it reaches 1, it's reloaded and current DPC queue depth is incremented up to DpcQueueDepth ("number of clock ticks before DpcQueueDepth is incremented if DPCs are not pending")
+    "AdjustDpcThreshold" = 20; // KiAdjustDpcThreshold, per CPU countdown. When it reaches 1, it's reloaded and MaximumDpcQueueDepth is incremented up to KiMaximumDpcQueueDepth (KeAccumulateTicks)
     "AlwaysTrackIoBoosting" = 0; // PspAlwaysTrackIoBoosting enabling forces IO-boost tracking part in PsBoostThreadIoEx
     "AmdTprLowerInterruptDelayConfig" = 0; // KiAmdTprLowerInterruptDelayConfig, 24H2+
     "BoostingPeriodMultiplier" = 3; // range 1-20, boost duration in clock quantums, KiNormalPriorityBoostingPeriodMultiplier
@@ -211,7 +211,7 @@ Everything listed below is based on personal findings, mistakes may exist.
     "DynamicHeteroCpuPolicyImportant" = 2; // (LargeOrIdle)
     // Policy for a dynamic thread that is deemed important.
     "DynamicHeteroCpuPolicyImportantPriority" = 8; // KiDynamicHeteroCpuPolicyImportantPriority
-    // Priority above which threads are considered important if prioritybased dynamic policy is chosen.
+    // Priority at or above which threads are considered important if prioritybased dynamic policy is chosen.
     "DynamicHeteroCpuPolicyImportantShort" = 3; // (Small)
     // Policy for dynamic thread that is deemed important but run a short amount of time.
     "DynamicHeteroCpuPolicyMask" = 7; // (foreground status = 1, priority = 2, expected run time = 4)
@@ -261,7 +261,7 @@ Everything listed below is based on personal findings, mistakes may exist.
     "PerfIsoEnabled" = 0; // KiPerfIsoEnabled, cache isolation aware processor placement for threads whose scheduling group KSCB has RankBias set, range 0-64dec
     "PoCleanShutdownFlags" = 0; // PopShutdownCleanly
     "PowerOffFrozenProcessors" = 1; // KiPowerOffFrozenProcessors, seems unused (but initialized), was probably used to "power off" processors that are frozen (see windbg !frozen)
-    "ReadyTimeTicks" = 6; // range 6-70, ticks a thread has to be ready before it gets boosted, KiNormalPriorityBoostReadyTimeTicks
+    "ReadyTimeTicks" = 6; // range 6-70, the normal priority ready scan checks for a wait longer than this many ticks (KiNormalPriorityBoostReadyTimeTicks)
     "RebalanceMinPriority" = 1; // if _KTHREAD.Priority >= KiRebalanceMinPriority (or current _KPRCB.IdleState has 0x08 set, means that processor is soft parked), its scheduling group has CPU time available & _KTHREAD.Affinity allows an idle CPU in _KSCHEDULER_SUBNODE.IdleNonParkedCpuSet, KiQueueReadyThread continues through KiEnterDeferredReadyState/KiDeferredReadyThread/KiDeferredReadySingleThread for processor selection 
                                 // otherwise KiAddThreadToReadyQueue uses the current CPU
                                 // default uses all threads (prio 1-31) excluding zero page thread
@@ -279,7 +279,7 @@ Everything listed below is based on personal findings, mistakes may exist.
     "SeTokenSingletonAttributesConfig" = 3; // SepTokenSingletonAttributesConfig
     "SplitLargeCaches" = 0; // KiSplitLargeCaches
     "ThreadDpcEnable" = 1; // KeThreadDpcEnable
-    "ThreadReadyCount" = 1; // range 1-10, threads boosted per scan, KiNormalPriorityBoostMaximumThreadReadyCount
+    "ThreadReadyCount" = 1; // range 1-10, max per local ready scan, multiplied by ProcCount for the shared ready queue (KiNormalPriorityBoostMaximumThreadReadyCount)
     "TimerCheckFlags" = 1; // REG_DWORD, KeTimerCheckFlags
     "VerifierDpcScalingFactor" = 1; // KeVerifierDpcScalingFactor
     "VirtualHeteroHysteresis" = 4294967295; // PpmPerfQosTransitionHysteresisOverride
@@ -366,7 +366,7 @@ Everything listed below is based on personal findings, mistakes may exist.
     // DFSS = Dynamic, fair share scheduling
     // "Dynamic fair share scheduling (DFSS) is a mechanism that can be used to fairly distribute CPU time among sessions running on a machine. It prevents one session from potentially monopolizing the CPU if some threads running under that session have a relatively high priority and run a lot."
     // DFSS is on when EnableCpuQuota is nonzero
-    "DfssGenerationLengthMS" = 600; // PsDfssGenerationLengthMS, min 16, "The generation time over which to track CPU usage"
+    "DfssGenerationLengthMS" = 600; // PsDfssGenerationLengthMS, 23H2 needs >= 16 for at least one generation tick with KeMaximumIncrement = 156250, "The generation time over which to track CPU usage"
     "DfssLongTermFraction1024" = 512; // PsDfssLongTermFraction1024, min 1, "The value used in a formula for an exponential moving average used for long-term cycles computation"
     "DfssLongTermSharingMS" = 15; // PsDfssLongTermSharingMS, min 1, "The time it takes to jump from rank 0 to a non-zero rank when the threads exceed their quota within the generation cycle"
     "DfssResolutionMS" = 4294967295; // PsDfssDesiredTimerResolutionMs, 24H2+
@@ -495,17 +495,16 @@ Everything listed below is based on personal findings, mistakes may exist.
     "AwayModeEnabled" = 0; // REG_DWORD (bool)
     "HiberbootEnabled" = 1; // REG_DWORD (bool)
     "KernelResumeIoCpuTime" = 0; // REG_DWORD, milliseconds, range 0-4294967295
-    "MaxHuffRatio" = 1; // REG_DWORD, range 1-98
+    "MaxHuffRatio" = 1; // REG_DWORD, range 1-99, otherwise 1
     "MultiPhaseResumeDisabled" = 0; // REG_DWORD (bool)
     "SystemPowerPolicy" = "<STRUCT 232 BYTES>"; // REG_BINARY
 
-    // HybridBootAnimationTime records the boot animation duration during fast boot, HiberIoCpuTime is CPU time spent on hibernation I/O during resume, ResumeCompleteTimestamp is the system timestamp when resume from hibernation completed. So all of them are just counters and changing their data won't affect the boot.
     "HybridBootAnimationTime" = 1601; // REG_DWORD (ms), range 0-0xFFFFFFFF
     "HiberIoCpuTime" = 0; // REG_DWORD (ms), range 0-0xFFFFFFFF
-    "ResumeCompleteTimestamp" = 0; // REG_QWORD, range 0-0xFFFFFFFFFFFFFFFF, system timestamp when resume from hibernation completed
+    "ResumeCompleteTimestamp" = 0; // REG_QWORD, range 0-0xFFFFFFFFFFFFFFFF, tick count in ms at resume completion
 
     // PpmInitIllegalThrottleLogging
-    "ProcessorThrottleLogInterval" = 10000; // REG_DWORD, milliseconds, range 0-10000 (values >10000 are clamped to 10000)
+    "ProcessorThrottleLogInterval" = 1000; // REG_DWORD, 0 disables logging, otherwise logs the first mismatch and every nth mismatch per CPU, >10000 = 10000 (PpmPerfCheckForIllegalProcessorThrottle)
 
     // procmon boot trace
     "SleepStudyBufferSizeInMB" = ?;
@@ -591,7 +590,7 @@ Everything listed below is based on personal findings, mistakes may exist.
 
 ### Capabilities
 
-`Globals[0]` is the capability mask that shows what the system supports, `qword_1C00124C8` = `Capabilities` value. `Globals[0] &= ~qword_1C00124C8` removes active capability bits which are set in the registry value, so `Capabilities` is a kind of disable mask.
+`Globals[0]` is the capability mask that shows what the system supports, `qword_1C00124C8` starts with the `Capabilities` value (also includes disable bits from `EmClientQueryRuleState`). `Globals[0] &= ~qword_1C00124C8` removes active capability bits which are set in that mask, so `Capabilities` is a kind of disable mask.
 ```c
 // ProcLibGlobalInit (amdppm)
 
@@ -822,12 +821,12 @@ INIT:0000000140BA36D8                 dq 3 dup(0)
 
 `ResourceCheckFlags` (`ExResourceCheckFlags`) enables an extra `ERESOURCE` check when pool memory is freed. 
 
-The pool functions call [`ExpCheckForResource`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/ExpCheckForResource.c) only when `ExpPoolFlags & 4`, which only *Driver Verifiers Miscellaneous Checks* (`0x800`) do, and the check itself only runs on a system with one processor.
+The pool functions call [`ExpCheckForResource`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/ExpCheckForResource.c) only when `ExpPoolFlags & 4`, which only *Driver Verifiers Miscellaneous Checks* (`0x800`) do. The single processor and `ResourceCheckFlags` tests apply to the `ExpSystemResourcesList` scan.
 
 | Data | Meaning |
 | --- | --- |
-| `0` (or any even value) | `ERESOURCE` check disabled |
-| `3` (or any odd value) | `ERESOURCE` check enabled |
+| `0` (or any even value) | `ExpSystemResourcesList` scan disabled |
+| `3` (or any odd value) | `ExpSystemResourcesList` scan enabled |
 
 Only bit `0` of the value is read which is why any even/odd value would work.
 
@@ -969,7 +968,7 @@ if ( KeThreadDpcEnable )
 
 #### DpcCount
 
-A simple way to see the amount of DPCs that got executed.
+A simple way to see how many DPCs got queued on a processor (`DpcCount` is incremented on insertion, means it also includes DPCs removed before execution).
 
 - `0` = [`DPC_NORMAL`](https://doxygen.reactos.org/d7/deb/xdk_2ketypes_8h.html#a653ff687e27d13535119d66b179e2325) (ordinary)
 - `1` = [`DPC_THREADED`](https://doxygen.reactos.org/d7/deb/xdk_2ketypes_8h.html#aea037d3f0bccb0e36940b37c2b9a9c71) (threaded)
@@ -1167,14 +1166,14 @@ v9 = v22 & v21;
 KiSystemAllowedCpuSets[v16 + v6] = v9; // what threads without explicit CPU sets can use
 ```
 
-[`KiValidateCpuSetMasks`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/KiValidateCpuSetMasks.c) only rejects masks with more groups than `KiMaximumGroups` or bits of inactive processors (`STATUS_INVALID_PARAMETER_1`):
+[`KiValidateCpuSetMasks`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/KiValidateCpuSetMasks.c) only rejects masks with more groups than `KiMaximumGroups` or bits of inactive processors (`STATUS_CPU_SET_INVALID`):
 
 ```c
 // KiValidateCpuSetMasks (25H2)
 
 if ( a2 > (unsigned __int16)KiMaximumGroups )
 {
-  return 3221225903LL; // 0xC00000EF
+  return 3221225903LL; // 0xC00001AF
 }
 for ( i = 0LL; (unsigned int)i < a2; i = (unsigned int)(i + 1) )
 {

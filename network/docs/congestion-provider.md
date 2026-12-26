@@ -75,7 +75,7 @@ NsiSetAllPersistentParametersWithMask(
 
 | SettingName | Purpose / When to use |
 |---|---|
-| `Automatic` | Default selector, uses latency to choose `Internet` or `Datacenter`, if `AutomaticUseCustom` is enabled, it chooses `InternetCustom` or `DatacenterCustom` instead |
+| `Automatic` | Default on Server in 25H2 `tcpip.sys` (client default is `Internet`), uses latency to choose `Internet` or `Datacenter`, if `AutomaticUseCustom` is enabled, it chooses `InternetCustom` or `DatacenterCustom` instead |
 | `Internet` | Built-in template for higher latency, lower throughput networks |
 | `Datacenter` | Built-in template for lower latency, higher throughput networks |
 | `Compat` | Compatibility template for legacy equipment or older application/network behavior |

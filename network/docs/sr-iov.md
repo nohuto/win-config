@@ -18,8 +18,8 @@ This only matters on SR-IOV capable server NICs used by a Hyper-V virtual switch
 | --------------------  | ----------- | ---- |
 | `*SRIOV`              | 0           | Disabled |
 |                       | 1 (Default) | Enabled |
-| `*SriovPreferred`     | 0 (Default) | Report RSS/VMQ capabilities (per `*RssOrVmqPreference`), don't report SR-IOV |
-|                       | 1           | Report SR-IOV capabilities |
+| `*SriovPreferred`     | 0 (Default) | Check `*RSS` or `*VMQ` per `*RssOrVmqPreference` |
+|                       | 1           | [Report SR-IOV as enabled](https://learn.microsoft.com/en-us/windows-hardware/drivers/network/handling-sr-iov--vmq--and-rss-standardized-inf-keywords) if `*SRIOV` is also `1` |
 
 ### Setup Information
 

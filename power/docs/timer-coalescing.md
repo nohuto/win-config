@@ -1,4 +1,4 @@
-# Timer Coalescing
+# RIT Timer Coalescing
 
 ## InitTimerCoalescing
 
@@ -150,7 +150,7 @@ if ( v5 != gServiceSessionId )
   {
     result = (void **)(gdwRITdaemonLockState | 2u);
     gdwRITdaemonLockState = (int)result;
-    if ( ((unsigned __int8)result & 1) != 0 ) // always 2 but only if bit 1 isnt 0
+    if ( ((unsigned __int8)result & 1) != 0 ) // rate 2 only if bit 0 was set
     {
 LABEL_11:
       v8 = v9;
@@ -162,7 +162,7 @@ LABEL_11:
 
 Note that only applies to non service sessions (`if ( v5 != gServiceSessionId )`, [`SetTimerCoalescingTolerance`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/SetTimerCoalescingTolerance.c)).
 
-So this TimerPowerSave part only applies when [`SetTimerCoalescingTolerance`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/SetTimerCoalescingTolerance.c) returns `ConfigureRITDelayableTimers(2)` which happens through lock/screensaver (`giScreenSaveTimeOutMs`)/session state transitions. This means that these values only apply while the console is locked or the screen saver runs, otherwise the RIT daemon timer runs every 1000ms. 
+`SetTimerCoalescingTolerance(2)` can also be called when the monitor turns off (`xxxUserPowerEventCalloutWorker`, excluding `MonitorRequestReasonGracePeriod`). E.g. with `giScreenSaveTimeOutMs = 0` it calls `ConfigureRITDelayableTimers(2)` even without a lock/screen saver. With an existing RIT daemon timer this uses the TimerPowerSave values, rates `0` & `1` use a base interval of 1000ms.
 
 ### Default Data
 

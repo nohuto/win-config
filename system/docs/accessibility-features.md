@@ -161,21 +161,21 @@ Based on `SystemSettings > Accessibility`, not complete yet.
   // Enabled
   HKCU\Software\Microsoft\ColorFiltering\Active	Type: REG_DWORD, Length: 4, Data: 1
   HKCU\Software\Microsoft\Windows NT\CurrentVersion\Accessibility\Configuration	Type: REG_SZ, Length: 30, Data: colorfiltering
-    // Red-green
+    // Red-green (green weak, deuteranopia)
     HKCU\Software\Microsoft\ColorFiltering\FilterType	Type: REG_DWORD, Length: 4, Data: 3
     HKCU\Software\Microsoft\Windows NT\CurrentVersion\Accessibility\ATConfig\colorfiltering\FilterType	Type: REG_DWORD, Length: 4, Data: 3
     HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Accessibility\Session1\Configuration	Type: REG_SZ, Length: 58, Data: magnifierpane,colorfiltering
     HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Accessibility\Session1\ATConfig\colorfiltering\Active	Type: REG_DWORD, Length: 4, Data: 1
     HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Accessibility\Session1\ATConfig\colorfiltering\FilterType	Type: REG_DWORD, Length: 4, Data: 3
 
-    // Red-green
+    // Red-green (red weak, protanopia)
     HKCU\Software\Microsoft\ColorFiltering\FilterType	Type: REG_DWORD, Length: 4, Data: 4
     HKCU\Software\Microsoft\Windows NT\CurrentVersion\Accessibility\ATConfig\colorfiltering\FilterType	Type: REG_DWORD, Length: 4, Data: 4
     HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Accessibility\Session1\Configuration	Type: REG_SZ, Length: 58, Data: magnifierpane,colorfiltering
     HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Accessibility\Session1\ATConfig\colorfiltering\Active	Type: REG_DWORD, Length: 4, Data: 1
     HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Accessibility\Session1\ATConfig\colorfiltering\FilterType	Type: REG_DWORD, Length: 4, Data: 4
 
-    // Blue-yellow
+    // Blue-yellow (tritanopia)
     HKCU\Software\Microsoft\ColorFiltering\FilterType	Type: REG_DWORD, Length: 4, Data: 4
     HKCU\Software\Microsoft\Windows NT\CurrentVersion\Accessibility\ATConfig\colorfiltering\FilterType	Type: REG_DWORD, Length: 4, Data: 4
     HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Accessibility\Session1\Configuration	Type: REG_SZ, Length: 58, Data: magnifierpane,colorfiltering

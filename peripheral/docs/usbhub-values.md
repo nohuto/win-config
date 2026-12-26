@@ -9,7 +9,7 @@
     "MsOsDescriptorMode" = 0; // REG_DWORD
     "EnableDiagnosticMode" = 0; // REG_DWORD
     "DisableOnSoftRemove" = 1; // REG_DWORD
-    "DisableUxdSupport" = 0; // REG_DWORD, nonzero = USBHUB3 ignores the uxd_control keys below
+    "DisableUxdSupport" = 0; // REG_DWORD, nonzero = USBHUB3 skips applying UXD settings
     "EnableExtendedValidation" = 0; // REG_DWORD
     "WakeOnConnectUI" = 0; // REG_DWORD, 1 = USB 2.0 hubs always arm wake on connect, 3 = hubs wake checkbox decides, 0 & 2 = off
     "PreventDebounceTimeForSuperSpeedDevices" = 0; // REG_DWORD, nonzero = SuperSpeed ports never wait the extra debounce time

@@ -12,7 +12,7 @@
 >
 > — Microsoft, [NDIS Poll Mode](https://learn.microsoft.com/en-us/windows-hardware/drivers/network/ndis-poll-mode)
 
-This option is for NVIDIA/Mellanox ConnectX adapters (WinOF-2), other drivers don't read these values.
+The adapter settings below are for NVIDIA/Mellanox ConnectX adapters (WinOF-2).
 
 ## MS INF
 

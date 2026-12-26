@@ -8,7 +8,7 @@ HKLM\SYSTEM\CurrentControlSet\Enum\<enumerator>\<deviceID>\<instanceID>
 // miscellaneous notes
 HKLM\SYSTEM\CurrentControlSet\Enum // hardware instance key - per-device-instance data
 HKLM\SYSTEM\CurrentControlSet\Control\Class\{ClassGUID} // class key - class-wide settings and optional class filters
-HKLM\SYSTEM\CurrentControlSet\Services\<ServiceName> // software key - service/driver configuration for the function or filter driver
+HKLM\SYSTEM\CurrentControlSet\Services\<ServiceName> // service key - service/driver configuration for the function or filter driver
 ```
 
 ### Common Subkeys under `<instanceID>`
@@ -24,7 +24,7 @@ Not every instance has the same subkeys or values. I won't add details on the Pn
 
 One thing to point out here is that there're two APIs which I almost didn't notice:
 - [`IoOpenDeviceRegistryKey`](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-ioopendeviceregistrykey) & `PLUGPLAY_REGKEY_DEVICE` opens the per device instance hardware key in the `Enum` branch (`HKLM\SYSTEM\CCS\Enum\<Enumerator>\<DeviceID>\<InstanceID>\Device Parameters`)
-- [`IoOpenDriverRegistryKey`](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-ioopendriverregistrykey) opens the per driver service key in the `Services` branch (`HKLM\SYSTEM\CCS\Services\<ServiceName>\Parameters`)
+- [`IoOpenDriverRegistryKey`](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-ioopendriverregistrykey) & `DriverRegKeyParameters` opens the per driver parameters key in the `Services` key (`HKLM\SYSTEM\CCS\Services\<ServiceName>\Parameters`)
 
 Each line shows the value the reader uses when the entry is missing (`?` where I don't know it), the type and the range. Everything listed below is based on personal findings, mistakes may exist (especially since this list got created using several drivers).
 
@@ -83,12 +83,12 @@ Each line shows the value the reader uses when the entry is missing (`?` where I
     "SymbolicName" = ?; // REG_SZ
     "SystemInputSuppressionEnabled" = ?; // REG_DWORD (bool)
     "SystemWakeEnabled" = 0; // REG_DWORD (bool)
-    "TestIdleMonitorDim" = 1; // REG_DWORD, seconds
-    "TestIdleTimeoutNoHandles" = 1; // REG_DWORD, seconds
+    "TestIdleMonitorDim" = ?; // REG_DWORD, W10 22H2 in ms (default 1000), W11 22H2 in sec (default 1)
+    "TestIdleTimeoutNoHandles" = ?; // REG_DWORD, W10 22H2 in ms (default 1000), W11 22H2 in seconds (default 1)
     "TestIdleTimeoutNoHandlesInitial" = 5000; // REG_DWORD, ms
     "Usb4HostName" = ?; // REG_SZ
     "UsbccgpCapabilities" = 0; // REG_DWORD
-    "UserSetDeviceIdleEnabled" = 0; // REG_DWORD (bool), shows the power saving box in Device Manager
+    "UserSetDeviceIdleEnabled" = 0; // REG_DWORD (bool), allows the user to override the idle setting, ignored if DeviceIdleEnabled is missing
     "UseStrictBiosHandoff" = ?; // REG_DWORD (bool)
     "VendorRevision" = ?; // REG_DWORD
     "VhfMode" = 0; // REG_DWORD, range 0-2
@@ -123,7 +123,7 @@ Each line shows the value the reader uses when the entry is missing (`?` where I
     "ASPMOptOut" = 0; // REG_DWORD (bool), PCIe 1.1+
     "AtomicsOptIn" = 0; // REG_DWORD (bool)
     "BridgeUseNativeWakeInfo" = 0; // REG_DWORD (bool)
-    "BusDataLinkSettleTime" = 0; // REG_DWORD, range 0-150
+    "BusDataLinkSettleTime" = ?; // REG_DWORD (ms), missing = no override, range 0-150 on 23H2
     "BusDelayTimeAfterDpc" = 0; // REG_DWORD, 100+, 25H2
     "BusDpcRpBusyTime" = 0; // REG_DWORD, 25H2
     "D3ColdSupported" = ?; // REG_DWORD (bool)
@@ -154,13 +154,8 @@ Each line shows the value the reader uses when the entry is missing (`?` where I
     "EnableIdlePowerManagement" = 0; // REG_DWORD (bool)
     "EnableNVMeInterface" = ?; // REG_DWORD (bool), missing = feature NativeNVMeStackForGeClient, 25H2
     "FwActivateTimeoutForController" = ?; // REG_DWORD, 25H2
-    "GeneratedID" = ?; // REG_BINARY, 16 bytes
     "IdleTimeoutInMS" = 60000; // REG_DWORD, ms
-    "InitialTimestamp" = ?; // REG_QWORD
-    "Is1667Device" = 4294967295; // REG_DWORD
     "PLDRTimeout" = 10; // REG_DWORD, 0 is ignored
-    "PowerCycleCount" = 0; // REG_DWORD
-    "PowerCycleCountOverride" = ?; // REG_DWORD
     "PowerSrbTimeout" = ?; // REG_DWORD, range 1-110
     "StorageD3InModernStandby" = ?; // REG_DWORD (bool), 25H2
     "TotalSenseDataBytes" = 256; // REG_DWORD
@@ -175,7 +170,12 @@ Each line shows the value the reader uses when the entry is missing (`?` where I
     "BusyRetryCount" = 20; // REG_DWORD
     "DisableIdlePowerManagement" = 0; // REG_DWORD (bool)
     "EnableLogoETW" = 0; // REG_DWORD (bool)
+    "GeneratedID" = ?; // REG_BINARY, 16 bytes
+    "InitialTimestamp" = ?; // REG_QWORD
+    "Is1667Device" = 4294967295; // REG_DWORD
     "MinimumIdleTimeoutInMS" = 4294967295; // REG_DWORD, ms
+    "PowerCycleCount" = 0; // REG_DWORD, if PowerCycleCountOverride is missing
+    "PowerCycleCountOverride" = ?; // REG_DWORD
     "QueueFullWaitIoPercentage" = 25; // REG_DWORD, range 0-100
 
 // Interrupt Management
@@ -194,7 +194,7 @@ Each line shows the value the reader uses when the entry is missing (`?` where I
 "HKLM\\SYSTEM\\CurrentControlSet\\Enum\\<enumerator>\\<deviceID>\\<instanceID>\\Device Parameters\\Interrupt Management\\Affinity Policy";
     "AssignmentSetOverride" = 0; // REG_DWORD, REG_QWORD, REG_BINARY, processor mask for DevicePolicy 4
     "DevicePolicy" = 0; // REG_DWORD, IRQ_DEVICE_POLICY 0-6
-    "DevicePriority" = 2; // REG_DWORD, IRQ_PRIORITY 0-3
+    "DevicePriority" = 0; // REG_DWORD, IRQ_PRIORITY 0-3, 0 = IrqPriorityUndefined
     "GroupOverride" = 0; // REG_DWORD, processor group of AssignmentSetOverride, 0xFFFF = none
     "GroupPolicy" = 0; // REG_DWORD (bool)
 

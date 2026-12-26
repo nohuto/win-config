@@ -113,6 +113,8 @@ The suboptions probably overlap the documentation. If so, you can open the [page
 >
 > — Microsoft, [About Dynamic Host Configuration Protocol](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/dhcp/about-dynamic-host-configuration-protocol)
 
+Note that even with a static IP, disabling `Dhcp` can prevent Wi-Fi services from starting (as `WlanSvc` depends on `Wcmsvc` -> `WinHttpAutoProxySvc` -> `Dhcp`).
+
 | Name | Description | Type | Dependencies | Command Line |
 | --- | --- | --- | --- | --- |
 | `Dhcp` | Registers and updates IP addresses and DNS records for this computer. If this service is stopped, this computer will not receive dynamic IP addresses and DNS updates. If this service is disabled, any services that explicitly depend on it will fail to start. | Win32 Share Process (32) | NSI, Afd | C:\Windows\system32\svchost.exe -k LocalServiceNetworkRestricted -p |
@@ -351,8 +353,6 @@ Note that disabling this service will cause memory management features like memo
 - Service = `C:\Windows\system32\svchost.exe -k LocalSystemNetworkRestricted -p`
 - DLL = `C:\Windows\System32\sysmain.dll`
 
-The `EnableSuperfetch` value has no effect whenever this service is disabled, `EnablePrefetcher` is read by the kernel itself ([`PfSnParametersRead`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/PfSnParametersRead.c)), the same goes for `EnableSuperfetch` ([`PfpParametersRead`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/PfpParametersRead.c)).
-
 | Name | Description | Type | Dependencies | Command Line |
 | --- | --- | --- | --- | --- |
 | `SysMain` | SysMain (Superfetch) records app usage patterns, builds prefetch metadata (layout.ini), and warms the cache by preloading files/pages to cut boot and app startup latency, it also handles prefetcher behavior via EnablePrefetcher settings. ([Windows Internals, E7-P1](https://github.com/nohuto/Windows-Books/releases/download/7th-Edition/Windows-Internals-E7-P1.pdf)) | Win32 Share Process (32) | rpcss, fileinfo | C:\Windows\system32\svchost.exe -k LocalSystemNetworkRestricted -p |
@@ -520,8 +520,8 @@ See [Safe Mode Script](https://noverse.dev/docs/win-config/security/windows-defe
 
 | Name | Description | Type | Dependencies | Command Line |
 | --- | --- | --- | --- | --- |
-| `RemoteAccess` | Offers routing services to businesses in local area and wide area network environments. | Win32 Share Process (32) | RpcSS, Bfe, RasMan, Http | C:\Windows\System32\svchost.exe -k netsvcs |
-| `wanarp` | *Disabling stops `RasMan`, so no VPN or dial-up connection works.* - Remote Access IP ARP Driver | Kernel Driver (1) | - | System32\DRIVERS\wanarp.sys |
+| `RemoteAccess` | Offers routing services to businesses in local area and wide area network environments. | Win32 Share Process (32) | RpcSS, Bfe, RasMan, Http, NetBIOSGroup (group) | C:\Windows\System32\svchost.exe -k netsvcs |
+| `wanarp` | *Disabling this prevents `RasMan` from starting, breaking VPN/dial-up connections that use it.* - Remote Access IP ARP Driver | Kernel Driver (1) | - | System32\DRIVERS\wanarp.sys |
 | `wanarpv6` | Remote Access IPv6 ARP Driver | Kernel Driver (1) | - | System32\DRIVERS\wanarp.sys |
 | `RasMan` | Manages dial-up and virtual private network (VPN) connections from this computer to the Internet or other remote networks. If this service is disabled, any services that explicitly depend on it will fail to start. | Win32 Share Process (32) | WANARP, SstpSvc, DnsCache | C:\Windows\System32\svchost.exe -k netsvcs |
 | `RasAuto` | Creates a connection to a remote network whenever a program references a remote DNS or NetBIOS name or address. | Win32 Share Process (32) | RasAcd | C:\Windows\System32\svchost.exe -k netsvcs -p |

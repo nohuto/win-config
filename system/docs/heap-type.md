@@ -200,6 +200,8 @@ Global Segment Heap switch read by [`RtlpHpApplySegmentHeapConfigurations`](http
 
 When setting that value to `0` it would "force" NT Heap, means it overrides per process `FrontEndHeapDebugOptions = 8` (segment heap) changes too.
 
+Theres a separate IFEO `HeapFeatures` (REG_QWORD) override too, which may override the global (?).
+
 ```c
 // RtlpHpApplySegmentHeapConfigurations (23H2)
 

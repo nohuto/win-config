@@ -278,8 +278,8 @@ Everything listed below is based on personal findings, mistakes may exist.
                                    // https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/bDwmResizeOptimizationOverride.c
                                    // https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/GreWindowResizeStarted.c
                                    // https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/GreEnableWindowResizeOptimization.c
-    "ResizeTimeoutGdi" = 0; // REG_DWORD (ms), only read together with EnableResizeOptimization
-    "ResizeTimeoutModern" = 1000; // REG_DWORD (ms), ^
+    "ResizeTimeoutGdi" = 0; // REG_DWORD (ms), queried separately, only used for the override if EnableResizeOptimization is present
+    "ResizeTimeoutModern" = 1000; // REG_DWORD (ms), ^, 0 if omitted from the registry override
 
     // dwmcore CCommonRegistryData (24H2+)
     "CompositorClockPolicy" = 1; // REG_DWORD, 0 = compositor clock follows primary monitor, 1 = the fastest monitor, >=2 = 1
@@ -293,7 +293,7 @@ Everything listed below is based on personal findings, mistakes may exist.
 
     // dwminit ShouldRestartSession
     "DisableSessionTermination" = 0; // REG_DWORD, 1 = never end session after repeated DWM failures
-    "ForceBasicDisplayAdapterOnDWMRestart" = 0; // REG_DWORD, 1 = use MS Basic Display Driver on first DWM restart (default = from 7th restart within 60 s)
+    "ForceBasicDisplayAdapterOnDWMRestart" = 0; // REG_DWORD, 1 = try MS Basic Display Driver on first DWM restart (default = from 8th restart within 60 s), skipped if DisableSessionTermination = 1
 
     // uDWM CDesktopManager::Initialize
     "ForceUDwmSoftwareDevice" = 0; // REG_DWORD, nonzero = software device

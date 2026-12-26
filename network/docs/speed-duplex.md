@@ -40,7 +40,7 @@ MS defines `0`-`10`, faster/specific speeds are written as the Mbps number (e.g.
 
 ```c
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Class\\{4D36E972-E325-11CE-BFC1-08002bE10318}\\00XX";
-    "*SpeedDuplex" = 0; // range 0-50000
+    "*SpeedDuplex" = 0; // 0-10 or speed in Mbps (>= 1000), driver dependent
 ```
 
 Theres also a hidden `LinkNegotiationProcess` value (Intel, shown as "Legacy Switch Compatibility Mode"), which seems to be meant for link problems with older switches, `1` = Disabled, `2` = Enabled.

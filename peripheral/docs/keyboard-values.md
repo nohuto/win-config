@@ -9,7 +9,7 @@
                            // "Controls how long you need to hold down a key before it starts repeating when typing"
     "KeyboardSpeed" = "31"; // REG_SZ, range 0-31, > 31 = 31
                             // "Adjusts how quickly a key repeats when held down after the repeat delay"
-    "InitialKeyboardIndicators" = "0"; // REG_SZ, UpdatePerUserKeyboardIndicators, 2 = Num Lock on after sign in, 2147483648 = keep the sign in screen state
+    "InitialKeyboardIndicators" = "2147483648"; // REG_SZ, UpdatePerUserKeyboardIndicators, 2 = Num Lock on after sign in, 2147483648 = keep the sign in screen state
     "PrintScreenKeyForSnippingEnabled" = 1; // REG_DWORD, 0 = PrintScreen doesnt open the screen clipping overlay
 
 "HKCU\\Control Panel\\Desktop";

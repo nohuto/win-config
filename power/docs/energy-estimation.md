@@ -36,7 +36,7 @@ else
 
 ## TaggedEnergy
 
-`eeprov.dll` only tags process energy when `DisableTaggedEnergyLogging` exists and is `0` (or `EnergyEstimationEnabled = 0`).
+The tagged provider in `eeprov.dll` requires a successful read of `DisableTaggedEnergyLogging = 0` and energy estimation enabled at init (`PtInitializeProvider`).
 
 ```c
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Power\\EnergyEstimation\\TaggedEnergy";

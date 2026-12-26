@@ -12,7 +12,7 @@ INIT:0000000140BA1690 dq offset KiEnableClockTimerPerCpuTickScheduling
 
 ## Build Differences
 
-Everything below is based on 23H2, when comparing it to 25H2, `SerializeTimerExpiration` data works the same, but `KiClockTimerPerCpuTickScheduling` is set whenever `KiClockTimerPerCpu` is set, and it no longer depends on `KiSerializeTimerExpiration`. 
+Everything below is based on 23H2, `SerializeTimerExpiration` works the same on 25H2, but the default for `KiClockTimerPerCpuTickScheduling` no longer depends on `KiSerializeTimerExpiration`. If `KiClockTimerPerCpu` is set, `EnablePerCpuClockTickScheduling = 0` (default) & `1` use per CPU ticks, `2+` still uses global ticks.
 
 24H2+ also changed the idle and timer insert code, see [KiDynamicTickDisableReason](https://noverse.dev/docs/win-config/system/timer-expiration/#kidynamictickdisablereason) & [KiClockTimerPerCpu](https://noverse.dev/docs/win-config/system/timer-expiration/#kiclocktimerpercpu).
 
@@ -292,7 +292,7 @@ Total Timers: 301, Maximum List: 6
 
 ### KiDynamicTickDisableReason
 
-`KiClockTimerOwner` moving between CPUs can happen through dynamic tick clock idle/resume. With dynamic tick enabled, it can stop using the periodic clock tick while the system is idle and set the clock timer for the next required due time instead, without it, it keeps using the periodic clock tick (this doesn't mean that `KiClockTimerOwner` changes). 
+`KiClockTimerOwner` moving between CPUs can happen through dynamic tick clock idle/resume. With dynamic tick enabled, it can stop using the periodic clock tick while the system is idle and set the clock timer for the next required due time instead, without dynamic tick the platform idle one shot is skipped (this doesn't mean that `KiClockTimerOwner` changes).
 
 The pseudocode below is from 23H2, on 24H2+ the idle part is in [`KePrepareClockTimerForPlatformIdle`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/KePrepareClockTimerForPlatformIdle.c), and the new clock owner comes from [`KiGetNextClockOwner`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/KiGetNextClockOwner.c).
 
@@ -410,7 +410,6 @@ else
 }
 ```
 
-`KePrepareClockTimerForIdle` & `KeResumeClockTimerFromIdle` (they read `KiDynamicTickDisableReason` as shown above) would get skipped when `DISABLEDYNAMICTICK` is enabled:
 
 ```c
 // KeInitializeClock (23H2)

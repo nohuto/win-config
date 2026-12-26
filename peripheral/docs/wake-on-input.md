@@ -1,6 +1,6 @@
 # Wake on Input
 
-Currently disables wake on input via win32k list of input types that may wake the display (`WakeOnInputDeviceTypes`) & per device values of USB/HID devices. Waking from sleep is the devices "Allow this device to wake the computer" setting (`WaitWakeEnabled`/`RemoteWakeEnabled`).
+WinConfig sets `WakeOnInputDeviceTypes` to `0`, clears the current user's overrides & changes the USB/HID device values below. The win32k mask controls which input types may wake the display in Filtered mode. Waking the computer from sleep also depends on the device, its driver & whether it's armed for wake.
 
 - [`powercfg /devicequery wake_programmable`](https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options#availablesleepstates-or-a) -> devices that are user configurable to wake the system from a sleep state
 - [`powercfg /devicequery wake_armed`](https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options#availablesleepstates-or-a) -> currently configured to wake the system from any sleep state
@@ -26,6 +26,8 @@ Each bit is an input device type whose input may wake the display while win32k f
 "HKLM\\SYSTEM\\INPUT"; // win32kbase CInputGlobals::UpdateWakeOnInputDeviceTypesFromRegistry
     "WakeOnInputDeviceTypes" = 46; // REG_DWORD, 0x2 mouse, 0x4 keyboard, 0x8 touch, 0x10 pen, 0x20 precision touchpad
 ```
+
+win32k reads `HKCU\Software\Microsoft\Input\WakeableInputTypes` after the machine mask. A nonzero DWORD sets the corresponding bit again, even if the mask was `0`. WinConfig deletes `Mouse`, `Keyboard`, `Touch`, `Pen` & `PrecisionTouchpad` from this key for the current user only. Reverting resets the machine & device values. It doesn't restore the previous user overrides. If an override is set again, it can enable that input type on the next read.
 
 ```c
 // CInputGlobals::UpdateWakeOnInputDeviceTypesFromRegistry (win32kbase, 23H2)

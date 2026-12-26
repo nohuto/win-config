@@ -4,11 +4,11 @@ Turns off touch keyboard, pen, touchpad gesture and tablet mode settings.
 
 ## Touch Screen
 
-The suboption disables touch screens via `pnputil /disable-device`.
+The suboption disables matching touch screens via `CM_Disable_DevNode` (`CM_DISABLE_PERSIST`), or sets `CONFIGFLAG_DISABLED` in `ConfigFlags` for devices that aren't present.
 
-It finds the devices by the HWID `HID_DEVICE_UP:000D_U:0004`, which `input.inf` installs as "HID-compliant touch screen", `0x0D` is `HID_USAGE_PAGE_DIGITIZER`, `0x04` is `HID_USAGE_DIGITIZER_TOUCH_SCREEN`.
+It finds the devices by the hardware/compatible ID `HID_DEVICE_UP:000D_U:0004`, which `input.inf` installs as "HID-compliant touch screen", `0x0D` is `HID_USAGE_PAGE_DIGITIZER`, `0x04` is `HID_USAGE_DIGITIZER_TOUCH_SCREEN`.
 
-`pnputil` writes a single value, `CONFIGFLAG_DISABLED` bit in the devices `ConfigFlags`, example:
+Example of the `CONFIGFLAG_DISABLED` bit in `ConfigFlags` after `pnputil /disable-device`.
 
 ```c
 - HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Enum\HID\VID_80EE&PID_0022&Col01\6&2ec961e1&0&0000|"ConfigFlags"=dword:00000000
@@ -97,9 +97,6 @@ See links below for reference.
     "HoldTime" = 2300;
     "FlickMode" = 1;
     "FlickTolerance" = 50;
-    "Latency" = 8;
-    "SampleTime" = 8;
-    "UseHWTimeStamp" = 1;
     "SguiMode" = 0;
     "HoldMode" = 1;
     "MouseInputResolutionX" = 0;
@@ -107,7 +104,11 @@ See links below for reference.
     "MouseInputFrequency" = 0;
     "EraseEnable" = 1;
     "RightMaskEnable" = 1;
-    "Color" = 0xC0000000C0000000; // ?
+
+"HKLM\\SOFTWARE\\Microsoft\\TouchPrediction";
+    "Latency" = 8;
+    "SampleTime" = 8;
+    "UseHWTimeStamp" = 1;
 
 "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\TabletMode";
     "STCDefaultMigrationCompleted" = 0;
@@ -129,10 +130,10 @@ See links below for reference.
     "Left" = { 0x4846455758C33841, 0x9F7145B888BB26B8 };
     "UpLeft" = { 0x47F38E42CEFA51BC, 0xEBDFECA56A8CB1AC };
     "Up"= { 0x450285124653D974, 0x8090833CF6D41AA0 };
-    "UpRight" = { 0x47F38E42CEFA51BC, 0x6A8CB1ACEBDFECA5 };
-    "Right" = { 0xC267B8DE4FA8068E, 0x4E301EF93B324FAB };
-    "DownRight" = { 0x47F38E42CEFA51BC, 0x6A8CB1ACEBDFECA5 };
-    "Down" = { 0x441A7051435776E6, 0xF7C82D37F0853D9B };
+    "UpRight" = { 0x47F38E42CEFA51BC, 0xEBDFECA56A8CB1AC };
+    "Right" = { 0x4FA8068EC267B8DE, 0x4E301EF93B324FAB };
+    "DownRight" = { 0x47F38E42CEFA51BC, 0xEBDFECA56A8CB1AC };
+    "Down" = { 0x435776E6441A7051, 0xF7C82D37F0853D9B };
     "DownLeft" = { 0x47F38E42CEFA51BC, 0xEBDFECA56A8CB1AC };
 
 "HKCU\\Software\\Microsoft\\Touchpad"; // SettingsHandlers_DesktopTaskbar
@@ -148,6 +149,9 @@ See links below for reference.
 "HKCU\\Control Panel\\Cursors"; // win32kbase
     "ContactVisualization" = 1; // REG_DWORD, "Touch indicator"
     "GestureVisualization" = 31; // REG_DWORD
+
+"HKCU\\Control Panel\\Cursors\\CursorCrosshairSettings";
+    "Color" = 0x80000000; // REG_DWORD, 25H2
 
 "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ImmersiveShell"; // twinui, W10 tablet mode
     "SignInMode" = ?; // REG_DWORD, "When I sign in"

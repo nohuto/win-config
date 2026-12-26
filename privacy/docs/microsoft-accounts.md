@@ -10,6 +10,8 @@ Local Security Policy option "Accounts: Block Microsoft accounts" (Security Sett
 >
 > *This setting does not affect adding a Microsoft account for application authentication. For example, if this setting is enabled, a user can still provide a Microsoft account for authentication with an application such as Mail, but the user cannot use the Microsoft account for single sign-on authentication for other applications or services (in other words, the user will be prompted to authenticate for other applications or services).*"
 
+Before using `Block Adding/Using Accounts` (`NoConnectedUser = 3`), make sure you can sign in with a local admin account, existing MS accounts won't be able to sign in to Windows either.
+
 ```c
 // This policy is disabled
 services.exe	RegSetValue	HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\NoConnectedUser	Type: REG_DWORD, Length: 4, Data: 0

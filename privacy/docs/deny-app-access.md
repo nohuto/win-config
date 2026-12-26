@@ -1,6 +1,6 @@
 # Deny App Access
 
-Denies the access for everything, only leaving the microphone enabled. Note `Deny 'User Info Access'` = prevents users from managing the ability to allow apps (not desktop apps) to access the user name, account picture, and domain information.
+Denies the access for everything, only leaving the microphone and `AllowUserInfoAccess` enabled. Note `Deny 'User Info Access'` = prevents users from managing the ability to allow apps (not desktop apps) to access the user name, account picture, and domain information.
 
 "Text and image generation" (`systemAIModels`, `LetAppsAccessSystemAIModels`) & "Passkeys" (`passkeys`, `passkeysEnumeration`) only exist on 24H2+, `CapabilityAccessManager.dll` has the names (23H2 e.g. doesn't).
 

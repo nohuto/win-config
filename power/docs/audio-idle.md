@@ -114,7 +114,6 @@ RtlInitUnicodeString(&v17, L"CSPerformanceIdleTime");
 RtlInitUnicodeString(&v18, L"IdlePowerState");
 ```
 
-`GUID_LOW_POWER_EPOCH` is a power setting GUID. `PowerSettingCallback` stores whether its 4 byte value is nonzero at `+1080` (`Context + 270` in `DeviceStart`) and registers idle detection again, with the both `CS*` ones when its nonzero and the other two otherwise.
 
 ```c
 // DeviceStart (24H2)

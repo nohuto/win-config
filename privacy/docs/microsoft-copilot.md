@@ -4,6 +4,8 @@
 
 `TurnOffWindowsCopilot` only disables the Copilot pane of 22H2/23H2, ([Policy CSP WindowsAI](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai#turnoffwindowscopilot): "The TurnOffWindowsCopilot policy isn't for the new Copilot experience"), means you've to uninstall it.
 
+MS also documents [AppLocker](https://learn.microsoft.com/en-us/windows/client-management/manage-windows-copilot#remove-or-prevent-installation-of-the-microsoft-copilot-app) for blocking the consumer app.
+
 `CopilotDisabledReason`:
 ```c
 ValueW = RegGetValueW(

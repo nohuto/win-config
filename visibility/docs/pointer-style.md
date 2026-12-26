@@ -8,6 +8,8 @@ Custom colors store the color in `CursorColor` as a Win32 [`COLORREF`](https://l
 
 If you want a full custom cursor pack instead of Windows built in white, black, inverted, or recolored accessibility cursors, you can install one from different sources such as [vsthemes.org](https://vsthemes.org/en/cursors/).
 
+Note that `Clear Installed Custom Cursors` can remove entire folders under `%SystemRoot%\Cursors`, which includes manually installed packs/other files in those folders.
+
 1. Download and extract the pack
 2. Copy the pack files into `%SystemRoot%\Cursors\<Pack Name>` if you want to keep them in the standard system cursor location
 3. Open `main.cpl`, go to the `Pointers` tab, select a cursor role, click `Browse`, and pick the downloaded `.cur` or `.ani` file
@@ -26,7 +28,9 @@ If you want a full custom cursor pack instead of Windows built in white, black, 
 
 ```c
 // Main style
-// 0 = White, 1 = Black, 2 = Inverted, 6 = Custom color
+// Size 1: 0 = White, 1 = Black, 2 = Inverted
+// Larger sizes: 3 = White, 4 = Black, 5 = Inverted (generated cursors)
+// 6 = Custom color
 HKCU\Software\Microsoft\Accessibility\CursorType	Type: REG_DWORD
 
 // Custom color only (COLORREF format: 0x00bbggrr)

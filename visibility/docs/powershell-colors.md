@@ -1,6 +1,5 @@
 # PowerShell Colors
 
-The option only is shown when `Windows Console Host` is the default terminal.
 
 - `ScreenColors`, located in `HKCU\Console\%SystemRoot%_System32_WindowsPowerShell_v1.0_powershell.exe`
   - `0-3` bit = `Foreground color`  

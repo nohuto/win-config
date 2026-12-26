@@ -254,7 +254,7 @@ It's recommended to change the pointer speed via `Bluetooth & devices > Mouse`, 
 
 "HKCU\\Control Panel\\Desktop";
     "MouseWheelRouting" = 2; // REG_DWORD, 0 = window with focus, 1 = focus for desktop apps and pointer for Store apps, 2 = window under the pointer
-    "WheelScrollLines" = "3"; // REG_SZ, range 1-100 lines, -1 = one screen
+    "WheelScrollLines" = "3"; // REG_SZ, 0 = no scrolling, -1 = one screen
     "WheelScrollChars" = "3"; // REG_SZ
 
 "HKCU\\Control Panel\\Cursors";

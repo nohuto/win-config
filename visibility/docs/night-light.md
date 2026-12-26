@@ -64,7 +64,7 @@ Example data:
 | 70 | `previewColorTemperatureChanges` | bool | Specifies whether blue light reduction color temperature changes should be previewed. | missing |
 | 80 | `darkMode` | bool | Specifies whether app mode should change when blue light reduction is turned on or off. | missing |
 
-`ScheduleTime` has type int8, field `0` is `hour` and field `1` is `minute` (often leaves `minute` out when it is `0`).
+`ScheduleTime` is a struct, both members have type int8, field `0` is `hour` and field `1` is `minute` (often leaves `minute` out when it is `0`).
 
 ## [BlueLightReduction.BlueLightReductionState](https://github.com/MicrosoftDocs/windows-dev-docs/blob/docs/hub/apps/develop/settings/settings-common.md#type-windowsdatabluelightreductionbluelightreductionstate-structure) structure
 

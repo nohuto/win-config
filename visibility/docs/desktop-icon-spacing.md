@@ -8,13 +8,13 @@ Location:
 ```
 
 - Default: `75px` (`-1125`)
-- Min: `32px` (`-480`)
-- Max: `182px` (`-2730`)
+- Tool min: `32px` (`-480`)
+- Tool max: `182px` (`-2730`)
 
 Value gets calculated with:
 
 ```c
--15*px
+-15*px // 96 DPI
 
 -15*75 = -1125 // default
 ```

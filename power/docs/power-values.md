@@ -222,7 +222,7 @@ Everything listed below is based on personal findings, mistakes may exist.
 
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power";
     "FlushPolicy" = 0; // REG_DWORD, PopFlushPolicy
-    "IdleScanInterval" = 30; // REG_DWORD, PopIdleScanInterval, above 300 = 300
+    "IdleScanInterval" = 30; // REG_DWORD (sec), 0 = no scan timer, 4294967295 = 30, other values above 300 = 300
     "SkipTickOverride" = 1; // REG_DWORD, PopSkipTickPolicy
     "SleepStudyDeviceAccountingLevel" = 4; // REG_DWORD, PopSleepStudyDeviceAccountingLevel
     "SleepStudyDisabled" = 0; // REG_DWORD, PopSleepStudyDisabled
@@ -286,7 +286,8 @@ enum _KPROCESS_PPM_POLICY
     ProcessPpmWindowVisible=6,
     ProcessPpmWindowInFocus=7,
     ProcessPpmMaximumThrottle=8,
-    MaxProcessPpmPolicy=9
+    ProcessPpmWindowInFocusUserIdle=9,
+    MaxProcessPpmPolicy=10
 };
 
 enum _KHETERO_CPU_QOS
@@ -693,7 +694,7 @@ struct _PROC_PERF_DOMAIN// Size=0x428 (Id=1969)
 ```
 ## [StorageD3InModernStandby](https://learn.microsoft.com/en-us/windows-hardware/design/component-guidelines/power-management-for-storage-hardware-devices-intro#d3-support)
 
-Used in the `Disable D3 in Modern Standby` suboption, the value isn't in the power key, but since the first suboption is already related to ModernStandby, and creating a new option for that would be too much, I'll add it here for now.
+Used in the `Disable Storage D3 in Modern Standby)` suboption, the value isn't in the power key, but since the first suboption is already related to ModernStandby, and creating a new option for that would be too much, I'll add it here for now.
 
 > "*When the system is not in use, Windows may opportunistically turn off power to some set of devices to conserve energy. In Modern Standby, the system remains in S0. Even while in S0, all peripheral devices may eventually be powered down due to idle timeouts. This state is defined as "S0 Low Power Idle". Once all devices are in a low-power state, even more of the system infrastructure (e.g. busses, timers, ...) may be powered down. The general rule of thumb is to place the device in the deepest possible D-state when it is idle, even when the system state is S0. Depending on implementation details of the processor complex and platform design, peripheral devices may be required to go to an F-state, D3 Hot, or D3 Cold (power is cut). To mitigate the need for a function driver to manage these implementation details, drivers should go to the deepest appropriate device state in order to maximize battery life.*"
 >
@@ -701,7 +702,7 @@ Used in the `Disable D3 in Modern Standby` suboption, the value isn't in the pow
 
 ```c
 "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Storage";
-    "StorageD3InModernStandby" = 4294967295; // REG_DWORD, StorageD3RegistryState, 0 = D3 off, 1 = D3 on
+    "StorageD3InModernStandby" = 4294967295; // REG_DWORD, StorageD3RegistryState, 4294967295 = internal fallback, DllInitialize reads 0 as off and a nonzero as on
 ```
 
 

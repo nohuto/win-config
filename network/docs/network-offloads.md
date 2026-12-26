@@ -141,7 +141,6 @@ typedef struct _NDIS_OFFLOAD_PARAMETERS {
     } VxlanParameters;
     ULONG Value;
   } EncapsulationProtocolParameters;
-  _ENCAPSULATION_PROTOCOL_PARAMETERS _ENCAPSULATION_PROTOCOL_PARAMETERS;
   struct {
     UCHAR IPv4;
     UCHAR IPv6;

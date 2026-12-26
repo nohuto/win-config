@@ -4,11 +4,11 @@
 
 ### Icon View
 
-![](https://github.com/nohuto/win-config/blob/main/visibility/images/panel0.png?raw=true)
+![](https://github.com/nohuto/win-config/blob/main/visibility/images/panel1.png?raw=true)
 
 ### Category View
 
-![](https://github.com/nohuto/win-config/blob/main/visibility/images/panel1.png?raw=true)
+![](https://github.com/nohuto/win-config/blob/main/visibility/images/panel0.png?raw=true)
 
 ## [Windows Policies](https://noverse.dev/policies)
 

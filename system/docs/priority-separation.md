@@ -26,7 +26,9 @@ Means that stopped timer no longer sends the clock interrupt used to call [`KiUp
 
 ### ClockTickIdleEstimateFix (24H2+)
 
-`Feature_Servicing_Kernel_ClockTickIdleEstimateFix` can make the `KClockTimerKTimerExpirationPseudoHr` deadline (`ClockTimerEntries[1]`) waking, which keeps clock interrupts running after something initially programs the timer. 23H2 always sets its low `TypeFlags` bits to `3` (active + non waking):
+`Feature_Servicing_Kernel_ClockTickIdleEstimateFix` can make the `KClockTimerKTimerExpirationPseudoHr` deadline (`ClockTimerEntries[1]`) waking, which keeps clock interrupts running after something initially programs the timer. 23H2 `KiUpdateTime` sets its low `TypeFlags` bits to `3` (active + non waking).
+
+With `KiSerializeTimerExpiration = 0`, `KePrepareNonClockOwnerForIdle` can still set entry `1` to waking if it finds a due time:
 
 ```c
 // KiUpdateTime (23H2)
@@ -60,7 +62,7 @@ lkd> .printf "state=%x direct=%u enabled=%u\n", @$t0, ((@$t0 >> 1) & 1), (@$t0 &
 state=47 direct=1 enabled=1
 ```
 
-With the feature enabled, `KClockTimerKTimerExpirationPseudoHr` has low bits `1`, so [`KePrepareClockTimerForIdle`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/KePrepareClockTimerForIdle.c) keeps/rearms the timer (its clock interrupts reach `KiUpdateRunTime`), which also explains why the issue doesn't appear the same way on 25H2 as on 23H2.
+If entry `1` is still active with low bits `1` when [`KePrepareClockTimerForIdle`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/KePrepareClockTimerForIdle.c) goes through the entries, it counts as a waking deadline. With `KiSerializeTimerExpiration = 0`, a non clock owner can cancel entries `1` & `2` before that scan if it doesn't find a timer due time.
 
 ![](https://github.com/nohuto/win-config/blob/main/system/images/ps-clocktickidleestimatefix-25h2.png?raw=true)
 
@@ -347,9 +349,9 @@ if ( !v2 || !PspUseJobSchedulingClasses )
 
 The ms were calculated while `KeMaximumIncrement` (maximum time between clock interrupts) = `2625a`/`15.625 ms` (`~5.208 ms` per QU on 23H2, `~0.868 ms` per 24H2 `ShortThreadQuantum` QU), see '[Cycles per QU](https://noverse.dev/docs/win-config/system/priority-separation/#cycles-per-qu)'.
 
-Quantum length is fixed at boot from `KeMaximumIncrement`, increasing the timer resolution doesn't shorten it.
+Cycles per QU are set at boot from `KeMaximumIncrement`, increasing the timer resolution doesn't shorten the QU.
 
-As shown in the [captures](https://noverse.dev/docs/win-config/system/priority-separation/#duration-captures) below, using *Variable* on 24H2+ makes [`KiQueryQuantumReset`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/KiQueryQuantumReset.c) return a reset that depends on the threads [`BamQosLevel`](https://noverse.dev/docs/win-config/system/priority-separation/#qos-quantum-override-bamqoslevel). The table below then only sets the first quantum of a new thread ([`KeStartThread`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/KeStartThread.c) copies the process `QuantumReset`), every reset after that is from the QoS level.
+With `ShortThreadQuantum` & *Variable* enabled, [`KiQueryQuantumReset`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/KiQueryQuantumReset.c) uses the threads [`BamQosLevel`](https://noverse.dev/docs/win-config/system/priority-separation/#qos-quantum-override-bamqoslevel) for levels `0-7`, otherwise it returns the stored reset. [`KiQuantumEnd`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/KiQuantumEnd.c) can also skip that call, e.g. on 25H2 it uses `127` QU if `DisableQuantum` is set & the priority is `16+`.
 
 If using fixed intervals, the QU from the table are used.
 
@@ -386,17 +388,17 @@ Same setup as in '[KiUpdateRunTime, Captures](https://noverse.dev/docs/win-confi
 
 ![](https://github.com/nohuto/win-config/blob/main/system/images/ps-18-23H2.png?raw=true)
 
-##### 6/18 QU, 25H2
+##### 2/36 QU, 25H2
 
-As shown in the '[QoS Quantum Override (BamQosLevel)](https://noverse.dev/docs/win-config/system/priority-separation/#qos-quantum-override-bamqoslevel)', whenever using the variable table on 24H2+, the threads get their QU from `BamQosLevel`.
+As shown in the '[QoS Quantum Override (BamQosLevel)](https://noverse.dev/docs/win-config/system/priority-separation/#qos-quantum-override-bamqoslevel)', whenever using the variable table on 24H2+ (with `ShortThreadQuantum`), the threads get their QU from `BamQosLevel`.
 
-This capture also proves that, as it uses `31.250ms` all the time (FG/BG).
+This capture also kind of proves that, as it uses `31.250ms` all the time (FG/BG).
 
 ![](https://github.com/nohuto/win-config/blob/main/system/images/ps-6-18-25H2.png?raw=true)
 
 ##### 18 QU, 25H2
 
-When using the fixed table entries on 24H2+, then [`BamQosLevel` isn't used](https://noverse.dev/docs/win-config/system/priority-separation/#qos-quantum-override-bamqoslevel), and all threads use 18/36 QU depending on the interval.
+When using the fixed table entries on 24H2+, then [`BamQosLevel` isn't used](https://noverse.dev/docs/win-config/system/priority-separation/#qos-quantum-override-bamqoslevel), and all threads use 18/36 QU depending on the interval (also see [Quantum Exceptions](#quantum-exceptions)).
 
 ![](https://github.com/nohuto/win-config/blob/main/system/images/ps-18-25H2.png?raw=true)
 
@@ -1019,7 +1021,7 @@ KiTimeUpdateTryAcquireTickLock = 1;
 KeQuantumEndTimerIncrement = v3;
 ```
 
-Clock interrupts call [`KiUpdateRunTime`](https://github.com/nohuto/pseudocode/blob/main/11-24H2/ntoskrnl.exe/KiUpdateRunTime.c), which checks the running threads quantum. 23H2 uses the normal clock interval (`KeMaximumIncrement`, up to `15.625 ms`) for the quantum end, 24H2+ uses `KeQuantumEndTimerIncrement` (`1.740 ms`), so with per CPU clock tick scheduling a busy processor gets a quantum check every ~`1.74 ms`.
+Clock interrupts call [`KiUpdateRunTime`](https://github.com/nohuto/pseudocode/blob/main/11-24H2/ntoskrnl.exe/KiUpdateRunTime.c), which checks the running threads quantum. With [per CPU clock tick scheduling](https://noverse.dev/docs/win-config/system/timer-expiration/#enablepercpuclocktickscheduling) it programs `KClockTimerQuantumEnd` using `KeMaximumIncrement` on 23H2 & `KeQuantumEndTimerIncrement` on 24H2+ (`1.740 ms` with `ShortThreadQuantum`).
 
 ```asm
 PAGE:0000000140B3D09C PspVariableQuantums_With_ShortQuantum dd 4240402h
@@ -1051,7 +1053,7 @@ Means with the `clock interval / 18` unit, the table now is:
 
 #### [QoS](https://learn.microsoft.com/en-us/windows/win32/procthread/quality-of-service) Quantum Override (`BamQosLevel`)
 
-See '[Duration Captures, 6/18 QU, 25H2](https://noverse.dev/docs/win-config/system/priority-separation/#618-qu-25h2)' for a capture showing that threads use their `BamQosLevel` to get the QU, instead of the 6 (BG)/18 (FG) QU.
+See '[Duration Captures, 2/36 QU, 25H2](https://noverse.dev/docs/win-config/system/priority-separation/#236-qu-25h2)' for an example of similar FG & BG intervals despite the different stored resets.
 
 `BamQosLevel` override doesn't use the `PspVariableQuantums`/`PspFixedQuantums` tables, those still fill `PspForegroundQuantum`, which [`PspComputeQuantum`](https://github.com/nohuto/pseudocode/blob/main/11-24H2/ntoskrnl.exe/PspComputeQuantum.c) uses to get the stored quantum reset (except for idle class & job scheduling class). When `ShortThreadQuantum` and variable quantums are used, [`KiQueryQuantumReset`](https://github.com/nohuto/pseudocode/blob/main/11-24H2/ntoskrnl.exe/KiQueryQuantumReset.c) (exists since 24H2) can instead return a QoS reset (fixed quantums set `KiVariableQuantumEnabled` to `0` and won't use that override, see '[18 QU, 25H2](https://noverse.dev/docs/win-config/system/priority-separation/#18-qu-25h2)' capture). `_KTHREAD.BamQosLevel` is at `0x204`, which is the `a1 + 516` byte read below.
 

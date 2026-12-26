@@ -26,8 +26,7 @@ Anything written as "- *text*" behind the linked name equals the source where th
 | 16 | `0x00010000` | [Hide pointer while typing](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/NtUserHideCursorNoCapture.c) - *Mouse Properties* |
 | 17 | `0x00020000` | [Flat menus (untested)](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/xxxDrawMenuBarUnderlines.c) |
 | 18 | `0x00040000` | [Show shadows under windows](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/ShouldHaveShadow.c) - *Performance Options* |
-| 19 | `0x00080000` | SPI_GETBLOCKSENDINPUTRESETS |
-| 31 | `0x80000000` | [Master UI effects](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/xxxSystemParametersInfoWorker.c) - "When enabled, all user interface effects (combo box animation, cursor shadow, gradient captions, hot tracking, list box smooth scrolling, menu animation, menu underlines, selection fade, tool tip animation) are enabled." |
+| 31 | `0x80000000` | [Master UI effects](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kfull.sys/xxxSystemParametersInfoWorker.c) - e.g. menu animation requires both bit `31` and bit `1` to be set |
 | 32 | `0x00000001` in high dword | SPI_GETDISABLEOVERLAPPEDCONTENT |
 | 33 | `0x00000002` in high dword | Animate controls and elements inside windows (SPI_GETCLIENTAREAANIMATION) |
 | 36 | `0x00000010` in high dword | ClearType (SPI_GETCLEARTYPE) |

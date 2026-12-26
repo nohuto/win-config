@@ -1,6 +1,6 @@
 # Mouse Hover Time
 
-- `MouseHoverTime` controls how long the mouse must stay still over something before Windows treats it as a hover.
+- `MouseHoverTime` sets the default time the pointer has to stay inside the hover rectangle for `WM_MOUSEHOVER` (apps can set their own timeout via `TrackMouseEvent`).
 - `MenuShowDelay` controls the menu hover delay, mainly how long shell menus wait before opening a submenu while the pointer is on a menu entry.
 
 win32k reads both at sign-in ([`xxxUpdatePerUserSystemParameters`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/win32kfull.sys/xxxUpdatePerUserSystemParameters.c)), `MenuShowDelay` defaults to 400 ms, a missing `MouseHoverTime` takes the `MenuShowDelay` value and values below 10 ms become 10. The option only writes the registry, so sign out and in after changing it.
@@ -31,7 +31,7 @@ usage: msd_test [--tries 1-1000] [--delay 0-60000]
 
 #### Results
 
-As shown in the section below, using a data of `0` is the same as using a data of `10`:
+For `MNSetTimerToOpenHierarchy` (win32kfull), `MenuShowDelay` = `0` and `10` both end up with a `10 ms` timer interval. This doesn't apply to every menu timer, e.g., `MNSetTimerToAutoDismiss` uses `16 * MenuShowDelay` before the `10 ms` minimum, so `0` = `10 ms` and `10` = `160 ms`.
 
 ```powershell
 $ .\msd_test --tries 50 --delay 0
@@ -78,7 +78,7 @@ if ( g_lMenuPopupTimeout != -1 )
   goto LABEL_6;
 }
 g_lMenuPopupTimeout = 4 * GetDoubleClickTime() / 5; // fallback (depends on DoubleClickSpeed)
-if ( SHRegGetStringEx(HKEY_CURRENT_USER, L"Control Panel\\Desktop", L"MenuShowDelay", 2u, pszSrc, 6u) < 0 ) // 2 = REG_SZ
+if ( SHRegGetStringEx(HKEY_CURRENT_USER, L"Control Panel\\Desktop", L"MenuShowDelay", 2u, pszSrc, 6u) < 0 ) // 2 = RRF_RT_REG_SZ
 {
 LABEL_5:
   v4 = g_lMenuPopupTimeout;
@@ -90,7 +90,7 @@ else
 }
 ```
 
-It first uses [`SystemParametersInfoW(SPI_GETMENUSHOWDELAY)`](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-systemparametersinfoa), so the registry value is normally used through the API. If that API fails and no cached value exists, it falls back to `4 * GetDoubleClickTime() / 5`, means the fallback depends on the current double click speed (`HKCU\Control Panel\Mouse\DoubleClickSpeed`). By default it's set to `500 ms` = fallback becomes `400 ms`.
+It first uses [`SystemParametersInfoW(SPI_GETMENUSHOWDELAY)`](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-systemparametersinfoa), so the registry value is normally used through the API. If that API fails and no cached value exists, it tries to read `MenuShowDelay` directly from `HKCU\Control Panel\Desktop`. If that also fails, it uses `4 * GetDoubleClickTime() / 5`, means the fallback depends on the current double click speed (`HKCU\Control Panel\Mouse\DoubleClickSpeed`). By default it's set to `500 ms` = fallback becomes `400 ms`.
 
 ```c
 // CMenuToolbarBase::_SetTimer (shell32, 25H2)

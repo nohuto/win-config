@@ -26,7 +26,7 @@ This only matters on a Hyper-V host with a server NIC.
 | `*VMQ`| Enable/disable the VMQ feature. | `0` Disabled - `1` Enabled | `1` | Enumeration keyword. |
 | `*VMQLookaheadSplit` | Enable/disable splitting RX buffers into lookahead and post-lookahead buffers. | `0` Disabled - `1` Enabled | `1` | Starting with NDIS 6.30 / Windows Server 2012, this keyword is no longer supported. |
 | `*VMQVlanFiltering` | Enable/disable filtering packets by VLAN ID in the MAC header. | `0` Disabled - `1` Enabled | `1` | Enumeration keyword. |
-| `*RssOrVmqPreference` | Define whether VMQ capabilities should be enabled instead of RSS. | `0` Report RSS capabilities - `1` Report VMQ capabilities | `0`     | - |
+| `*RssOrVmqPreference` | Define whether VMQ capabilities should be enabled instead of RSS. | `0` Check `*RSS` - `1` Check `*VMQ` | `0`     | - |
 ### Setup Information
 
 ```powershell

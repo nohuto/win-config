@@ -222,7 +222,7 @@ else
 
 ### Throttle State
 
-Only scheduled threads whose task use a `Scheduling Category` of `Medium` or `High` are included in `CiScheduledThreadCount`. [`CiThreadIncrementScheduledCount`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiThreadIncrementScheduledCount.c) and [`CiThreadDecrementScheduledCount`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiThreadDecrementScheduledCount.c) update this count and call [`CiNdisUpdateThrottleState`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiNdisUpdateThrottleState.c) when it changes from `0` to `1`/from `1` to `0`. When the work item runs, [`CiNdisThrottle`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiNdisThrottle.c) sends `NetworkThrottlingIndex` when the count is nonzero, or `4294967295` when the count is zero.
+Only scheduled threads whose task use a `Scheduling Category` of `Medium` or `High` are included in `CiScheduledThreadCount`. [`CiThreadIncrementScheduledCount`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiThreadIncrementScheduledCount.c) and [`CiThreadDecrementScheduledCount`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiThreadDecrementScheduledCount.c) update this count and call [`CiNdisUpdateThrottleState`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiNdisUpdateThrottleState.c) when it changes from `0` to `1`/from `1` to `0`. When the work item runs, [`CiNdisThrottle`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiNdisThrottle.c) only sends a request if `(CiScheduledThreadCount != 0) != CiNdisThrottledDown`, it then sends `NetworkThrottlingIndex` for a nonzero count or `4294967295` for zero.
 
 [`CiNdisThrottle`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiNdisThrottle.c) sends the request to the previously opened `\Device\Ndis` handle using [`ZwDeviceIoControlFile`](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntddk/nf-ntddk-zwdeviceiocontrolfile).
 
@@ -263,7 +263,9 @@ typedef struct _NDIS_SET_RECEIVE_RATE {
 } NDIS_SET_RECEIVE_RATE;
 ```
 
-When the [IOCTL](https://learn.microsoft.com/en-us/windows-hardware/drivers/kernel/introduction-to-i-o-control-codes) succeeds, `CiNdisThrottledDown` records whether the MMCSS maximum is active.
+When the [IOCTL](https://learn.microsoft.com/en-us/windows-hardware/drivers/kernel/introduction-to-i-o-control-codes) succeeds, `CiNdisThrottledDown` records the state requested by MMCSS.
+
+Read `ndis!ndisPeriodicReceives+4` for the actual maximum.
 
 ### NDIS Request
 
@@ -275,7 +277,7 @@ When the [IOCTL](https://learn.microsoft.com/en-us/windows-hardware/drivers/kern
 >
 > — Microsoft, [NDIS_RECEIVE_THROTTLE_PARAMETERS structure](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ndis/ns-ndis-_ndis_receive_throttle_parameters)
 
-When MMCSS sends `1-70`, NDIS stores it as the MMCSS maximum and saves `Period = -1` (NDIS headers define `4294967295` as `NDIS_INDICATE_ALL_NBLS`, means when using it, MMCSS maximum is set to `4294967295` and `Period` gets cleared).
+When MMCSS sends `1-70` & the receive worker pool is available, NDIS stores it as the MMCSS maximum and saves `Period = -1` (NDIS headers define `4294967295` as `NDIS_INDICATE_ALL_NBLS`, means when using it, MMCSS maximum is set to `4294967295` and `Period` gets cleared).
 
 The NDIS maximum starts at 64 NBLs as [`ndisMInitializeAdapter`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ndis.sys/ndisMInitializeAdapter.c) basically hard codes every per processor table index to `6` (`64`), which can also be read:
 
@@ -340,7 +342,7 @@ fffff801`867a81c0  0000000a // 10
 lkd> dd mmcss!CiScheduledThreadCount L1
 fffff801`867a8100  00000005 // 5 scheduled Medium/High (Scheduling Category) threads
 lkd> db mmcss!CiNdisThrottledDown L1
-fffff801`867a82b0  01 // MMCSS maximum is used
+fffff801`867a82b0  01 // MMCSS requested throttling
 lkd> db mmcss!CiNdisThrottleInProgress L1
 fffff801`867a82c0  00 // no NDIS update queued
 lkd> dq mmcss!CiNdisDeviceHandle L1
@@ -545,7 +547,7 @@ boosted = 1000000 - 200000 = 800000 // 80ms
 
 ## NoLazyMode
 
-Controls whether [`CiSchedulerWait`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiSchedulerWait.c) does CPU idle/starvation detection and updates `CiProcessorIdleHistoryBits`, any nonzero registry value sets `CiSchedulerDisallowLazyMode` to `1`.
+Controls whether [`CiSchedulerWait`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiSchedulerWait.c) does CPU idle/starvation detection and updates `CiProcessorIdleHistoryBits`, note that only the low byte of `NoLazyMode` is checked, means e.g. `0x100` sets `CiSchedulerDisallowLazyMode` to `0`, `0x101` sets it to `1`.
 
 - `NoLazyMode = 0` = MMCSS samples processor idle state and total cycle counters after its boosted sleep, when no (potentially) starved processor is found, it updates the idle history as `(history << 1 | 1) & CiSchedulerIdleCycleBitMask`. A nonzero history below the mask causes an `IdleDetection` sleep for `SchedulerPeriod`, reaching the mask sets `CiSchedulerInLazyMode` and creates `IdleDetectionLazy` sleeps for `LazyModeTimeout`
 - `NoLazyMode = 1` = sampling/history update is skipped, so the idle history never fills and `IdleDetection`/`IdleDetectionLazy` don't happen. Active MMCSS threads use `Realtime` boosted sleep & `SleepResponsiveness` exhausted sleep (doesn't disable `DeepSleep`)
@@ -682,14 +684,22 @@ if ( CiSchedulerTimerResolution > 0x2710u ) // 0x2710 = 10000
 
 ```c
 // CiSchedulerTaskIndexYield
+v3 = a2;
 if ( a2 < CiSchedulerTimerResolution )
 {
   v3 = CiSchedulerTimerResolution;
 }
-
-if ( a3 < CiSchedulerTimerResolution )
+v4 = a3;
+if ( a3 != -1 )
 {
-  v4 = CiSchedulerTimerResolution;
+  if ( a3 < CiSchedulerTimerResolution )
+  {
+    v4 = CiSchedulerTimerResolution;
+  }
+  if ( v4 >= v3 )
+  {
+    v4 = -1;
+  }
 }
 ```
 
@@ -779,7 +789,7 @@ You can see in `Thread_SetChars` (or `Thread_Join`) which task a thread register
     "Background Only" = "FALSE"; // REG_SZ, TRUE/FALSE, only logged
     "BackgroundPriority" = 0; // REG_DWORD, range 1-8, only used by the Low category, missing = relative priority
     "Latency Sensitive" = "FALSE"; // REG_SZ, TRUE/FALSE, only logged
-    "Priority When Yielded" = 16; // REG_DWORD, range 1-19, stored as value - 1, upper limit while a task index yields
+    "Priority When Yielded" = 16; // REG_DWORD, range 1-19, upper limit on boosted priority while a task index yields
 ```
 
 `CiConfigTaskValues` of 25H2 `mmcss.sys`:

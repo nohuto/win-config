@@ -59,7 +59,7 @@ The titles below tell what binary I've the values from.
   "DisableExemptionForBCMStartupLatency" = 0; // REG_DWORD (bool), 0 = can skip BeginBCMStartupLatencyGracePeriod, nonzero disables the exemption & starts the grace period
 
   // CAastPreStartContext::RuntimeClassInitialize
-  "AastRenderDelayInMs" = 0; // REG_DWORD, range 0-4294967295 ms, delays UpdateEndpointVolume
+  "AastRenderDelayInMs" = 0; // REG_DWORD, range 0-4294967294 ms, delays UpdateEndpointVolume, 4294967295 = INFINITE
 
 "HKCU\\Software\\Microsoft\\Multimedia\\Audio";
   // LoadUserSettings
@@ -122,9 +122,9 @@ The titles below tell what binary I've the values from.
   "AudioDGInactiveTimeout" = 300; // REG_DWORD, range 0-4294967295 sec, inactivity delay before AudioDG termination, 0 schedules instantly
 
   // CAudioSrv::VAD_AudiosrvServiceStart
-  "AudioHealthMonitorLimit" = 5; // REG_DWORD, range 0-4294967295 (hangs), 0 disables monitor, if hang amount is positive it terminates AudioSrv
+  "AudioHealthMonitorLimit" = 5; // REG_DWORD, range 0-4294967295 (hangs), 0 disables monitor, the hang count must reach the limit before it can terminate AudioSrv
   "AudioSrvWatchDogTimerInMs" = 40000; // REG_DWORD, range 0-4294967295 ms
-  "RenderStreamVolumeTaperPower" = ""; // REG_SZ, decimal number (-96-0 dB)
+  "RenderStreamVolumeTaperPower" = ""; // REG_SZ
   "UnrestrictedPerProcessLoopback" = 0; // REG_DWORD (bool)
 
   // MyServiceInitialization
@@ -132,12 +132,12 @@ The titles below tell what binary I've the values from.
 
   // BlockSpatialAudioRegistryGates
   "DisableSpatialAudioGlobal" = 0; // REG_DWORD (bool)
-  "DisableSpatialAudioPerEndpoint" = 1; // REG_DWORD (bool), nonzero = PKEY_Endpoint_SpatialNotAllowed, 23H2 only
+  "DisableSpatialAudioPerEndpoint" = 1; // REG_DWORD (bool), nonzero = PKEY_Endpoint_SpatialNotAllowed, W10 22H2, W11 22H2/23H2
   "DisableSpatialAudioVssFeature" = 0; // REG_DWORD (bool)
   "SpatialAudioHrtfOnByDefault" = 0; // REG_DWORD (bool)
 
   // IsSpatialComboEndpointDeterminationDisabled
-  "DisableSpatialOnComboEndpoints" = 0; // REG_DWORD (bool), missing = 1, 23H2 only
+  "DisableSpatialOnComboEndpoints" = 0; // REG_DWORD (bool), missing = 1, W10 22H2, W11 22H2/23H2
                                         // "Prevents evaluation of combo audio endpoints and processing filters for Spatial enablement on PC speakers"
 
 "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Audio\\Policy\\Spatial";

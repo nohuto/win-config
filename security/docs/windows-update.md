@@ -12,10 +12,10 @@
 | ---- | ---- |
 | `Disable Feature Updates` | Pins the device to its current Windows release. |
 | `Disable Quality Updates (35D)` | Pauses quality updates (monthly cumulative and security updates) for 35 days from today. |
-| `Disable Driver Updates` | Blocks Windows Update from installing driver-class updates. Hardware fixes and newer vendor drivers are not delivered through Windows Update. |
+| `Disable Driver Updates` | Blocks Windows Update from installing driver updates, [security or critical updates](https://learn.microsoft.com/en-us/windows/deployment/update/waas-configure-wufb) can still include fixes for drivers shipped with Windows. Feature updates can also install drivers. |
 | `Disable Microsoft Product Updates` | Sets `AllowMUUpdateService = 0` & removes the MS Update service (`7971f918-a847-4430-9279-4a52d1efe18d`), as the policy value alone doesn't undo an existing registration ([Policy CSP Update](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-update#allowmuupdateservice)). Office and other Microsoft apps stop receiving updates from Windows Update. Reverting deletes the policy, turn "*Receive updates for other Microsoft products*" in Settings back on yourself. |
 | `Disable Optional Updates` | Sets the optional updates policy (`AllowOptionalContent`) to `0`, "Don't receive optional updates" ([Policy CSP Update](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-update#allowoptionalcontent)). |
-| `Disable CFR Features` | Stops gradual rollout features delivered through servicing. New feature rollouts arrive later or only through full releases. |
+| `Defer Selected Servicing Features` | On update managed W11 PCs, features behind [temporary enterprise feature control](https://learn.microsoft.com/en-us/windows/whats-new/temporary-enterprise-feature-control) stay off until the feature update that enables them |
 | `Disable Preview Builds` | Prevents preview and Insider-style update content. Pre-release Windows builds and preview tracks are unavailable. |
 | `Disable Windows Insider` | Turns off Insider builds, configuration flighting & experiments, hides the Windows Insider Program page (`WindowsSelfHost\UI\Visibility\HideInsiderPage`) and disables the Windows Insider Service (`wisvc`). |
 | `Disable Store App Updates` | Stops automatic Microsoft Store app updates. Store apps stop receiving background fixes and feature updates. |
