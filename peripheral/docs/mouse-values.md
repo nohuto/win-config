@@ -77,7 +77,7 @@ lambda_39f407e4fe10312c322b3b59a6fe001c_::operator()(&v3, (__int64)this + 1432);
 *((_QWORD *)this + 184) = gliQpcFreq.QuadPart * (unsigned __int64)*((unsigned int *)this + 360) / 0x3E8; // Leeway ms -> QPC ticks
 ```
 
-[_lambda_39f407e4fe10312c322b3b59a6fe001c_--operator().c](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kbase.sys/_lambda_39f407e4fe10312c322b3b59a6fe001c_.operator%28%29.c)
+[`_lambda_39f407e4fe10312c322b3b59a6fe001c_.operator().c`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/win32kbase.sys/_lambda_39f407e4fe10312c322b3b59a6fe001c_.operator%28%29.c)
 
 ```c
 // _lambda_39f407e4fe10312c322b3b59a6fe001c_::operator() (win32kbase, 23H2)

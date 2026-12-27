@@ -12,17 +12,14 @@ Windows search provides content indexing, property caching, and search results f
 
 | Suboption | Description |
 | ---- | ---- |
-| Disable SafeSearch | Disables the SafeSearch filter for web search, preventing strict filtering of search results. |
+| SafeSearch | Sets the web search filter to `Strict`, `Moderate` or `Off`. `Default` clears both SafeSearch values. |
 | Prevent Index on Battery | Prevents Windows from indexing content while running on battery power, saving system resources. |
 | Disable Index Usage for System File Search | Disables the use of the index when searching system files, requiring a full scan each time. |
 | Find Partial Matches | Allows partial matches to be found when searching for files, enabling more flexible search results. |
-| Exclude System Directories | Excludes system directories from search results, narrowing down the search to user files and folders. |
-| Exclude Archived Files | Prevents archived files from being included in search results. |
-| Disable Natural Language Search | Disables the use of natural language search, which allows more conversational queries for search results. |
-| Search Only in Indexed Locations | Restricts searches in non-indexed locations to only file names, rather than searching both names and contents. |
 | Exclude System Directories | Excludes system directories (e.g., Windows folders) in search results when searching non-indexed locations. |
 | Exclude Compressed Files | Excludes compressed files (e.g., ZIP, CAB) in search results when searching non-indexed locations. |
-| Search Only in Indexed Locations | Disables: "Ensures that file names and contents are always searched in non-indexed locations, which may take more time." |
+| Disable Natural Language Search | Disables the use of natural language search, which allows more conversational queries for search results. |
+| Search Only in Indexed Locations | Restricts searches in non-indexed locations to only file names, rather than searching both names and contents. |
 | [Disallow Indexing of Encrypted Items](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-search#allowindexingencryptedstoresoritems) | This policy setting allows encrypted items to be indexed. |
 | [Limit Automatic Language Detection](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-search#alwaysuseautolangdetection) | Windows uses automatic language detection only if it can confidently determine the language of the document. |
 | [Prevent Querying Index Remotely](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-search#preventremotequeries) | If enabled, clients will be unable to query this computer's index remotely. Thus, when they're browsing network shares that are stored on this computer, they won't search them using the index. If disabled, client search requests will use this computer's index. |

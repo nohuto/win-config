@@ -19,7 +19,7 @@ Using `SaveZoneInformation = 1` causes Windows to stop adding `Zone.Identifier` 
 `1` - Local intranet (internal network)
 `2` - Trusted sites
 `3` - Internet (mostly web downloads)
-`4` - Restricted sites ([`URLZONE_UNTRUSTED`](https://learn.microsoft.com/en-us/previous-versions/windows/internet-explorer/ie-developer/platform-apis/ms537175(v=vs.85)))
+`4` - Restricted sites ([`URLZONE_UNTRUSTED`](https://learn.microsoft.com/en-us/previous-versions/windows/internet-explorer/ie-developer/platform-apis/ms537175%28v%3Dvs.85%29))
 
 ## Unblock-File
 

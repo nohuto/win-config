@@ -34,7 +34,7 @@ if ( NtQueryWnfStateData(&WNF_RM_GAME_MODE_ACTIVE, 0LL, 0LL, &v6, &v4, &v5) >= 0
 
 ## Registry Values
 
-The three `Gpu*Percentage` & `DisallowSystemAllowedCpuSets` are only used for game mode 3, see []().
+The three `Gpu*Percentage` & `DisallowSystemAllowedCpuSets` are only used for game mode 3, see '[CPU Sets](#cpu-sets)' & '[GPU Scheduler & GPU Memory Budget](#gpu-scheduler--gpu-memory-budget)'.
 
 ```c
 "HKCU\\Software\\Microsoft\\GameBar";

@@ -13,7 +13,7 @@ SecurityHealth
 Microsoft Edge // preferable remove edge from the mounted image, otherwise it'll create keys/values in many different places
 ```
 
-Try to minimize the amount of applications that run automatically on system startup. You can go through the other sections, but this option was created for the `Logon` section, see `Disable Scheduled Tasks`/`Disable Services`.
+Try to minimize the amount of applications that run automatically on system startup. You can go through the other sections, but this option was created for the `Logon` section, see [`Disable Scheduled Tasks`](https://noverse.dev/docs/win-config/system/scheduled-tasks/) & [`Disable Services/Drivers`](https://noverse.dev/docs/win-config/system/services-drivers/).
 
 See your current autoruns of installed apps:
 ```powershell

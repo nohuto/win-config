@@ -171,7 +171,7 @@ Controls the `Digital vibrance`, decimal value = percentage. `MONITOR` depends o
 \Registry\Machine\SYSTEM\ControlSet001\Services\nvlddmkm\State\DisplayDatabase\MONITOR : HueRegistryKey
 ```
 
-`HueRegistryKey` (procmon shows only the first 16 bytes, the value has 20) controls the `Hue` options, it is a `REG_BINARY` type ([`displayDB.cpp`](https://github.com/nohuto/win-config/blob/main/nvidia/assets/reference/color-displayDB.cpp)):
+`HueRegistryKey` (procmon shows only the first 16 bytes, the value has 20) controls the `Hue` options, it is a `REG_BINARY` type ([`color-displayDB.cpp`](https://github.com/nohuto/win-config/blob/main/nvidia/assets/reference/color-displayDB.cpp)):
 
 ```c
 // 0°
