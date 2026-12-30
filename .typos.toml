@@ -1,8 +1,8 @@
 [files]
-extend-exclude = ["**/assets/", "LICENSE*"]
+extend-exclude = ["**/assets/"]
 
 [default]
-extend-ignore-re = ["(?s)```.*?```", "`[^`\\n]+`", "\\]\\([^)]*\\)", "https?://\\S+", "USB 3 Link Power Mangement"]
+extend-ignore-re = ["(?s)```.*?```", "`[^`\\n]+`", "USB 3 Link Power Mangement"]
 
 [default.extend-identifiers]
 AllowPrepairing = "AllowPrepairing"

@@ -41,8 +41,8 @@ jobs:
         with:
           workingDirectory: docs
           args: >-
-            --no-progress --include-fragments --accept 200..=299,403,429,502..=504
-            --host-concurrency 4 --max-retries 2 --timeout 30 --accept-timeouts
+            --include-fragments --accept 200..=299,403,429,502..=504
+            --host-concurrency 4 --accept-timeouts
             --exclude '^http://domain\.com' --exclude '^https://extended\.dns\.mullvad\.net'
             --exclude '^https://duckduckgo\.com/settings#' --exclude '^https://noverse\.dev/terminal#'
             --exclude '^https://www\.nvidia\.com/content/Control-Panel-Help/.*#'
