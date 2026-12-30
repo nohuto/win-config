@@ -1,6 +1,6 @@
 # System Restore
 
-Works via `Disable-ComputerRestore`, '[*Turn off System Restore*](https://noverse.dev/policies?p=SystemRestore*SR_DisableSR)' & '[*Turn off Configuration*](https://noverse.dev/policies?p=SystemRestore*SR_DisableConfig)' & its correponding service/task.
+Works via `Disable-ComputerRestore`, '[*Turn off System Restore*](https://noverse.dev/policies?p=SystemRestore*SR_DisableSR)' & '[*Turn off Configuration*](https://noverse.dev/policies?p=SystemRestore*SR_DisableConfig)' & its corresponding service/task.
 
 ## RPSessionInterval
 

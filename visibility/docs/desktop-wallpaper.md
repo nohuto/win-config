@@ -76,7 +76,7 @@ Note that the policy which is used to apply it locks the background, `Windows De
 
 ![](https://github.com/nohuto/win-config/blob/main/visibility/images/wallpaper/Flowers-Sunset.png?raw=true)
 
-### Forst Clouds
+### Forest Clouds
 
 ![](https://github.com/nohuto/win-config/blob/main/visibility/images/wallpaper/Forst-Clouds.png?raw=true)
 

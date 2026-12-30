@@ -442,7 +442,7 @@ dd nt!KiDynamicTickDisableReason L1
 db nt!KiClockTimerPerCpu L1
 ```
 
-From my understadning, without `KiClockTimerPerCpu` the value isn't used on any build, and on 23H2 with serialized timers (default) `0` & `1` are the same and `2+` switches to global ticks, with per CPU timer tables `1` switches to per CPU ticks. On 24H2+ `0` & `1` are the same for every `SerializeTimerExpiration` value.
+From my understanding, without `KiClockTimerPerCpu` the value isn't used on any build, and on 23H2 with serialized timers (default) `0` & `1` are the same and `2+` switches to global ticks, with per CPU timer tables `1` switches to per CPU ticks. On 24H2+ `0` & `1` are the same for every `SerializeTimerExpiration` value.
 
 ```c
 // EnablePerCpuClockTickScheduling = 0

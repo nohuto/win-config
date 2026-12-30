@@ -17,13 +17,11 @@ $sessionmanager = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager'
 $segmentheapkey = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Segment Heap'
 $ifeoroot = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options'
 
-$inputf = [Drawing.Font]::new('Segoe UI', 10, [Drawing.FontStyle]::Regular)
 $smallf = [Drawing.Font]::new('Segoe UI', 9, [Drawing.FontStyle]::Regular)
 $blue = [Drawing.Color]::CornflowerBlue
 $gray = [Drawing.Color]::FromArgb(40,40,40)
 $dark = [Drawing.Color]::FromArgb(28,28,28)
 $white = [Drawing.Color]::White
-$boxempty = [Drawing.Color]::Transparent
 
 function test-admin {
     $id = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -290,7 +288,6 @@ function get-installedexecutables {
     foreach ($root in $apppathroots) {
         if (!(Test-Path $root)) { continue }
         Get-ChildItem $root | ForEach-Object {
-            $p = Get-ItemProperty $_.PSPath
             $default = $_.GetValue('')
             if ($default -and (Test-Path $default)) {
                 add-programrow $rows $_.PSChildName $_.PSChildName (Resolve-Path $default).Path 'App Paths'

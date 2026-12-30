@@ -29,7 +29,7 @@ lkd> !ndiskd.netadapter
     ffffcb06c1115a70   ffffcb06c312c1a0    VirtualBox Host-Only Ethernet Adapter
 ```
 
-Use the `NetAdapter` address of your adapter with the `-offloads` (PM protocol offloads via `-protocoloffloads`) param and you'll see current state/cabability of each.
+Use the `NetAdapter` address of your adapter with the `-offloads` (PM protocol offloads via `-protocoloffloads`) param and you'll see current state/capability of each.
 
 ```c
 lkd> !ndiskd.netadapter ffffcb06c3130030 -offloads

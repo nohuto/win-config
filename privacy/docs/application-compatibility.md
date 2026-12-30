@@ -32,7 +32,7 @@ The option doesn't set `DisableEngine` (Windows Server 2003 policy) or `SbEnable
 
 ### DisablePcaUI
 
-`DisablePcaUI = 1` = not configured, `PcaUtilityGetMachineGroupPolicy` (`pcasvc.dll`) returns 1 when the value is missing, and 1 is the policys enabled state, "the PCA is configured to detect failures". `DisablePCA = 1` disables the assistant off anyway, and the ADMX says this policy then has no effect.
+`DisablePcaUI = 1` = not configured, `PcaUtilityGetMachineGroupPolicy` (`pcasvc.dll`) returns 1 when the value is missing, and 1 is the policy's enabled state, "the PCA is configured to detect failures". `DisablePCA = 1` disables the assistant anyway, and the ADMX says this policy then has no effect.
 
 ```c
 // PcaUtilityGetMachineGroupPolicy (23H2)

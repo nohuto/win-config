@@ -159,7 +159,7 @@ Note that even with a static IP, disabling `Dhcp` can prevent Wi-Fi services fro
 
 | Name | Description | Type | Dependencies | Command Line |
 | --- | --- | --- | --- | --- |
-| `MicrosoftEdgeElevationService` | Provides elevated privileges for Microsoft Edge. | Win32 Own Process (16) | RPCSS | "C:\Program Files (x86)\Microsoft\Edge\Application\<version>\elevation_service.exe" |
+| `MicrosoftEdgeElevationService` | Provides elevated privileges for Microsoft Edge. | Win32 Own Process (16) | RPCSS | "C:\Program Files (x86)\Microsoft\Edge\Application\\&lt;version&gt;\elevation_service.exe" |
 | `edgeupdate` | Keeps your Microsoft software up to date. If this service is disabled or stopped, your Microsoft software will not be kept up to date, meaning security vulnerabilities that may arise cannot be fixed and features may not work. This service uninstalls itself when there is no Microsoft software using it. | Win32 Own Process (16) | RPCSS | "C:\Program Files (x86)\Microsoft\EdgeUpdate\MicrosoftEdgeUpdate.exe" /svc |
 | `edgeupdatem` | Keeps your Microsoft software up to date. If this service is disabled or stopped, your Microsoft software will not be kept up to date, meaning security vulnerabilities that may arise cannot be fixed and features may not work. This service uninstalls itself when there is no Microsoft software using it. | Win32 Own Process (16) | RPCSS | "C:\Program Files (x86)\Microsoft\EdgeUpdate\MicrosoftEdgeUpdate.exe" /medsvc |
 
@@ -380,7 +380,7 @@ Note that disabling this service will cause memory management features like memo
 | --- | --- | --- | --- | --- |
 | `DiagTrack` | The Connected User Experiences and Telemetry service enables features that support in-application and connected user experiences. Additionally, this service manages the event driven collection and transmission of diagnostic and usage information (used to improve the experience and quality of the Windows Platform) when the diagnostics and usage privacy option settings are enabled under Feedback and Diagnostics. | Win32 Own Process (16) | RpcSs | C:\Windows\System32\svchost.exe -k utcsvc -p |
 | `dmwappushservice` | Routes Wireless Application Protocol (WAP) Push messages received by the device and synchronizes Device Management sessions | Win32 Share Process (32) | rpcss | C:\Windows\system32\svchost.exe -k netsvcs -p |
-| `Ndu` | This service provides network data usage monitoring functionality, disabling breaks e.g. the Send/Reveice graphcs in task manager, use System Informer anyways which will continue to show the graph | Kernel Driver (1) | tcpip | system32\drivers\Ndu.sys |
+| `Ndu` | This service provides network data usage monitoring functionality, disabling breaks e.g. the Send/Receive graphs in task manager, use System Informer anyways which will continue to show the graph | Kernel Driver (1) | tcpip | system32\drivers\Ndu.sys |
 | `InventorySvc` | This service performs background system inventory, compatibility appraisal, and maintenance used by numerous system components. | Win32 Share Process (32) | RpcSs | C:\Windows\system32\svchost.exe -k InvSvcGroup -p |
 | `PcaSvc` | This service provides support for the Program Compatibility Assistant (PCA). PCA monitors programs installed and run by the user and detects known compatibility problems. If this service is stopped, PCA will not function properly. | Win32 Share Process (32) | RpcSs | C:\Windows\system32\svchost.exe -k LocalSystemNetworkRestricted -p |
 | `wuqisvc` | A Microsoft service producing summary facts and insights related to usage and quality of experience. Facts are used to automate on-device self-healing and other optional workflows, such as Personalized offers. | Win32 Share Process (32) | RpcSs | C:\Windows\system32\svchost.exe -k WuqiSvcGroup -p |
@@ -634,7 +634,7 @@ See [Safe Mode Script](https://noverse.dev/docs/win-config/security/windows-defe
 
 | Name | Description | Type | Dependencies | Command Line |
 | --- | --- | --- | --- | --- |
-| `NVDisplay.ContainerLocalSystem` | Container service for NVIDIA root features, required for NVCPL to work. | Win32 Own Process (16) | - | C:\Windows\System32\DriverStore\FileRepository\nv_dispi.inf_amd64_c8bc842500fab35b\Display.NvContainer\NVDisplay.Container.exe -arg <ExeDir>\arguments.txt |
+| `NVDisplay.ContainerLocalSystem` | Container service for NVIDIA root features, required for NVCPL to work. | Win32 Own Process (16) | - | C:\Windows\System32\DriverStore\FileRepository\nv_dispi.inf_amd64_c8bc842500fab35b\Display.NvContainer\NVDisplay.Container.exe -arg &lt;ExeDir&gt;\arguments.txt |
 
 ### Everything
 

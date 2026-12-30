@@ -51,7 +51,7 @@ Used when DWM can place an app/video surface on a dedicated hardware overlay pla
 
 Means that with MPO, DWM still manages the window surface, but instead of blending that surface into the composed desktop frame, it can assign it to a hardware overlay plane. The DWM composed desktop is normally the primary plane, while MPO planes are extra hardware planes (there's also a limit of `MaxPlanes` which is why reducing `OverlayMinFPS` shouldn't be done). The final image is then created by the display hardware combining those planes, and if the display hardware handles that plane composition incorrectly, such "artifacts" can appear.
 
-Wether an app uses MPO it usually shows as `Hardware Composed: Independent Flip`, so for example a browser playing video can show this, as the video/app surface can be placed on an overlay plane and the display hardware combines it with the DWM desktop plane. A fullscreen game for example may show `Hardware: Independent Flip` (even with MPO enabled), as it doesn't need an extra overlay plane (see DirectFlip cases below).
+Whether an app uses MPO it usually shows as `Hardware Composed: Independent Flip`, so for example a browser playing video can show this, as the video/app surface can be placed on an overlay plane and the display hardware combines it with the DWM desktop plane. A fullscreen game for example may show `Hardware: Independent Flip` (even with MPO enabled), as it doesn't need an extra overlay plane (see DirectFlip cases below).
 
 [`CGlobalCompositionSurfaceInfo::PresentRateSupportsOverlay`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/dwmcore.dll/CGlobalCompositionSurfaceInfo.PresentRateSupportsOverlay.c) (`dwmcore`) tells whether a swapchain presents often enough for a plane (compares its present rate against `OverlayMinFPS`):
 
@@ -479,7 +479,7 @@ brave.exe[4584]:
 
 #### [`GetSwapChainOverlayColor`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/dwmcore.dll/CDrawingContext.GetSwapChainOverlayColor.c)
 
-The mentioned "*OverlayColor*" are overlay debug rectrangles from DWM, there are 4 different colors that DWM can use (red, yellow, orange, cyan). These colors aren't related to present modes, and I can't really tell their actual meaning yet, here's my current findings:
+The mentioned "*OverlayColor*" are overlay debug rectangles from DWM, there are 4 different colors that DWM can use (red, yellow, orange, cyan). These colors aren't related to present modes, and I can't really tell their actual meaning yet, here's my current findings:
 
 - Transparent = DWM draws no color
 - Red = `IBitmapResource::IsWhitePixelInTopLeft()` = true

@@ -8,7 +8,7 @@ Plain copy & paste in desktop apps keeps working.
 | --- | --- | --- | --- | --- |
 | `cbdhsvc` | This user service is used for Clipboard scenarios | Win32 Share Process, User Service (96) | - | C:\Windows\system32\svchost.exe -k ClipboardSvcGroup -p |
 
-Note that `PastedFromClipboardUI = 0` isn't a bool or whatever, the clipboard UI sets it after a paste from Win+V (`ClipboardSettingsImpl::put_PastedFromClipboardUI` in `cbdhsvc.dll`), and a missing value reads as 0, menas that just resets it:
+Note that `PastedFromClipboardUI = 0` isn't a bool or whatever, the clipboard UI sets it after a paste from Win+V (`ClipboardSettingsImpl::put_PastedFromClipboardUI` in `cbdhsvc.dll`), and a missing value reads as 0, means that just resets it:
 
 ```c
 // ClipboardSettingsImpl::LoadRegValues (23H2)

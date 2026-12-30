@@ -96,7 +96,7 @@ reg add "HKLM\SYSTEM\CurrentControlSet\Services\NlaSvc\Parameters\Internet" /v A
 >
 > — Microsoft, [NCSI Overview: Passive probing](https://learn.microsoft.com/en-us/windows-server/networking/ncsi/ncsi-overview#passive-probing)
 
-With active probing off, NCSI relies on passive polling, [MS warns](https://learn.microsoft.com/en-us/windows-server/networking/ncsi/ncsi-overview) that passive polling itself can't notics every connectivity problem.
+With active probing off, NCSI relies on passive polling, [MS warns](https://learn.microsoft.com/en-us/windows-server/networking/ncsi/ncsi-overview) that passive polling itself can't notice every connectivity problem.
 
 
 `ncsi.dll` reads the pref value first, then the policy one:

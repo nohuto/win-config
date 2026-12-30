@@ -550,7 +550,7 @@ INIT:0000000140BA28C0                 dq offset PpmPerfAlwaysComputeQosEnabled
 INIT:0000000140BA28C8                 align 20h
 ```
 
-This can be used to make the first codition true in the `PopInitializeHeteroProcessors` part shown above.
+This can be used to make the first condition true in the `PopInitializeHeteroProcessors` part shown above.
 
 ```c
 // PopInitializeHeteroProcessors (23H2)

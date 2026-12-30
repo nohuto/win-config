@@ -18,7 +18,7 @@ All three are Analytic channels which come without `enabled` (`type="Analytic"` 
 - [pseudocode | FxLibraryGlobalsQueryRegistrySettings.c](https://github.com/nohuto/pseudocode/blob/main/11-25H2/Wdf01000.sys/FxLibraryGlobalsQueryRegistrySettings.c)
 - [pseudocode | PoFxInitPowerManagement.c](https://github.com/nohuto/pseudocode/blob/main/11-25H2/ntoskrnl.exe/PoFxInitPowerManagement.c)
 
-## Miscellaenous Notes
+## Miscellaneous Notes
 
 | Prefix | Component |
 | --- | --- |

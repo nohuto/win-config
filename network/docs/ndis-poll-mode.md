@@ -27,16 +27,16 @@ HKR, Ndi\params\*NdisPoll\enum,  "0",                  0, "Disabled"
 HKR, Ndi\params\*NdisPoll\enum,  "1",                  0, "Enabled"
 ```
 
-## [NVIDIA WinOF-2](https://docs.nvidia.com/nvidia-winof-2-documentation-v23-7.pdf)
+## [NVIDIA WinOF-2](https://docs.nvidia.com/nvidia-winof-2-documentation-v23-10.pdf)
 
-That guide ([WinOF-2 v23.7](https://docs.nvidia.com/nvidia-winof-2-documentation-v23-7.pdf)) uses these values to register NDIS Poll Mode. Whether a value is accepted depends on the driver version, the inbox `mlx5.sys` 2.53.23539 accepts `0-3` for `RecvCompletionMethod` and only `1` for `SendCompletionMethod`, so `NDIS Poll Mode` needs a newer WinOF-2 driver.
+That guide ([WinOF-2 v23.10](https://docs.nvidia.com/nvidia-winof-2-documentation-v23-10.pdf)) uses these values to register NDIS Poll Mode. Whether a value is accepted depends on the driver version, the inbox `mlx5.sys` 2.53.23539 accepts `0-3` for `RecvCompletionMethod` and only `1` for `SendCompletionMethod`, so `NDIS Poll Mode` needs a newer WinOF-2 driver.
 
 | Side | Value | Default |
 | ---- | ---- | ---- |
 | Receive | `RecvCompletionMethod = 4` | `1` (Adaptive) |
 | Transmit | `SendCompletionMethod = 2` | `1` (Interrupt) in `mlx5.sys`, `0` (Polling) in `ipoib6x.inf` |
 
-## [AsyncReceiveIndicate](https://docs.nvidia.com/nvidia-winof-2-documentation-v23-7.pdf) (Packet Burst Handling)
+## [AsyncReceiveIndicate](https://docs.nvidia.com/nvidia-winof-2-documentation-v23-10.pdf) (Packet Burst Handling)
 
 This feature (used by mlx driver) allows packet burst handling, while avoiding packet drops that may occur when a large amount of packets is sent in a short period of time.
 
@@ -46,7 +46,7 @@ This feature (used by mlx driver) allows packet burst handling, while avoiding p
 | 1 | Enables packet burst buffering using threaded DPC |
 | 2 | Enables packet burst buffering using polling |
 
-## [Receive Completion Method](https://docs.nvidia.com/nvidia-winof-2-documentation-v23-7.pdf)
+## [Receive Completion Method](https://docs.nvidia.com/nvidia-winof-2-documentation-v23-10.pdf)
 
 `RecvCompletionMethod` selects how the Mellanox (NVIDIA) driver handles receive completions:
 

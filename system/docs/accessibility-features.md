@@ -252,7 +252,7 @@ Based on `SystemSettings > Accessibility`, not complete yet.
   // Filter keys, also a bitmask
   // Enabled
   HKCU\Control Panel\Accessibility\Keyboard Response\Flags	Type: REG_SZ, Length: 4, Data: 1
-    // Keboard shortcut for Filter keys (bit 2)
+    // Keyboard shortcut for Filter keys (bit 2)
     HKCU\Control Panel\Accessibility\Keyboard Response\Flags	Type: REG_SZ, Length: 4, Data: 4
     // Show the Filter keys icon on the taskbar (bit 5)
     HKCU\Control Panel\Accessibility\Keyboard Response\Flags	Type: REG_SZ, Length: 6, Data: 32
@@ -307,7 +307,7 @@ Based on `SystemSettings > Accessibility`, not complete yet.
   HKCU\Control Panel\Accessibility\ToggleKeys\Flags	Type: REG_SZ, Length: 4, Data: 0
 
   // Notification preferences
-    // Nofify me when I turn on Sticky, Filter, or Toggle keys from the keyboard
+    // Notify me when I turn on Sticky, Filter, or Toggle keys from the keyboard
     // Enabled (bit 3)
     HKCU\Control Panel\Accessibility\Keyboard Response\Flags	Type: REG_SZ, Length: 4, Data: 8
     HKCU\Control Panel\Accessibility\StickyKeys\Flags	Type: REG_SZ, Length: 4, Data: 8

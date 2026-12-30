@@ -12,7 +12,7 @@ Note that everything that runs in it stops too, means memory integrity (HVCI), *
 
 ## OslGetVsmEnabled
 
-Some miscellaneos notes on how Windows reads it for now.
+Some miscellaneous notes on how Windows reads it for now.
 
 VBS starts when any `Scenarios\<name>\Enabled` is non zero (`KernelShadowStacks` excluded) or `EnableVirtualizationBasedSecurity` is non zero, with neither set, VBS still starts when the hypervisor launches (`hypervisorlaunchtype Auto`) unless `HyperVVirtualizationBasedSecurityOptOut` is non zero.
 
@@ -58,7 +58,7 @@ VBS starts when any `Scenarios\<name>\Enabled` is non zero (`KernelShadowStacks`
 
 ## UEFI Lock
 
-If VBS/Credential Guard was turned on with UEFI lock, this option won't turn them off. `winload.efi` keeps the VBS policy in the UEFI variable `VbsPolicy` and Credential Guard in `Kernel_Lsa_Cfg_Flags`, which have priority over the registy value (`BlVsmSetSystemPolicy`, `OslpGetLsaIsoConfiguration`):
+If VBS/Credential Guard was turned on with UEFI lock, this option won't turn them off. `winload.efi` keeps the VBS policy in the UEFI variable `VbsPolicy` and Credential Guard in `Kernel_Lsa_Cfg_Flags`, which have priority over the registry value (`BlVsmSetSystemPolicy`, `OslpGetLsaIsoConfiguration`):
 
 ```c
 // BlVsmSetSystemPolicy (23H2)

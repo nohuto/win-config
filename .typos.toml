@@ -1,0 +1,20 @@
+[files]
+extend-exclude = ["**/assets/", "LICENSE*"]
+
+[default]
+extend-ignore-re = ["(?s)```.*?```", "`[^`\\n]+`", "\\]\\([^)]*\\)", "https?://\\S+", "USB 3 Link Power Mangement"]
+
+[default.extend-identifiers]
+AllowPrepairing = "AllowPrepairing"
+IST = "IST"
+LSO = "LSO"
+MAK = "MAK"
+MOR = "MOR"
+SEH = "SEH"
+WRK = "WRK"
+
+[default.extend-words]
+aer = "aer"
+affinitized = "affinitized"
+pn = "pn"
+ser = "ser"

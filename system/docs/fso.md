@@ -13,7 +13,7 @@ Note that these values can't turn FSO off for every DXGI game, e.g. a game whose
     "GameDVR_FSEBehavior" = 0; // REG_DWORD, range 0-3, 2 = disables DX9 FSO with next two values
     "GameDVR_FSEBehaviorMode" = 2; // REG_DWORD, range 0-2, 0 = FSEBehaviorMode_Disabled, 1 = FSEBehaviorMode_AllowAlwaysEmulate
     "GameDVR_HonorUserFSEBehaviorMode" = 0; // REG_DWORD, range 0-1, 1 = DX9 follows GameDVR_FSEBehavior
-    "GameDVR_DXGIHonorFSEWindowsCompatible" = 0; // REG_DWORD, range 0-1, 1 = DXGI uses entrys flag 0x2 instead of 0x200
+    "GameDVR_DXGIHonorFSEWindowsCompatible" = 0; // REG_DWORD, range 0-1, 1 = DXGI uses entry's flag 0x2 instead of 0x200
     "GameDVR_EFSEFeatureFlags" = 0; // REG_DWORD, unused 
 ```
 
@@ -56,7 +56,7 @@ Note that these values can't turn FSO off for every DXGI game, e.g. a game whose
 
 ### Compatibility Flags
 
-Set via `Properties > Compability > Disable fullscreen optimizations` (machine in `Change settings for all users`):
+Set via `Properties > Compatibility > Disable fullscreen optimizations` (machine in `Change settings for all users`):
 
 ```c
 // User

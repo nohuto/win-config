@@ -88,7 +88,7 @@ Note that this is dependent on `EnableWerUserReporting`, means if the value abov
 Used in [`SepLogLpacAccessFailure`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/ntoskrnl.exe/SepLogLpacAccessFailure.c):
 
 ```c
-EtwTraceLpacAccessFailure(v4); // always happenes
+EtwTraceLpacAccessFailure(v4); // always happens
 
 if ( !SeLpacEnableWatsonReporting )
   return 3221226326LL; // stop before report - STATUS_AUDITING_DISABLED, "The specified event is currently not being audited."

@@ -23,7 +23,7 @@ icon=Launch.exe
 // Bluetooth & devices > AutoPlay (same for Control Panel > All Control Panel Items > AutoPlay)
 HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers\DisableAutoplay	Type: REG_DWORD, Length: 4, Data: 1
 
-// Removeable drive
+// Removable drive
 // Configure storage settings (Settings) = MSStorageSense
 // Take no action = MSTakeNoAction
 // Open folder to view files (File Explorer) = MSOpenFolder

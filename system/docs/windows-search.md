@@ -35,7 +35,7 @@ Windows search provides content indexing, property caching, and search results f
 
 ### Disable Start Menu & Search Hosts
 
-Renames `StartMenuExperienceHost.exe`, `SearchHost.exe`, `RuntimeBroker.exe`, while theese are renamed, the *Start menu* and *taskbar search* don't open (Win & Win+S do nothing), use a replacement such as [SAB](https://www.startallback.com/).
+Renames `StartMenuExperienceHost.exe`, `SearchHost.exe`, `RuntimeBroker.exe`, while these are renamed, the *Start menu* and *taskbar search* don't open (Win & Win+S do nothing), use a replacement such as [SAB](https://www.startallback.com/).
 
 ## [Windows Policies](https://noverse.dev/policies)
 
