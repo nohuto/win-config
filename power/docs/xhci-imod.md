@@ -13,15 +13,15 @@ The *xHCI Interrupter Moderation Register* sets the minimum time between interru
 `IMODI` is the interval, `IMODC` is the counter and each tick is 250 ns.
 
 ```c
-max moderation = IMODI * 250 ns
-remaining moderation wait = IMODC * 250 ns
+configured interval = IMODI * 250 ns
+time left on the counter = IMODC * 250 ns
 ```
 
 > "*An Interrupter manages events and their notification to the host. The xHCI supports up to 1024 Interrupters. The MaxIntrs field in HCSPARAMS1 determines the Number of Interrupters implemented in the xHC. Each Interrupter consists of an Interrupter Management Register, an Interrupter Moderation Register and an Event Ring. Each Interrupter shall be mapped to a single MSI or MSI-X interrupt vector. An Interrupter shall assert an interrupt if it is enabled and its associated Event Ring contains Event TRBs that require an interrupt.*"
 >
 > — Intel, [eXtensible Host Controller Interface for Universal Serial Bus](https://www.intel.com/content/dam/www/public/us/en/documents/technical-specifications/extensible-host-controler-interface-usb-xhci.pdf)
 
-Whenever `IP` is cleared, hardware loads `IMODC = IMODI` and counts down to zero and stays there until another interrupt reloads it. This causes for example the first event after an idle to be immediate, and an event that arrives while the counter is running to get the IMOD wait time. With the interval of 50 us (Windows default), an event 10 us after the previous interrupt would wait about 40 us, an event 80 us after the previous interrupt wouldn't wait, means:
+You can imagine it like the following, with a 50 us interval, an event requiring a new interrupt 10 us after the previous interrupt would wait about 40 us, assuming the previous handler has finished. An event arriving 80 us after the previous interrupt would have no IMOD delay.
 
 ```powershell
 $ .\xhci_imod --no-write
@@ -40,10 +40,10 @@ $ .\xhci_imod --no-write
 
 | State | Result |
 | --- | --- |
-| `IMODC = 0`, `EHB = 0`, `IE = 1` | Interrupt sent immediately |
-| `IMODC > 0`, `EHB = 0`, `IE = 1` | Event waits for the remaining counter time |
-| `EHB = 1` | Existing DPC/work item owns the Event Ring, it can process new events without another interrupt |
-| `IE = 0` | Interrupter cannot send an interrupt |
+| `IE = 1`, `EHB = 0`, `IP = 0`, `IMODC = 0` | The controller can signal immediately |
+| `IE = 1`, `EHB = 0`, `IP = 0`, `IMODC > 0` | The timer holds off the next interrupt until it expires |
+| `EHB = 1` | A new interrupt is held off, pending or running work can process additional events on the ring |
+| `IE = 0` | This interrupter cannot signal a new interrupt |
 
 An event below in the figures = Event TRB written to an Event Ring, for a mouse/keyboard, a completed interrupt IN transfer normally creates such a Transfer Event TRB.
 
@@ -111,7 +111,7 @@ if ( !*(_BYTE *)(v4 + 137) )
 }
 ```
 
-[`Interrupter_CreateInterrupter`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/USBXHCI.sys/Interrupter_CreateInterrupter.c) registers [`Interrupter_WdfEvtInterruptEnable`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/USBXHCI.sys/Interrupter_WdfEvtInterruptEnable.c) as the KMDF interrupt enable callback, KMDF calls it every time the controller enters D0, and USBXHCI also calls `Interrupter_InterruptEnable` after a controller reset.
+[`Interrupter_CreateInterrupter`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/USBXHCI.sys/Interrupter_CreateInterrupter.c) registers [`Interrupter_WdfEvtInterruptEnable`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/USBXHCI.sys/Interrupter_WdfEvtInterruptEnable.c) as the KMDF interrupt enable callback, KMDF calls it every time the controller enters D0, and [Interrupter_ControllerResetPostReset](https://github.com/nohuto/pseudocode/blob/main/11-23H2/USBXHCI.sys/Interrupter_ControllerResetPostReset.c) can reenable previously enabled interrupters if the controller is accessible.
 
 > "*The framework calls the driver's EvtInterruptEnable and EvtDeviceD0EntryPostInterruptsEnabled callback functions each time the device enters its working (D0) state, after the framework has called the driver's EvtDeviceD0Entry callback function.*"
 >
@@ -125,24 +125,11 @@ if ( !*(_BYTE *)(v4 + 137) )
  *     Interrupter_WdfEvtInterruptEnable
 ```
 
-USBXHCI lets an idle controller go to D3 after 10sec, unless [`DisableHCS0Idle`](https://noverse.dev/docs/win-config/peripheral/usbflags-values/#registry-values) is set or the platform cant wake it from D1/deeper:
-
-```c
-// Controller_ConfigureS0IdleSettings (25H2)
-
-if ( Controller_IsRegKeySetToDisableS0Idle((__int64)a1) ) // DisableHCS0Idle, see below
-
-v5 = ((__int64 (__fastcall *)(_QWORD, __int64, int *))v14[5])(v14[1], 1LL, &v15); // GetIdleWakeInfo, v15 = DEVICE_WAKE_DEPTH
-
-if ( v15 > 1 ) // wake from D1/deeper
-{
-  *v6 = 0;
-  Controller_UpdateIdleTimeout((__int64)a1, 10000); // idle timeout 10000 ms
-```
+If the controller supports S0 idle, USBXHCI [initially requests an idle timeout of 10 sec](https://github.com/nohuto/pseudocode/blob/main/11-25H2/USBXHCI.sys/Controller_ConfigureS0IdleSettings.c#L94-L97), [`Controller_UpdateIdleTimeout`](https://github.com/nohuto/pseudocode/blob/main/11-25H2/USBXHCI.sys/Controller_UpdateIdleTimeout.c#L39-L47) passes this value to Windows as a [hint](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdfdevice/ne-wdfdevice-_wdf_power_policy_idle_timeout_type). A nonzero [`DisableHCS0Idle`](https://noverse.dev/docs/win-config/peripheral/usbflags-values/#registry-values) would skip that.
 
 ## Mouse/Keyboard Input
 
-USB mouse & keyboards normally use interrupt IN endpoints, so a 1000 Hz endpoint has one USB service chance every 1 ms, and an 8000 Hz endpoint has one every 125 us ([needs high speed, as full speed interrupt endpoints cannot be faster than once per 1 ms frame](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/usbspec/ns-usbspec-_usb_endpoint_descriptor#members)). `bInterval`, endpoint type & the device speed decide that schedule.
+USB mice & keyboards normally use interrupt IN endpoints, the [device speed and `bInterval`](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/usbspec/ns-usbspec-_usb_endpoint_descriptor#members) determine the service interval. So for example, `bInterval = 1` gives a full-speed endpoint one chance per 1 ms frame and a high-speed endpoint one per 125 us microframe.
 
 > "*`bInterval`*
 >
@@ -152,16 +139,15 @@ USB mouse & keyboards normally use interrupt IN endpoints, so a 1000 Hz endpoint
 >
 > — Microsoft, [USB_ENDPOINT_DESCRIPTOR structure](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/usbspec/ns-usbspec-_usb_endpoint_descriptor#members)
 
-So IMOD usually adds no interrupt notification wait here, a device only creates an event when it sends a report, and the next report comes at least one polling interval later, when the 50 us counter has long reached zero, see '[Light Load](https://noverse.dev/docs/win-config/power/xhci-imod/#light-load)' example.
+For a single regular stream, assume each completion triggers an immediate interrupt and nothing else uses that interrupter, then the counter expires before the next completion, as in the [Light Load](https://noverse.dev/docs/win-config/power/xhci-imod/#light-load) example.
 
-| Rate | Polling Interval | Isolated endpoint with 50 us IMOD |
+| Report rate | Time between completions | Time since the 50 us counter expired |
 | --- | --- | --- |
-| 1000 Hz | 1000 us | Counter reached zero ~950 us earlier |
-| 8000 Hz | 125 us | Counter reached zero ~75 us earlier |
+| 1000 Hz | 1000 us | 950 us |
+| 2000 Hz | 500 us | 450 us |
+| 8000 Hz | 125 us | 75 us |
 
-A report only waits if another event on the same interrupter caused an interrupt during the previous 50 us and the DPC already emptied the event ring (`EHB = 0`), it then waits for the remaining time.
-
-Move your mouse & keyboard onto different xHCI controllers, so they don't share an interrupter with each other/busy devices, instead of disabling IMOD.
+IMOD can practically still delay mouse input if another transfer on the same interrupter caused an interrupt shortly before the mouse report, to prevent that make sure that the devices are on differnet interrupters (if on the same controller), or preferably move them onto different controllers.
 
 ## WinDbg usb3kd
 
@@ -283,6 +269,8 @@ Just some additional notes for now.
 
 As both of my devices are at full speed I'll add the table here, see [USB_ENDPOINT_DESCRIPTOR](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/usbspec/ns-usbspec-_usb_endpoint_descriptor#members) for the low/high speed tables.
 
+Both show `InterrupterTarget 1`, but each is on a different controller, so these are two independent interrupters.
+
 | Value of bInterval | Polling Period (1-millisecond frames) | Interrupt | Isochronous |
 | --- | --- | --- | --- |
 | 1 | 1 | Supported. | Supported. |
@@ -375,7 +363,7 @@ Examples:
 --all --no-write --no-exit // information only
 --all --no-write --verbose --no-exit // driver and controller details
 --all // IMODI = 0 for all initialized Event Rings
---all --interval 0xC800 // testing, 12.8 ms (~78 interrupts/s maximum)
+--all --interval 0xC800 // testing, 12.8 ms (~78 interrupts/s maximum per interrupter)
 --all --startup // 0 for all controllers, creates scheduled task
 --delete // removes the task and IMOD folder
 ```

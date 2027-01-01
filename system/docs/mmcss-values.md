@@ -545,6 +545,12 @@ exhausted = 1000000 * 20 / 100 = 200000 // 20ms
 boosted = 1000000 - 200000 = 800000 // 80ms
 ```
 
+### Practical Example
+
+With `SchedulerPeriod = 100000`, `SystemResponsiveness = 10` & `NoLazyMode = 0`:
+
+![](https://github.com/nohuto/win-config/blob/main/system/images/mmcss-scheduling.png?raw=true)
+
 ## NoLazyMode
 
 Controls whether [`CiSchedulerWait`](https://github.com/nohuto/pseudocode/blob/main/11-23H2/mmcss.sys/CiSchedulerWait.c) does CPU idle/starvation detection and updates `CiProcessorIdleHistoryBits`, note that only the low byte of `NoLazyMode` is checked, means e.g. `0x100` sets `CiSchedulerDisallowLazyMode` to `0`, `0x101` sets it to `1`.
